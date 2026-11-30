@@ -608,5 +608,6 @@
  {"method": "GET", "path": "/webhooks/{id}", "command": "deel webhooks get <id>"},
  {"method": "GET", "path": "/webhooks", "command": "deel webhooks list"},
  {"method": "POST", "path": "/webhooks/{webhook_id}/simulate", "command": "deel webhooks test <webhook_id>"},
- {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"}
+ {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"},
+ {"method": "GET", "path": "/organizations/secure-vault/items", "command": "TODO"}
 ]
