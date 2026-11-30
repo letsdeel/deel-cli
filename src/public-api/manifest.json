@@ -689,6 +689,13 @@
      "type": "array",
      "required": false,
      "description": "array of contract types to filter categories"
+    },
+    {
+     "name": "contract_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Contract ID. When sent, returns only the categories available for that contract and contract_types is ignored."
     }
    ],
    "bodyProps": [],
@@ -6957,6 +6964,7 @@
       "OFFER_RECORDED",
       "OFFER_ACCEPTANCE_UNDONE",
       "OFFER_DECLINE_UNDONE",
+      "OFFER_VIEWED",
       "JOB_POSTING_CREATED",
       "JOB_POSTING_UPDATED",
       "JOB_POSTING_PUBLISHED",
@@ -6990,6 +6998,10 @@
       "INTERVIEW_SLOT_REQUEST_SENT",
       "INTERVIEW_SLOTS_SUBMITTED",
       "INTERVIEW_MANUALLY_LOGGED",
+      "INTERVIEW_BOOKING_LINK_EXPIRED",
+      "INTERVIEWER_REASSIGNED",
+      "INTERVIEWER_ASSIGNMENT_CHANGED",
+      "ASSIGNED_INTERVIEWER_REMOVED_FROM_POOL",
       "APPLICATION_EVALUATION_PARTICIPANT_ADDED",
       "APPLICATION_EVALUATION_PARTICIPANT_REMOVED",
       "APPLICATION_EVALUATION_FEEDBACK_SUBMITTED",
@@ -6998,6 +7010,7 @@
       "APPLICATION_ACTIVITY_CREATED",
       "APPLICATION_ACTIVITY_DELETED",
       "APPLICATION_ACTIVITY_UPDATED",
+      "DOCUMENT_VIEWED",
       "EMAIL_SENT",
       "EMAIL_SCHEDULED",
       "AUTOMATED_EMAIL_SENT",
@@ -11255,6 +11268,7 @@
               "ADDRESS",
               "PHONENUMBER",
               "DOCUMENTUPLOAD",
+              "AUDIOVIDEOCAPTURE",
               "NUMBER",
               "DROPDOWN",
               "DATEPICKER",
@@ -14195,12 +14209,14 @@
         "PENDING",
         "QUEUED",
         "PARTIALLY_APPROVED",
+        "PROCESSING",
         "APPROVED",
+        "AUTO_APPROVED",
         "REJECTED",
         "CANCELED",
         "SKIPPED"
        ],
-       "description": "Current state of the approval request. PENDING and PARTIALLY_APPROVED mean approvers still have to act."
+       "description": "Current state of the approval request. PENDING and PARTIALLY_APPROVED mean approvers still have to act. PROCESSING means the request is still being processed. AUTO_APPROVED means it was approved without an approver acting."
       },
       {
        "name": "updated_at",
@@ -16716,12 +16732,14 @@
         "PENDING",
         "QUEUED",
         "PARTIALLY_APPROVED",
+        "PROCESSING",
         "APPROVED",
+        "AUTO_APPROVED",
         "REJECTED",
         "CANCELED",
         "SKIPPED"
        ],
-       "description": "Current state of the approval request. PENDING and PARTIALLY_APPROVED mean approvers still have to act."
+       "description": "Current state of the approval request. PENDING and PARTIALLY_APPROVED mean approvers still have to act. PROCESSING means the request is still being processed. AUTO_APPROVED means it was approved without an approver acting."
       },
       {
        "name": "updated_at",
@@ -23546,6 +23564,20 @@
        "description": "Type of tax applied (if any); can be null"
       },
       {
+       "name": "worker_id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "On a merged EOR payroll invoice, the worker profile this line item bills. Null on other invoices, which carry their worker in the invoice worker_id, and on lines that bill no single worker."
+      },
+      {
+       "name": "contract_id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "On a merged EOR payroll invoice (one invoice for the payroll of several workers), the contract of the worker this line item bills. Null on other invoices, which carry their contract in the invoice contract_id, and on lines that bill no single worker."
+      },
+      {
        "name": "description",
        "in": "body",
        "type": "string",
@@ -23590,7 +23622,7 @@
      "in": "body",
      "type": "string",
      "required": false,
-     "description": "Unique identifier of the related contract. For invoices linked directly to a contract this is that contract; for invoices covering service reports it is the contract of the linked service report with the lowest id (for invoices spanning several contracts only that one is returned). Null when the invoice has no related contract (e.g. organization-level fee invoices)."
+     "description": "Unique identifier of the related contract. For invoices linked directly to a contract this is that contract; for invoices covering service reports it is the contract of the linked service report with the lowest id (for invoices spanning several contracts only that one is returned). Null when the invoice has no related contract (e.g. organization-level fee invoices, or a merged EOR payroll invoice, whose line items carry contract_id)."
     },
     {
      "name": "recipient_legal_entity_id",
@@ -24397,6 +24429,7 @@
       "bundle_commitment_fee",
       "wallet_chargeback_recovery_funding_statement",
       "deel_workforce_planning_fee",
+      "expense_management_fee",
       "fee_merge",
       "payroll_merge",
       ""
@@ -27356,6 +27389,13 @@
      "type": "object",
      "required": false,
      "description": "Per-field effective date (YYYY-MM-DD), keyed like `data`. Only allowed for effective-dated fields, and required whenever such a field is set to a new value (unchanged values and clears need no date). Past dates apply immediately as corrections, future dates are scheduled."
+    },
+    {
+     "name": "expiration_dates",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Per-field expiration date (YYYY-MM-DD), keyed like `data`. Only allowed for fields with an expiration date configured. The value is removed on that date; it must be after today and after the value's effective date. Send `null` to remove an expiration date. Sending only a new expiration date for an unchanged value changes the expiry and keeps the value."
     }
    ],
    "fileFields": [],
@@ -46424,9 +46464,10 @@
      "required": false,
      "enum": [
       "contract_title",
-      "worker_name"
+      "worker_name",
+      "termination_date"
      ],
-     "description": "Sort contracts by the given field name."
+     "description": "Sort contracts by the given field name. termination_date orders by the contract's termination date; contracts without one come last in either direction."
     },
     {
      "name": "expand",
@@ -57559,6 +57600,169 @@
     "list"
    ],
    "method": "GET",
+   "path": "/organizations/secure-vault/items",
+   "summary": "List Organization Secure Vault Items",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of results to return per page."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Pagination cursor returned by a previous response."
+    },
+    {
+     "name": "search",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Free-text search on folder and file names."
+    },
+    {
+     "name": "parent_folder_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Public UUID of a folder. When provided, only that folder's direct children are returned."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Public UUID of the folder or file."
+    },
+    {
+     "name": "name",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Folder name, or the original filename for a file."
+    },
+    {
+     "name": "type",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "FOLDER",
+      "FILE"
+     ],
+     "description": "Discriminates folders from files."
+    },
+    {
+     "name": "folder_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Public UUID of the containing folder. Files only."
+    },
+    {
+     "name": "item_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "CUSTOM_FOLDER",
+      "REGISTRATION_DOC_FOLDER",
+      "DOCUMENTS_TO_SIGN_FOLDER",
+      "REGISTRATION_DOC_FILE",
+      "SECURE_FILE_VAULT_FILE",
+      "DOCUMENTS_TO_SIGN_FILE"
+     ],
+     "description": "Specific kind of folder or file."
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Creation timestamp."
+    },
+    {
+     "name": "description",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Folder description. Null for files."
+    },
+    {
+     "name": "uploaded_by",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Who uploaded the file. Files only.",
+     "properties": [
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Display name of the uploader."
+      }
+     ]
+    },
+    {
+     "name": "content_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "MIME type. Files only."
+    },
+    {
+     "name": "is_sub_folder",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether the folder is nested under another folder. Folders only."
+    },
+    {
+     "name": "parent_folder_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Parent folder public UUID. Folders only."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "documents",
+    "vault",
+    "items",
+    "list"
+   ],
+   "method": "GET",
    "path": "/organizations/secure-vault/folders/{folder_id}/items",
    "summary": "List Organization Secure Vault Folder Items",
    "version": "2026-08-21",
@@ -57708,13 +57912,14 @@
     }
    ],
    "form": {
-    "positionals": [
+    "positionals": [],
+    "scopes": [
      {
+      "flag": "folder",
       "label": "folder_id",
       "param": "folder_id"
      }
     ],
-    "scopes": [],
     "selectors": []
    }
   },
@@ -63664,7 +63869,9 @@
               "ACKNOWLEDGE_CONTENT",
               "PETITION_AUTONOMOUS_BUILD",
               "PAY_MILESTONE_INVOICE",
-              "AGENT_ADD_RFE_DEADLINE"
+              "AGENT_ADD_RFE_DEADLINE",
+              "REVIEW_CALL_REQUEST",
+              "BOOK_CALL"
              ],
              "description": "The kind of action expected from the assigned party."
             },
@@ -65360,7 +65567,9 @@
             "ACKNOWLEDGE_CONTENT",
             "PETITION_AUTONOMOUS_BUILD",
             "PAY_MILESTONE_INVOICE",
-            "AGENT_ADD_RFE_DEADLINE"
+            "AGENT_ADD_RFE_DEADLINE",
+            "REVIEW_CALL_REQUEST",
+            "BOOK_CALL"
            ],
            "description": "The kind of action expected from the assigned party."
           },
@@ -66818,11 +67027,76 @@
      "description": "What the intent sets up.",
      "properties": [
       {
+       "name": "kyb",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "in": "body",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
        "name": "payment_method",
        "in": "body",
        "type": "object",
        "required": true,
-       "description": "The payment method the intent sets up.",
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
        "properties": [
         {
          "name": "rail",
@@ -66963,7 +67237,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Token kind that makes the call."
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
         },
         {
          "name": "path",
@@ -67071,6 +67345,13 @@
          "type": "string",
          "required": true,
          "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
         },
         {
          "name": "requirement",
@@ -67286,11 +67567,76 @@
      "description": "What the intent sets up.",
      "properties": [
       {
+       "name": "kyb",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "in": "body",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
        "name": "payment_method",
        "in": "body",
        "type": "object",
        "required": true,
-       "description": "The payment method the intent sets up.",
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
        "properties": [
         {
          "name": "rail",
@@ -67431,7 +67777,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Token kind that makes the call."
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
         },
         {
          "name": "path",
@@ -67541,6 +67887,13 @@
          "description": "What went wrong."
         },
         {
+         "name": "rejected_at",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
          "name": "requirement",
          "in": "body",
          "type": "string",
@@ -67647,11 +68000,18 @@
      ]
     },
     {
+     "name": "billing_model",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Who pays Deel. `PARTNER`: only `accept_terms` runs. `CLIENT`: every onboarding step runs. Required, and only accepted, when the client onboarding version is open to your organization."
+    },
+    {
      "name": "payment_method",
      "in": "body",
      "type": "object",
-     "required": true,
-     "description": "The payment method to set up.",
+     "required": false,
+     "description": "The payment method to set up. Required unless `billing_model` is sent.",
      "properties": [
       {
        "name": "rail",
@@ -67774,11 +68134,76 @@
      "description": "What the intent sets up.",
      "properties": [
       {
+       "name": "kyb",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "in": "body",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
        "name": "payment_method",
        "in": "body",
        "type": "object",
        "required": true,
-       "description": "The payment method the intent sets up.",
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
        "properties": [
         {
          "name": "rail",
@@ -67919,7 +68344,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Token kind that makes the call."
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
         },
         {
          "name": "path",
@@ -68027,6 +68452,13 @@
          "type": "string",
          "required": true,
          "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
         },
         {
          "name": "requirement",
@@ -68225,11 +68657,76 @@
      "description": "What the intent sets up.",
      "properties": [
       {
+       "name": "kyb",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "in": "body",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
        "name": "payment_method",
        "in": "body",
        "type": "object",
        "required": true,
-       "description": "The payment method the intent sets up.",
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
        "properties": [
         {
          "name": "rail",
@@ -68370,7 +68867,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Token kind that makes the call."
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
         },
         {
          "name": "path",
@@ -68478,6 +68975,13 @@
          "type": "string",
          "required": true,
          "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
         },
         {
          "name": "requirement",
@@ -73915,7 +74419,7 @@
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "Only intents with this status: CANCELED, REQUIRES_ACTION, SUCCEEDED."
+     "description": "Only intents with this status: CANCELED, PROCESSING, REQUIRES_ACTION, REQUIRES_CONFIRMATION, SUCCEEDED."
     },
     {
      "name": "limit",
@@ -74037,11 +74541,76 @@
      "description": "What the intent sets up.",
      "properties": [
       {
+       "name": "kyb",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "in": "body",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "in": "body",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
        "name": "payment_method",
        "in": "body",
        "type": "object",
        "required": true,
-       "description": "The payment method the intent sets up.",
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
        "properties": [
         {
          "name": "rail",
@@ -74182,7 +74751,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Token kind that makes the call."
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
         },
         {
          "name": "path",
@@ -74290,6 +74859,13 @@
          "type": "string",
          "required": true,
          "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
         },
         {
          "name": "requirement",
@@ -170559,7 +171135,7 @@
    ],
    "method": "POST",
    "path": "/gp/workers/{worker_id}/terminations",
-   "summary": "Request termination",
+   "summary": "Submit termination request",
    "version": "2026-01-01",
    "async": false,
    "bodyKind": "json",
@@ -170587,6 +171163,7 @@
      "in": "body",
      "type": "object",
      "required": true,
+     "description": "The severance granted to the worker, either as an amount of time or as an amount of money.",
      "properties": [
       {
        "name": "type",
@@ -176793,18 +177370,18 @@
    "bodyWrapper": "none",
    "params": [
     {
-     "name": "child_id",
-     "in": "path",
-     "type": "string",
-     "required": true,
-     "description": "Public id of the child organization, as returned in the id field of the create child organization response. It must be a direct child organization of the authenticated organization; any other id answers 403, an unknown id 404."
-    },
-    {
      "name": "payment_method_id",
      "in": "path",
      "type": "integer",
      "required": true,
      "description": "Id of the payment method, as returned when it was added. It must belong to the child organization; any other id answers 404."
+    },
+    {
+     "name": "child_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Public id of the child organization, as returned in the id field of the create child organization response. It must be a direct child organization of the authenticated organization; any other id answers 403, an unknown id 404."
     }
    ],
    "bodyProps": [],
@@ -176977,11 +177554,11 @@
    "bodyWrapper": "none",
    "params": [
     {
-     "name": "child_id",
-     "in": "path",
+     "name": "cursor",
+     "in": "query",
      "type": "string",
-     "required": true,
-     "description": "Public id of the child organization, as returned in the id field of the create child organization response. It must be a direct child organization of the authenticated organization; any other id answers 403, an unknown id 404."
+     "required": false,
+     "description": "The next_cursor of the previous page. Omit it for the first page."
     },
     {
      "name": "limit",
@@ -176991,11 +177568,11 @@
      "description": "Maximum number of bank accounts to return per page."
     },
     {
-     "name": "cursor",
-     "in": "query",
+     "name": "child_id",
+     "in": "path",
      "type": "string",
-     "required": false,
-     "description": "The next_cursor of the previous page. Omit it for the first page."
+     "required": true,
+     "description": "Public id of the child organization, as returned in the id field of the create child organization response. It must be a direct child organization of the authenticated organization; any other id answers 403, an unknown id 404."
     }
    ],
    "bodyProps": [],
@@ -178359,7 +178936,8 @@
      "name": "name",
      "in": "body",
      "type": "string",
-     "required": true
+     "required": true,
+     "description": "Name of the working location."
     }
    ],
    "api": "rest",
@@ -193597,6 +194175,20 @@
      "type": "array",
      "required": false,
      "description": "Filter people by person (worker profile) lifecycle status."
+    },
+    {
+     "name": "countries",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Filter people by country (ISO 3166-1 alpha-2 code). Matches the country of the person's primary employment, returned as `country`."
+    },
+    {
+     "name": "direct_managers",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Filter people by the public ID of their direct manager (HRIS profile)."
     }
    ],
    "bodyProps": [],
@@ -194837,7 +195429,7 @@
      "in": "body",
      "type": "array",
      "required": false,
-     "description": "Array of addresses associated with the worker.",
+     "description": "Array of addresses associated with the worker. Each address also returns `lineTwo` (string or null), the second address line, under that camelCase name.",
      "properties": [
       {
        "name": "id",
@@ -194917,6 +195509,14 @@
      "type": "string",
      "required": false,
      "description": "The external id of the worker."
+    },
+    {
+     "name": "personal_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The personal id of the worker.",
+     "sensitive": true
     },
     {
      "name": "demographics",
@@ -195019,6 +195619,18 @@
       }
      ],
      "sensitive": true
+    },
+    {
+     "name": "person_status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "ACTIVE",
+      "NOT_STARTED",
+      "INACTIVE"
+     ],
+     "description": "The status of the person: ACTIVE, NOT_STARTED, or INACTIVE."
     },
     {
      "name": "phone_numbers",
@@ -195153,7 +195765,8 @@
         }
        ]
       }
-     ]
+     ],
+     "sensitive": true
     }
    ],
    "api": "rest",
@@ -199840,11 +200453,15 @@
      "enum": [
       "LESS_THAN_1K",
       "BETWEEN_1K_AND_10K",
+      "BETWEEN_10K_AND_50K",
+      "BETWEEN_50K_AND_200K",
+      "BETWEEN_200K_AND_500K",
+      "BETWEEN_500K_AND_1M",
+      "GREATER_THAN_1M",
       "BETWEEN_10K_AND_100K",
-      "BETWEEN_100K_AND_1M",
-      "GREATER_THAN_1M"
+      "BETWEEN_100K_AND_1M"
      ],
-     "description": "Expected monthly transaction volume range."
+     "description": "Expected monthly transaction volume range. For a new entity use `LESS_THAN_1K`, `BETWEEN_1K_AND_10K`, `BETWEEN_10K_AND_50K`, `BETWEEN_50K_AND_200K`, `BETWEEN_200K_AND_500K`, `BETWEEN_500K_AND_1M` or `GREATER_THAN_1M`. `BETWEEN_10K_AND_100K` and `BETWEEN_100K_AND_1M` only fit an entity that already submitted with them; Compliance rejects them for a new one."
     },
     {
      "name": "is_terms_and_conditions_accepted",
@@ -215235,6 +215852,7 @@
      "enum": [
       "approved",
       "declined",
+      "new",
       "not_payable",
       "paid",
       "pending",
@@ -217349,6 +217967,7 @@
      "in": "body",
      "type": "object",
      "required": false,
+     "description": "Asynchronous task created to process this request, if applicable.",
      "properties": [
       {
        "name": "id",

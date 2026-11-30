@@ -238,7 +238,7 @@
  {"method": "DELETE", "path": "/organizations/secure-vault/folders/{folder_id}", "command": "deel documents vault folders delete <folder_id>"},
  {"method": "GET", "path": "/organizations/secure-vault/folders/{folder_id}", "command": "deel documents vault folders get <folder_id>"},
  {"method": "PATCH", "path": "/organizations/secure-vault/folders/{folder_id}", "command": "deel documents vault folders update <folder_id>"},
- {"method": "GET", "path": "/organizations/secure-vault/folders/{folder_id}/items", "command": "deel documents vault items list <folder_id>"},
+ {"method": "GET", "path": "/organizations/secure-vault/folders/{folder_id}/items", "command": "deel documents vault items list --folder <folder_id>"},
  {"method": "GET", "path": "/equity-amortizations", "command": "deel equity amortizations list"},
  {"method": "GET", "path": "/equity-awards", "command": "deel equity awards list"},
  {"method": "POST", "path": "/equity/exercise", "command": "deel equity exercises create"},
@@ -608,5 +608,6 @@
  {"method": "GET", "path": "/webhooks/{id}", "command": "deel webhooks get <id>"},
  {"method": "GET", "path": "/webhooks", "command": "deel webhooks list"},
  {"method": "POST", "path": "/webhooks/{webhook_id}/simulate", "command": "deel webhooks test <webhook_id>"},
- {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"}
+ {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"},
+ {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"}
 ]

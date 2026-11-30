@@ -985,3 +985,23 @@ test("--beta is sent as X-Beta: true, and without it no X-Beta goes out", async 
   const plain = await callApi(["widgets", "list"]);
   assert.equal(plain.sent[0].headers["x-beta"], undefined);
 });
+
+test("the vault root and one folder are listed by the same words, --folder picks the folder and the old positional line is refused", async () => {
+  const real = await loadGeneratedDescriptors();
+  const items = real.filter((descriptor) => descriptor.command.join(" ") === "documents vault items list");
+  assert.deepEqual(items.map((descriptor) => usageOf(descriptor)).sort(), ["deel documents vault items list", "deel documents vault items list --folder <folder_id>"]);
+  assert.equal(selectForm(items, []).path, "/organizations/secure-vault/items");
+  assert.equal(selectForm(items, ["--folder", "f1"]).path, "/organizations/secure-vault/folders/{folder_id}/items");
+
+  const root = await callApi(["documents", "vault", "items", "list", "--beta"], real);
+  assert.equal(root.code, EXIT.OK, root.err);
+  assert.equal(root.sent[0].url.pathname, "/rest/organizations/secure-vault/items");
+  const folder = await callApi(["documents", "vault", "items", "list", "--folder", "f1"], real);
+  assert.equal(folder.code, EXIT.OK, folder.err);
+  assert.equal(folder.sent[0].url.pathname, "/rest/organizations/secure-vault/folders/f1/items");
+
+  // The released line took the folder ID as an argument; it must not list the root, or the folder, by accident.
+  const old = await callApi(["documents", "vault", "items", "list", "f1", "--beta"], real);
+  assert.notEqual(old.code, EXIT.OK);
+  assert.deepEqual(old.sent, []);
+});
