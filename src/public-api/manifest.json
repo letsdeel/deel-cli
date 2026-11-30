@@ -57600,6 +57600,169 @@
     "list"
    ],
    "method": "GET",
+   "path": "/organizations/secure-vault/items",
+   "summary": "List Organization Secure Vault Items",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of results to return per page."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Pagination cursor returned by a previous response."
+    },
+    {
+     "name": "search",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Free-text search on folder and file names."
+    },
+    {
+     "name": "parent_folder_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Public UUID of a folder. When provided, only that folder's direct children are returned."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Public UUID of the folder or file."
+    },
+    {
+     "name": "name",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Folder name, or the original filename for a file."
+    },
+    {
+     "name": "type",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "FOLDER",
+      "FILE"
+     ],
+     "description": "Discriminates folders from files."
+    },
+    {
+     "name": "folder_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Public UUID of the containing folder. Files only."
+    },
+    {
+     "name": "item_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "CUSTOM_FOLDER",
+      "REGISTRATION_DOC_FOLDER",
+      "DOCUMENTS_TO_SIGN_FOLDER",
+      "REGISTRATION_DOC_FILE",
+      "SECURE_FILE_VAULT_FILE",
+      "DOCUMENTS_TO_SIGN_FILE"
+     ],
+     "description": "Specific kind of folder or file."
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Creation timestamp."
+    },
+    {
+     "name": "description",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Folder description. Null for files."
+    },
+    {
+     "name": "uploaded_by",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Who uploaded the file. Files only.",
+     "properties": [
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Display name of the uploader."
+      }
+     ]
+    },
+    {
+     "name": "content_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "MIME type. Files only."
+    },
+    {
+     "name": "is_sub_folder",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether the folder is nested under another folder. Folders only."
+    },
+    {
+     "name": "parent_folder_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Parent folder public UUID. Folders only."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "documents",
+    "vault",
+    "items",
+    "list"
+   ],
+   "method": "GET",
    "path": "/organizations/secure-vault/folders/{folder_id}/items",
    "summary": "List Organization Secure Vault Folder Items",
    "version": "2026-08-21",
@@ -57749,13 +57912,14 @@
     }
    ],
    "form": {
-    "positionals": [
+    "positionals": [],
+    "scopes": [
      {
+      "flag": "folder",
       "label": "folder_id",
       "param": "folder_id"
      }
     ],
-    "scopes": [],
     "selectors": []
    }
   },
