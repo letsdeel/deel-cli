@@ -264,10 +264,13 @@
  {"method": "GET", "path": "/immigration/workers/cases", "command": "deel immigration cases list --as worker"},
  {"method": "GET", "path": "/immigration/workers/cases/onboarding", "command": "deel immigration cases onboarding get"},
  {"method": "GET", "path": "/immigration/workers/{worker_id}/onboarding-case", "command": "deel immigration cases right-to-work get <worker_id>"},
+ {"method": "POST", "path": "/immigration/cases/{case_id}/right-to-work-document", "command": "deel immigration cases right-to-work-document create <case_id>"},
+ {"method": "GET", "path": "/immigration/cases/{case_id}/right-to-work-document", "command": "deel immigration cases right-to-work-document get <case_id>"},
  {"method": "GET", "path": "/immigration/cases/{case_id}/timeline", "command": "deel immigration cases timeline get <case_id>"},
  {"method": "POST", "path": "/immigration/document-requests/{document_request_id}/documents", "command": "deel immigration document-requests documents create <document_request_id>"},
  {"method": "POST", "path": "/immigration/workers/{worker_id}/cases/{case_id}/required-document/{document_request_id}", "command": "deel immigration documents create <worker_id> <case_id> <document_request_id>"},
  {"method": "GET", "path": "/immigration/documents/{id}", "command": "deel immigration documents get <id>"},
+ {"method": "GET", "path": "/immigration/workers/{worker_id}/documents", "command": "deel immigration documents list <worker_id>"},
  {"method": "GET", "path": "/immigration/workers/{worker_id}/cases/{case_id}/required-document", "command": "deel immigration documents required get <worker_id> <case_id>"},
  {"method": "GET", "path": "/immigration/invoices", "command": "deel immigration invoices list"},
  {"method": "GET", "path": "/immigration/notes", "command": "deel immigration notes list"},
@@ -609,5 +612,7 @@
  {"method": "GET", "path": "/webhooks", "command": "deel webhooks list"},
  {"method": "POST", "path": "/webhooks/{webhook_id}/simulate", "command": "deel webhooks test <webhook_id>"},
  {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"},
- {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"}
+ {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"},
+ {"method": "GET", "path": "/immigration/cases/onboarding", "command": "TODO"},
+ {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends", "command": "TODO"}
 ]
