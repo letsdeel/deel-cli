@@ -2630,7 +2630,14 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Timestamp of when the payment was submitted."
+     "description": "Timestamp of when the payment was submitted, or of when it was created if it was not submitted yet."
+    },
+    {
+     "name": "payment_due_date",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Due date of the off-cycle payment invoice, in ISO-8601 format (YYYY-MM-DD) in the contract timezone."
     }
    ],
    "api": "rest",
@@ -2763,7 +2770,14 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "The timestamp when the off-cycle payment was submitted."
+     "description": "The timestamp when the off-cycle payment was submitted, or when it was created if it was not submitted yet."
+    },
+    {
+     "name": "payment_due_date",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Due date of the off-cycle payment invoice, in ISO-8601 format (YYYY-MM-DD) in the contract timezone."
     }
    ],
    "api": "rest",
@@ -12277,6 +12291,123 @@
    "command": [
     "ats",
     "interviews",
+    "booking-links",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends",
+   "summary": "Send the booking link of an interview",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "json",
+   "supportsMultipart": false,
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "email_template_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Published email template to send, containing the booking link placeholder. Defaults to the interview's booking_link_email_template_id."
+    },
+    {
+     "name": "expected_status_enum",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "SCHEDULE_NEEDED",
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT",
+      "SLOTS_SUBMITTED",
+      "SCHEDULED",
+      "RESCHEDULE_REQUESTED",
+      "CANCELLED",
+      "COMPLETED"
+     ],
+     "description": "Optional precondition: the interview's status_enum as last read. If it changed since, nothing is sent and a 409 precondition_failed is returned."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the interview"
+    },
+    {
+     "name": "status_enum",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT"
+     ],
+     "description": "Status of the interview after the send: LINK_SENT for a booking link, SLOT_REQUEST_SENT for a request to propose times"
+    },
+    {
+     "name": "email_message_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "ID of the email sent to the candidate"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
     "list"
    ],
    "method": "GET",
@@ -12590,6 +12721,13 @@
      "description": "True when the interview took place: status SCHEDULED or COMPLETED and the meeting end (or start, when no end is recorded) is in the past. False for cancelled interviews and interviews not yet held."
     },
     {
+     "name": "is_manually_logged",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "True when the interview was logged by hand instead of booked; it has no booking link to send."
+    },
+    {
      "name": "cancellation_reason",
      "in": "body",
      "type": "string",
@@ -12617,6 +12755,39 @@
        "type": "integer",
        "required": false,
        "description": "Planned interview duration in minutes."
+      },
+      {
+       "name": "interviewer_pool_id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Interviewer pool the interviewer is picked from when the assignment type is POOL; null otherwise."
+      },
+      {
+       "name": "interviewer_assignment_type",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "FIXED",
+        "ROUND_ROBIN",
+        "POOL"
+       ],
+       "description": "How interviewers are assigned: FIXED (the listed interviewers), ROUND_ROBIN or POOL; null when the interview has no scheduling settings."
+      },
+      {
+       "name": "booking_link_email_template_id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Email template the booking link is sent with when no other template is chosen (see GET /rest/ats/email-templates); null when none is configured."
+      },
+      {
+       "name": "is_interview_slot_request_enabled",
+       "in": "body",
+       "type": "boolean",
+       "required": false,
+       "description": "True when the candidate is asked to propose times instead of booking a slot directly; null when the interview has no scheduling settings."
       },
       {
        "name": "application_activity_participations",
@@ -29924,7 +30095,7 @@
      "in": "body",
      "type": "object",
      "required": false,
-     "description": "Represents a change to an employee’s variable compensation (e.g., bonus or commission). This schema is used for creating new variable compensation items or updating existing ones. Some fields are required when creating, optional when updating, and forbidden when updating, as specified in each field description.",
+     "description": "Represents a change to an employee’s variable compensation (e.g., bonus or commission). This schema is used for creating new variable compensation items or updating existing ones. Some fields are required when creating, optional when updating, and forbidden when updating, as specified in each field description. For an organization on EOR variable compensation 2.0 the variable compensation is a bonus amended on its own: send it with effective_date, custom or additional_info only, send the id of the contract’s current bonus to change it, use a MONTHLY, QUARTERLY or ANNUALLY timeline, and do not send is_deleted. An update of an amendment that carries a variable compensation must send variable_compensation again.",
      "properties": [
       {
        "name": "id",
@@ -34392,7 +34563,7 @@
      "in": "body",
      "type": "object",
      "required": false,
-     "description": "Represents a change to an employee’s variable compensation (e.g., bonus or commission). This schema is used for creating new variable compensation items or updating existing ones. Some fields are required when creating, optional when updating, and forbidden when updating, as specified in each field description.",
+     "description": "Represents a change to an employee’s variable compensation (e.g., bonus or commission). This schema is used for creating new variable compensation items or updating existing ones. Some fields are required when creating, optional when updating, and forbidden when updating, as specified in each field description. For an organization on EOR variable compensation 2.0 the variable compensation is a bonus amended on its own: send it with effective_date, custom or additional_info only, send the id of the contract’s current bonus to change it, use a MONTHLY, QUARTERLY or ANNUALLY timeline, and do not send is_deleted. An update of an amendment that carries a variable compensation must send variable_compensation again.",
      "properties": [
       {
        "name": "id",
@@ -36634,19 +36805,87 @@
      "type": "string",
      "required": true,
      "enum": [
-      "ongoing_time_based",
-      "milestones",
-      "time_based",
-      "pay_as_you_go_time_based",
+      "akai",
+      "anon_report_fee",
+      "ats_subscription_fee",
+      "background_check_standalone_payment",
+      "benefits_admin_monthly_platform_fee",
+      "bundle_commitment_fee",
       "commission",
-      "payg_milestones",
-      "payg_tasks",
-      "eor",
-      "unknown",
+      "contractor_outside_deel",
+      "contractor_provisional_credit",
+      "contractor_subscription_fee",
+      "contractor_withdrawal_refund",
+      "crypto_payout",
+      "debt_authorization",
+      "deel_ai_workforce",
+      "deel_card_fee",
+      "deel_compensation",
+      "deel_hris",
+      "deel_it_order_statement",
+      "deel_percentage_fee",
+      "deel_talent_fee",
+      "deel_workforce_planning_fee",
+      "dlusd_offramp",
+      "EAG",
       "employee",
+      "engage_monthly_subscription_fee",
+      "entity_management",
+      "entity_setup_service",
+      "eor",
+      "eor_management_fee",
+      "eor_msa",
+      "eor_one_off_management_fee",
+      "ep_client_agreement",
+      "expense_card",
+      "expense_management_fee",
+      "fee_merge",
       "global_payroll",
+      "gp_client_agreement",
+      "health_insurance_standalone_payment",
+      "hofy_standalone_payment",
+      "hris_direct_contractor",
+      "hris_direct_employee",
+      "hris_service_agreement",
+      "ic_contract_fees",
+      "ic_maintenance_platform_fee",
+      "implementation_delay",
+      "IMPLEMENTATION_PROJECT_MANAGEMENT_FEE",
+      "integration_services_fee",
+      "intercompany",
+      "late_payment_fee",
+      "managed_hr_monthly_subscription_fee",
+      "milestones",
+      "missing_saas_fees",
+      "netx_fee",
+      "office_solutions",
+      "one_off_mobility_service_fee",
+      "one_off_service_fee",
+      "ongoing_time_based",
+      "on_platform_refund",
+      "pay_as_you_go_time_based",
+      "payg_milestones",
+      "PAYGROUP",
+      "payg_tasks",
+      "payment_processing_fee",
+      "payroll_merge",
+      "peo",
+      "peo_csa",
+      "peo_service_fee",
+      "power_of_attorney",
+      "prepaid_billing",
+      "prepaid_billing_expired_credits",
+      "prepaid_funding_statement",
+      "SAFEGUARD",
       "shield_msa",
-      "hris_direct_employee"
+      "time_based",
+      "travel_insurance_standalone_payment",
+      "unknown",
+      "usp_service_fee",
+      "wallet_chargeback_recovery_funding_statement",
+      "wework_standalone_payment",
+      "withdrawal_refund_cancellation",
+      "mobility_subscription_service_fee"
      ],
      "description": "Type of a contract"
     },
@@ -37324,6 +37563,13 @@
      "description": "Long date-time format following ISO-8601"
     },
     {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Timestamp when the contract was last updated, in ISO-8601 format."
+    },
+    {
      "name": "external_id",
      "in": "body",
      "type": "string",
@@ -37412,6 +37658,13 @@
      "description": "Scope of work for the contract"
     },
     {
+     "name": "work_schedule",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Work schedule of the contract. This endpoint does not load it, so it currently always returns null."
+    },
+    {
      "name": "special_clause",
      "in": "body",
      "type": "string",
@@ -37419,11 +37672,41 @@
      "description": "Special clause for the contract"
     },
     {
+     "name": "employment_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Type of employment, for example FULL_TIME or PART_TIME. This endpoint does not load it, so it currently always returns null."
+    },
+    {
      "name": "termination_date",
      "in": "body",
      "type": "string",
      "required": true,
      "description": "Contract termination date. When present, it is a date-time string in ISO-8601 format."
+    },
+    {
+     "name": "contract_template",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Contract template details. This endpoint does not load the contract template, so it currently always returns null.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Unique identifier of a contract template."
+      },
+      {
+       "name": "title",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Title of a contract template"
+      }
+     ]
     },
     {
      "name": "work_statement_id",
@@ -37501,6 +37784,29 @@
        "type": "boolean",
        "required": false,
        "description": "Non-solicitation clause state on the active EOR SOW. Null when not yet populated."
+      },
+      {
+       "name": "probation_period_metadata",
+       "in": "body",
+       "type": "object",
+       "required": false,
+       "description": "How the probation period of an EOR contract was entered. This endpoint creates non-EOR contracts, so it returns null.",
+       "properties": [
+        {
+         "name": "time_unit",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Unit the probation period was set in: DAY, WEEK or MONTH. Defaults to DAY."
+        },
+        {
+         "name": "display_value",
+         "in": "body",
+         "type": "number",
+         "required": false,
+         "description": "Probation period expressed in time_unit."
+        }
+       ]
       }
      ]
     },
@@ -37526,6 +37832,13 @@
        "description": "Amount of compensation"
       },
       {
+       "name": "cycle_end",
+       "in": "body",
+       "type": "integer",
+       "required": false,
+       "description": "Day the payment cycle ends: 1-7 (Monday = 1) when cycle_end_type is DAY_OF_WEEK or DAY_OF_LAST_WEEK, 1-31 when it is DAY_OF_MONTH. Null when the contract has no work statement with a cycle end."
+      },
+      {
        "name": "frequency",
        "in": "body",
        "type": "string",
@@ -37545,6 +37858,13 @@
        "type": "string",
        "required": true,
        "description": "First payment"
+      },
+      {
+       "name": "cycle_end_type",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "How cycle_end is counted: DAY_OF_WEEK, DAY_OF_LAST_WEEK or DAY_OF_MONTH. Null when the contract has no work statement with a cycle end."
       },
       {
        "name": "first_payment_date",
@@ -37573,6 +37893,57 @@
        "type": "string",
        "required": true,
        "description": "Gross variable bonus"
+      },
+      {
+       "name": "variable_compensations",
+       "in": "body",
+       "type": "array",
+       "required": false,
+       "description": "Variable compensations of the contract. This endpoint does not load them, so it currently always returns null.",
+       "properties": [
+        {
+         "name": "rate",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Rate of the variable compensation."
+        },
+        {
+         "name": "scale",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "How often the variable compensation is paid."
+        },
+        {
+         "name": "title",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Title of the variable compensation."
+        },
+        {
+         "name": "currency",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Currency code of the variable compensation."
+        },
+        {
+         "name": "effective_date",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Date the variable compensation takes effect. For older compensations with no recorded effective date, the payment cycle day number."
+        },
+        {
+         "name": "variable_compensation_type",
+         "in": "body",
+         "type": "string",
+         "required": false,
+         "description": "Type of the variable compensation, for example FIXED or PERCENTAGE."
+        }
+       ]
       }
      ]
     },
@@ -37586,6 +37957,13 @@
       "OFF_PLATFORM"
      ],
      "description": "Whether the contract is paid through Deel (`STANDARD`) or outside Deel (`OFF_PLATFORM`). Applies to IC contracts only."
+    },
+    {
+     "name": "block_contract_countersign_until_deposit_paid",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether countersigning an EOR contract is blocked until its deposit invoice is paid. This endpoint creates non-EOR contracts, so it returns false."
     }
    ],
    "api": "rest",
@@ -46494,21 +46872,87 @@
      "type": "string",
      "required": true,
      "enum": [
-      "ongoing_time_based",
-      "milestones",
-      "time_based",
-      "pay_as_you_go_time_based",
+      "akai",
+      "anon_report_fee",
+      "ats_subscription_fee",
+      "background_check_standalone_payment",
+      "benefits_admin_monthly_platform_fee",
+      "bundle_commitment_fee",
       "commission",
-      "payg_milestones",
-      "payg_tasks",
-      "eor",
-      "unknown",
-      "peo",
+      "contractor_outside_deel",
+      "contractor_provisional_credit",
+      "contractor_subscription_fee",
+      "contractor_withdrawal_refund",
+      "crypto_payout",
+      "debt_authorization",
+      "deel_ai_workforce",
+      "deel_card_fee",
+      "deel_compensation",
+      "deel_hris",
+      "deel_it_order_statement",
+      "deel_percentage_fee",
+      "deel_talent_fee",
+      "deel_workforce_planning_fee",
+      "dlusd_offramp",
+      "EAG",
       "employee",
+      "engage_monthly_subscription_fee",
+      "entity_management",
+      "entity_setup_service",
+      "eor",
+      "eor_management_fee",
+      "eor_msa",
+      "eor_one_off_management_fee",
+      "ep_client_agreement",
+      "expense_card",
+      "expense_management_fee",
+      "fee_merge",
       "global_payroll",
-      "shield_msa",
+      "gp_client_agreement",
+      "health_insurance_standalone_payment",
+      "hofy_standalone_payment",
+      "hris_direct_contractor",
       "hris_direct_employee",
-      "contractor_outside_deel"
+      "hris_service_agreement",
+      "ic_contract_fees",
+      "ic_maintenance_platform_fee",
+      "implementation_delay",
+      "IMPLEMENTATION_PROJECT_MANAGEMENT_FEE",
+      "integration_services_fee",
+      "intercompany",
+      "late_payment_fee",
+      "managed_hr_monthly_subscription_fee",
+      "milestones",
+      "missing_saas_fees",
+      "netx_fee",
+      "office_solutions",
+      "one_off_mobility_service_fee",
+      "one_off_service_fee",
+      "ongoing_time_based",
+      "on_platform_refund",
+      "pay_as_you_go_time_based",
+      "payg_milestones",
+      "PAYGROUP",
+      "payg_tasks",
+      "payment_processing_fee",
+      "payroll_merge",
+      "peo",
+      "peo_csa",
+      "peo_service_fee",
+      "power_of_attorney",
+      "prepaid_billing",
+      "prepaid_billing_expired_credits",
+      "prepaid_funding_statement",
+      "SAFEGUARD",
+      "shield_msa",
+      "time_based",
+      "travel_insurance_standalone_payment",
+      "unknown",
+      "usp_service_fee",
+      "wallet_chargeback_recovery_funding_statement",
+      "wework_standalone_payment",
+      "withdrawal_refund_cancellation",
+      "mobility_subscription_service_fee"
      ],
      "description": "Type of a contract."
     },
@@ -46641,11 +47085,35 @@
        "description": "URL of the worker's profile image."
       },
       {
+       "name": "country",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Country of the worker. Returned for Global Payroll contracts; null when not known.",
+       "sensitive": true
+      },
+      {
        "name": "full_name",
        "in": "body",
        "type": "string",
        "required": false,
        "description": "Full name of the worker.",
+       "sensitive": true
+      },
+      {
+       "name": "nationality",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Nationality of the worker. Returned for Global Payroll contracts; null when not known.",
+       "sensitive": true
+      },
+      {
+       "name": "date_of_birth",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Date of birth of the worker in YYYY-MM-DD format, or an empty string when not known. Returned for Global Payroll contracts.",
        "sensitive": true
       },
       {
@@ -46673,6 +47141,20 @@
        "sensitive": true
       }
      ]
+    },
+    {
+     "name": "division",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Division the worker belongs to on a Global Payroll contract. Null for other contract types or when no division is set."
+    },
+    {
+     "name": "location",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Location name of a Global Payroll contract. Null for other contract types or when no location is set."
     },
     {
      "name": "created_at",
@@ -46710,6 +47192,13 @@
        "description": "Timestamp when the worker signed the contract, in ISO-8601 format."
       }
      ]
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Timestamp when the contract was last updated, in ISO-8601 format."
     },
     {
      "name": "external_id",
@@ -46799,6 +47288,13 @@
      ]
     },
     {
+     "name": "product_area",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Product area code of a Global Payroll contract. Null for other contract types or when no product area is set."
+    },
+    {
      "name": "custom_fields",
      "in": "body",
      "type": "array",
@@ -46872,6 +47368,13 @@
       }
      ],
      "sensitive": true
+    },
+    {
+     "name": "block_contract_countersign_until_deposit_paid",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether countersigning an EOR contract is blocked until its deposit invoice is paid. This endpoint does not load the flag, so it currently always returns false."
     }
    ],
    "api": "rest",
@@ -61764,7 +62267,7 @@
    ],
    "method": "POST",
    "path": "/immigration/cases",
-   "summary": "Create an immigration case for a worker",
+   "summary": "Create case",
    "version": "2026-11-04",
    "async": false,
    "bodyKind": "json",
@@ -61795,7 +62298,7 @@
      "in": "body",
      "type": "string",
      "required": false,
-     "description": "The contract of the worker the case is for. Required unless worker_invitation is sent, and not allowed with it."
+     "description": "The contract of the worker the case is for."
     },
     {
      "name": "business_trip",
@@ -62719,7 +63222,7 @@
    ],
    "method": "GET",
    "path": "/immigration/cases/{case_id}",
-   "summary": "Get a case",
+   "summary": "Get case",
    "version": "2026-11-10",
    "async": false,
    "bodyKind": "none",
@@ -63562,7 +64065,7 @@
    ],
    "method": "GET",
    "path": "/immigration/cases",
-   "summary": "List immigration cases",
+   "summary": "List cases",
    "version": "2026-11-10",
    "async": false,
    "bodyKind": "none",
@@ -63870,6 +64373,7 @@
               "PETITION_AUTONOMOUS_BUILD",
               "PAY_MILESTONE_INVOICE",
               "AGENT_ADD_RFE_DEADLINE",
+              "UPLOAD_GOVERNMENT_FEE_RECEIPT",
               "REVIEW_CALL_REQUEST",
               "BOOK_CALL"
              ],
@@ -64728,6 +65232,389 @@
     "get"
    ],
    "method": "GET",
+   "path": "/immigration/cases/onboarding",
+   "summary": "Get onboarding case",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "contract_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only the onboarding case of this contract."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The unique identifier of the case."
+    },
+    {
+     "name": "stage",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The client stage the case is in, as the client case page shows it. Null while the case type has no client stages.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier of the stage."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The name of the stage."
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "OPEN",
+      "CLOSED",
+      "ON_HOLD"
+     ],
+     "description": "Current status of the case."
+    },
+    {
+     "name": "closure",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Why the case was closed. Null while the case is not closed.",
+     "properties": [
+      {
+       "name": "note",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Additional details about the closure."
+      },
+      {
+       "name": "reason",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Reason the case was closed or rejected."
+      }
+     ]
+    },
+    {
+     "name": "applicant",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The worker the case is for.",
+     "properties": [
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Full name of the worker."
+      },
+      {
+       "name": "worker_id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier of the worker."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "case_type",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The case type the case was opened with.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The display name."
+      }
+     ]
+    },
+    {
+     "name": "closed_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was closed. Null while the case is not closed."
+    },
+    {
+     "name": "visa_type",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The visa type of the case. Null while none is chosen.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The display name."
+      }
+     ]
+    },
+    {
+     "name": "work_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The kind of immigration work the case covers."
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was created."
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was last updated."
+    },
+    {
+     "name": "contract_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The contract the case was opened for."
+    },
+    {
+     "name": "filing_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "INITIAL",
+      "RENEWAL",
+      "CHANGE_OF_EMPLOYER",
+      "REFILING"
+     ],
+     "description": "Whether the case is an initial filing, a renewal or another filing."
+    },
+    {
+     "name": "full_status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "OPEN",
+      "ON_HOLD",
+      "CLOSED_POSITIVELY",
+      "CLOSED_NEGATIVELY",
+      "CLOSED_NEUTRALLY"
+     ],
+     "description": "Status of the case including how a closed case ended."
+    },
+    {
+     "name": "sponsorship",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "DEEL",
+      "CLIENT",
+      "NO_SPONSORSHIP"
+     ],
+     "description": "Who sponsors the visa. Null when unknown or not applicable."
+    },
+    {
+     "name": "citizenships",
+     "in": "body",
+     "type": "array",
+     "required": false,
+     "description": "ISO 3166-1 alpha-2 codes of the worker citizenships known to the case."
+    },
+    {
+     "name": "country_code",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "ISO 3166-1 alpha-2 code of the destination country."
+    },
+    {
+     "name": "reference_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Human-readable reference of the case. Null for cases opened before references existed."
+    },
+    {
+     "name": "business_trip",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The business trip of a business visa case. Null for other cases.",
+     "properties": [
+      {
+       "name": "reason",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Why the worker travels."
+      },
+      {
+       "name": "end_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Last day of the trip."
+      },
+      {
+       "name": "start_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "First day of the trip."
+      }
+     ]
+    },
+    {
+     "name": "contract_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Type of contract behind the case, for example EOR, COR, CONTRACTOR, DIRECT_EMPLOYEE, PWAC. New values may be added."
+    },
+    {
+     "name": "is_onboarding",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether the case is part of the worker onboarding."
+    },
+    {
+     "name": "visa_category",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "BUSINESS_VISA",
+      "WORK_PERMIT_VISA"
+     ],
+     "description": "Visa category of the case. Null when the case is not about a visa."
+    },
+    {
+     "name": "parent_case_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The case of the main applicant when this is a dependent case."
+    },
+    {
+     "name": "visa_management_fee",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The monthly visa management fee that applies to the case after it is completed. Null when no fee applies to the case or it could not be determined.",
+     "properties": [
+      {
+       "name": "fee_type",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "FULL_IMMIGRATION_MANAGEMENT_FEE"
+       ],
+       "description": "The kind of visa management fee."
+      },
+      {
+       "name": "projected_amount",
+       "in": "body",
+       "type": "number",
+       "required": true,
+       "description": "The projected monthly fee in USD from the organization pricing. Null when the case does not carry a monthly fee or the organization has no pricing for it."
+      }
+     ]
+    },
+    {
+     "name": "converted_to_case_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The case this case was converted into, when it was."
+    },
+    {
+     "name": "sponsoring_entity_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Legal entity sponsoring the visa when the client sponsors it."
+    },
+    {
+     "name": "estimated_completion_date",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Date the case is expected to be completed."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "cases",
+    "onboarding",
+    "get"
+   ],
+   "method": "GET",
    "path": "/immigration/workers/cases/onboarding",
    "summary": "Get the worker onboarding case",
    "version": "2026-11-10",
@@ -65100,7 +65987,12 @@
    "form": {
     "positionals": [],
     "scopes": [],
-    "selectors": []
+    "selectors": [
+     {
+      "flag": "as",
+      "value": "worker"
+     }
+    ]
    }
   },
   {
@@ -65362,6 +66254,297 @@
    "command": [
     "immigration",
     "cases",
+    "right-to-work-document",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/immigration/cases/{case_id}/right-to-work-document",
+   "summary": "Upload right to work document",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "multipart",
+   "supportsMultipart": true,
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "case_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the case."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [
+    "files"
+   ],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the document."
+    },
+    {
+     "name": "status",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "IN_REVIEW",
+      "APPROVED",
+      "REJECTED"
+     ],
+     "description": "Review status of the document."
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "UTC timestamp when the document was created."
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "UTC timestamp when the document was last updated."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "case_id",
+      "param": "case_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "cases",
+    "right-to-work-document",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/immigration/cases/{case_id}/right-to-work-document",
+   "summary": "Get case right to work document",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "case_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the case."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "document",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "The right to work document. Only the status PENDING is returned while Deel waits for an upload, and only the status IN_REVIEW while the uploaded document is in review and not yet visible to the token. Null only for an approved document that is not a work permit, resident permit or national ID in the immigration wallet.",
+     "properties": [
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "PENDING",
+        "IN_REVIEW",
+        "ACTIVE",
+        "EXPIRING",
+        "EXPIRED"
+       ],
+       "description": "The document is waiting for an upload or in review."
+      },
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The unique identifier of the document."
+      },
+      {
+       "name": "type",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "WORK_PERMIT",
+        "RESIDENT_PERMIT",
+        "NATIONAL_ID"
+       ],
+       "description": "The kind of right to work document. Null while in review."
+      },
+      {
+       "name": "country",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "ISO 3166-1 alpha-2 code of the issuing country."
+      },
+      {
+       "name": "issue_date",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "When the document was issued."
+      },
+      {
+       "name": "download_link",
+       "in": "body",
+       "type": "array",
+       "required": false,
+       "description": "Temporary links to download the files of the document."
+      },
+      {
+       "name": "has_expiration",
+       "in": "body",
+       "type": "boolean",
+       "required": false,
+       "description": "Whether the document expires. Null while in review."
+      },
+      {
+       "name": "expiration_date",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "When the document expires."
+      },
+      {
+       "name": "document_type_name",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Name of the visa, permit or ID the document grants, as Deel recorded it at approval. Null while in review, or when Deel recorded none."
+      }
+     ]
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "UTC timestamp when Deel asked for the document."
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "UTC timestamp when the right to work document was last updated."
+    },
+    {
+     "name": "requirement_name",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "What right to work document Deel asked for."
+    },
+    {
+     "name": "requirement_description",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Instructions for the document, as plain text."
+    },
+    {
+     "name": "previous_rejected_document",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "The last document Deel rejected, when a new one was asked for.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier of the rejected document."
+      },
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "PENDING",
+        "IN_REVIEW",
+        "REJECTED",
+        "COMPLETED",
+        "FAILED",
+        "PROCESSING",
+        "ARCHIVED"
+       ],
+       "description": "Status of the rejected request."
+      },
+      {
+       "name": "rejection_note",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Details on the rejection."
+      },
+      {
+       "name": "rejection_reason",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Why the document was rejected."
+      }
+     ]
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "case_id",
+      "param": "case_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "cases",
     "timeline",
     "get"
    ],
@@ -65568,6 +66751,7 @@
             "PETITION_AUTONOMOUS_BUILD",
             "PAY_MILESTONE_INVOICE",
             "AGENT_ADD_RFE_DEADLINE",
+            "UPLOAD_GOVERNMENT_FEE_RECEIPT",
             "REVIEW_CALL_REQUEST",
             "BOOK_CALL"
            ],
@@ -65938,6 +67122,161 @@
      {
       "label": "id",
       "param": "id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "documents",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/immigration/workers/{worker_id}/documents",
+   "summary": "List worker documents",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "worker_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the worker."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "documents",
+     "in": "body",
+     "type": "array",
+     "required": true,
+     "description": "The right to work document and the identity document of the worker, when they exist.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The unique identifier of the document."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The name of the document."
+      },
+      {
+       "name": "type",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "WORK_PERMIT",
+        "RESIDENT_PERMIT",
+        "NATIONAL_ID",
+        "PASSPORT",
+        "ID_CARD",
+        "DRIVERS_LICENSE",
+        "RESIDENCE_PERMIT",
+        "VISA",
+        "OTHER"
+       ],
+       "description": "The kind of right to work document."
+      },
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "ACTIVE",
+        "EXPIRING",
+        "EXPIRED"
+       ],
+       "description": "Whether the document is active, expiring soon or expired."
+      },
+      {
+       "name": "country",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The ISO 3166-1 alpha-2 code of the issuing country."
+      },
+      {
+       "name": "category",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "RIGHT_TO_WORK",
+        "IDENTITY"
+       ],
+       "description": "The document category."
+      },
+      {
+       "name": "issue_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The date the document was issued."
+      },
+      {
+       "name": "download_link",
+       "in": "body",
+       "type": "array",
+       "required": true,
+       "description": "Short-lived download links to the files of the document."
+      },
+      {
+       "name": "has_expiration",
+       "in": "body",
+       "type": "boolean",
+       "required": false,
+       "description": "Whether the document expires."
+      },
+      {
+       "name": "expiration_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The date the document expires."
+      },
+      {
+       "name": "document_type_name",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Name of the visa, permit or ID the document grants, as Deel recorded it at approval. Null while in review, or when Deel recorded none."
+      }
+     ],
+     "sensitive": true
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "worker_id",
+      "param": "worker_id"
      }
     ],
     "scopes": [],
@@ -66359,7 +67698,7 @@
    ],
    "method": "POST",
    "path": "/immigration/visa-application-quotes/{visa_application_quote_id}/approve",
-   "summary": "Approve a visa application quote",
+   "summary": "Approve visa application quote",
    "version": "2026-10-14",
    "async": false,
    "bodyKind": "none",
@@ -171910,7 +173249,7 @@
    ],
    "method": "PATCH",
    "path": "/eor/contract/{oid}/delay-onboarding",
-   "summary": "Delay EOR employee onboarding",
+   "summary": "Set EOR employee onboarding delay",
    "version": "2026-01-01",
    "async": false,
    "bodyKind": "json",
@@ -193213,6 +194552,13 @@
      "type": "string",
      "required": false,
      "description": "A link to schedule call with HRX Manager"
+    },
+    {
+     "name": "cal_com_link",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "A link to schedule a call with the HRX manager"
     }
    ],
    "api": "rest",
@@ -195282,6 +196628,13 @@
      "type": "string",
      "required": false,
      "description": "Country code."
+    },
+    {
+     "name": "hris_profile_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The caller's HRIS profile id in the token's organization: the id accepted by GET /rest/people/{hris_profile_id} and the direct_managers filter. Null for a client caller, or when the caller has no HRIS profile there."
     },
     {
      "name": "organization_id",
@@ -211515,9 +212868,10 @@
       "AUTO_SUBMIT",
       "INTERNAL_INTEGRATION",
       "EXTERNAL_INTEGRATION",
-      "SLACK"
+      "SLACK",
+      "PHYSICAL_CLOCK"
      ],
-     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API; null when the channel was not recorded."
+     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API, PHYSICAL_CLOCK is built from physical time clock punches; null when the channel was not recorded."
     },
     {
      "name": "status",
@@ -212777,9 +214131,10 @@
       "AUTO_SUBMIT",
       "INTERNAL_INTEGRATION",
       "EXTERNAL_INTEGRATION",
-      "SLACK"
+      "SLACK",
+      "PHYSICAL_CLOCK"
      ],
-     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API; null when the channel was not recorded."
+     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API, PHYSICAL_CLOCK is built from physical time clock punches; null when the channel was not recorded."
     },
     {
      "name": "status",
@@ -213094,9 +214449,10 @@
       "AUTO_SUBMIT",
       "INTERNAL_INTEGRATION",
       "EXTERNAL_INTEGRATION",
-      "SLACK"
+      "SLACK",
+      "PHYSICAL_CLOCK"
      ],
-     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API; null when the channel was not recorded."
+     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API, PHYSICAL_CLOCK is built from physical time clock punches; null when the channel was not recorded."
     },
     {
      "name": "status",
@@ -215192,9 +216548,10 @@
       "AUTO_SUBMIT",
       "INTERNAL_INTEGRATION",
       "EXTERNAL_INTEGRATION",
-      "SLACK"
+      "SLACK",
+      "PHYSICAL_CLOCK"
      ],
-     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API; null when the channel was not recorded."
+     "description": "Channel the shift was entered through. PLATFORM is the Deel web app, ADMIN is Deel staff, AUTO_SUBMIT is automatic submission, INTERNAL_INTEGRATION is another Deel product, EXTERNAL_INTEGRATION is this API, PHYSICAL_CLOCK is built from physical time clock punches; null when the channel was not recorded."
     },
     {
      "name": "status",
