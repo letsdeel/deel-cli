@@ -12291,6 +12291,123 @@
    "command": [
     "ats",
     "interviews",
+    "booking-links",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends",
+   "summary": "Send the booking link of an interview",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "json",
+   "supportsMultipart": false,
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "email_template_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Published email template to send, containing the booking link placeholder. Defaults to the interview's booking_link_email_template_id."
+    },
+    {
+     "name": "expected_status_enum",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "SCHEDULE_NEEDED",
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT",
+      "SLOTS_SUBMITTED",
+      "SCHEDULED",
+      "RESCHEDULE_REQUESTED",
+      "CANCELLED",
+      "COMPLETED"
+     ],
+     "description": "Optional precondition: the interview's status_enum as last read. If it changed since, nothing is sent and a 409 precondition_failed is returned."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the interview"
+    },
+    {
+     "name": "status_enum",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT"
+     ],
+     "description": "Status of the interview after the send: LINK_SENT for a booking link, SLOT_REQUEST_SENT for a request to propose times"
+    },
+    {
+     "name": "email_message_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "ID of the email sent to the candidate"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
     "list"
    ],
    "method": "GET",
@@ -65115,6 +65232,389 @@
     "get"
    ],
    "method": "GET",
+   "path": "/immigration/cases/onboarding",
+   "summary": "Get onboarding case",
+   "version": "2026-11-30",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "contract_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only the onboarding case of this contract."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The unique identifier of the case."
+    },
+    {
+     "name": "stage",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The client stage the case is in, as the client case page shows it. Null while the case type has no client stages.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier of the stage."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The name of the stage."
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "OPEN",
+      "CLOSED",
+      "ON_HOLD"
+     ],
+     "description": "Current status of the case."
+    },
+    {
+     "name": "closure",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Why the case was closed. Null while the case is not closed.",
+     "properties": [
+      {
+       "name": "note",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Additional details about the closure."
+      },
+      {
+       "name": "reason",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Reason the case was closed or rejected."
+      }
+     ]
+    },
+    {
+     "name": "applicant",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The worker the case is for.",
+     "properties": [
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Full name of the worker."
+      },
+      {
+       "name": "worker_id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier of the worker."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "case_type",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The case type the case was opened with.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The display name."
+      }
+     ]
+    },
+    {
+     "name": "closed_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was closed. Null while the case is not closed."
+    },
+    {
+     "name": "visa_type",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The visa type of the case. Null while none is chosen.",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The unique identifier."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "The display name."
+      }
+     ]
+    },
+    {
+     "name": "work_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The kind of immigration work the case covers."
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was created."
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "UTC timestamp when the case was last updated."
+    },
+    {
+     "name": "contract_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The contract the case was opened for."
+    },
+    {
+     "name": "filing_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "INITIAL",
+      "RENEWAL",
+      "CHANGE_OF_EMPLOYER",
+      "REFILING"
+     ],
+     "description": "Whether the case is an initial filing, a renewal or another filing."
+    },
+    {
+     "name": "full_status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "OPEN",
+      "ON_HOLD",
+      "CLOSED_POSITIVELY",
+      "CLOSED_NEGATIVELY",
+      "CLOSED_NEUTRALLY"
+     ],
+     "description": "Status of the case including how a closed case ended."
+    },
+    {
+     "name": "sponsorship",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "DEEL",
+      "CLIENT",
+      "NO_SPONSORSHIP"
+     ],
+     "description": "Who sponsors the visa. Null when unknown or not applicable."
+    },
+    {
+     "name": "citizenships",
+     "in": "body",
+     "type": "array",
+     "required": false,
+     "description": "ISO 3166-1 alpha-2 codes of the worker citizenships known to the case."
+    },
+    {
+     "name": "country_code",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "ISO 3166-1 alpha-2 code of the destination country."
+    },
+    {
+     "name": "reference_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Human-readable reference of the case. Null for cases opened before references existed."
+    },
+    {
+     "name": "business_trip",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The business trip of a business visa case. Null for other cases.",
+     "properties": [
+      {
+       "name": "reason",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Why the worker travels."
+      },
+      {
+       "name": "end_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Last day of the trip."
+      },
+      {
+       "name": "start_date",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "First day of the trip."
+      }
+     ]
+    },
+    {
+     "name": "contract_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Type of contract behind the case, for example EOR, COR, CONTRACTOR, DIRECT_EMPLOYEE, PWAC. New values may be added."
+    },
+    {
+     "name": "is_onboarding",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether the case is part of the worker onboarding."
+    },
+    {
+     "name": "visa_category",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "BUSINESS_VISA",
+      "WORK_PERMIT_VISA"
+     ],
+     "description": "Visa category of the case. Null when the case is not about a visa."
+    },
+    {
+     "name": "parent_case_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The case of the main applicant when this is a dependent case."
+    },
+    {
+     "name": "visa_management_fee",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "The monthly visa management fee that applies to the case after it is completed. Null when no fee applies to the case or it could not be determined.",
+     "properties": [
+      {
+       "name": "fee_type",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "FULL_IMMIGRATION_MANAGEMENT_FEE"
+       ],
+       "description": "The kind of visa management fee."
+      },
+      {
+       "name": "projected_amount",
+       "in": "body",
+       "type": "number",
+       "required": true,
+       "description": "The projected monthly fee in USD from the organization pricing. Null when the case does not carry a monthly fee or the organization has no pricing for it."
+      }
+     ]
+    },
+    {
+     "name": "converted_to_case_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The case this case was converted into, when it was."
+    },
+    {
+     "name": "sponsoring_entity_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Legal entity sponsoring the visa when the client sponsors it."
+    },
+    {
+     "name": "estimated_completion_date",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Date the case is expected to be completed."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-30",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "cases",
+    "onboarding",
+    "get"
+   ],
+   "method": "GET",
    "path": "/immigration/workers/cases/onboarding",
    "summary": "Get the worker onboarding case",
    "version": "2026-11-10",
@@ -65487,7 +65987,12 @@
    "form": {
     "positionals": [],
     "scopes": [],
-    "selectors": []
+    "selectors": [
+     {
+      "flag": "as",
+      "value": "worker"
+     }
+    ]
    }
   },
   {

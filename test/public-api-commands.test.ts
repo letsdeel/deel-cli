@@ -1005,3 +1005,14 @@ test("the vault root and one folder are listed by the same words, --folder picks
   assert.notEqual(old.code, EXIT.OK);
   assert.deepEqual(old.sent, []);
 });
+
+test("the worker onboarding case is picked by --as worker, so the bare name is free for the endpoint that supersedes it", async () => {
+  const real = await loadGeneratedDescriptors();
+  const usageFor = (method: string, path: string) => {
+    const found = real.find((descriptor) => descriptor.method === method && descriptor.path === path);
+    assert.ok(found, `${method} ${path} is in the manifest`);
+    return usageOf(found);
+  };
+  assert.equal(usageFor("GET", "/immigration/workers/cases/onboarding"), "deel immigration cases onboarding get --as worker");
+  assert.equal(usageFor("GET", "/immigration/cases/onboarding"), "deel immigration cases onboarding get");
+});
