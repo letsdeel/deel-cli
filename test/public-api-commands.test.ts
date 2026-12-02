@@ -829,8 +829,10 @@ test("every README example of a command the manifest marks beta carries --beta",
 test("the client immigration cases and the external-ID shifts are picked by a flag, so the bare names stay free for the endpoints that supersede them", async () => {
   const real = await loadGeneratedDescriptors();
   const group = (words: string) => real.filter((descriptor) => descriptor.command.join(" ") === words);
+  // The spec names a path parameter as it likes ({id}, then {case_id}); the flag form is the same endpoint either way.
+  const shape = (path: string) => path.replace(/\{[^}]+\}/g, "{}");
   const usageFor = (method: string, path: string) => {
-    const found = real.find((descriptor) => descriptor.method === method && descriptor.path === path);
+    const found = real.find((descriptor) => descriptor.method === method && shape(descriptor.path) === shape(path));
     assert.ok(found, `${method} ${path} is in the manifest`);
     return usageOf(found);
   };
@@ -846,7 +848,7 @@ test("the client immigration cases and the external-ID shifts are picked by a fl
   assert.equal(selectForm(cases, ["--as", "client"]).path, "/immigration/client/cases");
   assert.equal(selectForm(cases, ["--as", "worker"]).path, "/immigration/workers/cases");
   const caseGets = group("immigration cases get");
-  assert.equal(selectForm(caseGets, ["--as", "client"]).path, "/immigration/client/cases/{id}");
+  assert.equal(shape(selectForm(caseGets, ["--as", "client"]).path), "/immigration/client/cases/{}");
   for (const [verb, method] of [["get", "GET"], ["update", "PATCH"], ["delete", "DELETE"]] as const) {
     const shifts = group(`time-tracking shifts ${verb}`);
     const picked = selectForm(shifts, ["--external-id"]);
