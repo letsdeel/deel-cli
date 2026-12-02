@@ -257,7 +257,7 @@
  {"method": "POST", "path": "/immigration/client/cases", "command": "deel immigration cases create --as client"},
  {"method": "GET", "path": "/immigration/cases/{case_id}/document-request", "command": "deel immigration cases document-request get <case_id>"},
  {"method": "GET", "path": "/immigration/cases/{case_id}", "command": "deel immigration cases get <case_id>"},
- {"method": "GET", "path": "/immigration/client/cases/{id}", "command": "deel immigration cases get <id> --as client"},
+ {"method": "GET", "path": "/immigration/client/cases/{case_id}", "command": "deel immigration cases get <case_id> --as client"},
  {"method": "GET", "path": "/immigration/workers/cases/{case_id}", "command": "deel immigration cases get <case_id> --as worker"},
  {"method": "GET", "path": "/immigration/cases", "command": "deel immigration cases list"},
  {"method": "GET", "path": "/immigration/client/cases", "command": "deel immigration cases list --as client"},

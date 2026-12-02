@@ -835,7 +835,7 @@ test("the client immigration cases and the external-ID shifts are picked by a fl
     return usageOf(found);
   };
   assert.equal(usageFor("GET", "/immigration/client/cases"), "deel immigration cases list --as client");
-  assert.equal(usageFor("GET", "/immigration/client/cases/{id}"), "deel immigration cases get <id> --as client");
+  assert.equal(usageFor("GET", "/immigration/client/cases/{case_id}"), "deel immigration cases get <case_id> --as client");
   assert.equal(usageFor("GET", "/time_tracking/shifts/{external_id}"), "deel time-tracking shifts get <external_id> --external-id");
   assert.equal(usageFor("PATCH", "/time_tracking/shifts/{external_id}"), "deel time-tracking shifts update <external_id> --external-id");
   assert.equal(usageFor("DELETE", "/time_tracking/shifts/{external_id}"), "deel time-tracking shifts delete <external_id> --external-id");
@@ -846,7 +846,7 @@ test("the client immigration cases and the external-ID shifts are picked by a fl
   assert.equal(selectForm(cases, ["--as", "client"]).path, "/immigration/client/cases");
   assert.equal(selectForm(cases, ["--as", "worker"]).path, "/immigration/workers/cases");
   const caseGets = group("immigration cases get");
-  assert.equal(selectForm(caseGets, ["--as", "client"]).path, "/immigration/client/cases/{id}");
+  assert.equal(selectForm(caseGets, ["--as", "client"]).path, "/immigration/client/cases/{case_id}");
   for (const [verb, method] of [["get", "GET"], ["update", "PATCH"], ["delete", "DELETE"]] as const) {
     const shifts = group(`time-tracking shifts ${verb}`);
     const picked = selectForm(shifts, ["--external-id"]);

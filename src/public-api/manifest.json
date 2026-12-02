@@ -63856,7 +63856,7 @@
     "get"
    ],
    "method": "GET",
-   "path": "/immigration/client/cases/{id}",
+   "path": "/immigration/client/cases/{case_id}",
    "summary": "Get immigration case details",
    "version": "2026-01-01",
    "async": false,
@@ -63865,7 +63865,7 @@
    "bodyWrapper": "none",
    "params": [
     {
-     "name": "id",
+     "name": "case_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -64044,8 +64044,8 @@
    "form": {
     "positionals": [
      {
-      "label": "id",
-      "param": "id"
+      "label": "case_id",
+      "param": "case_id"
      }
     ],
     "scopes": [],
