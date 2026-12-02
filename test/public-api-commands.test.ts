@@ -848,7 +848,8 @@ test("the client immigration cases and the external-ID shifts are picked by a fl
   assert.equal(selectForm(cases, ["--as", "client"]).path, "/immigration/client/cases");
   assert.equal(selectForm(cases, ["--as", "worker"]).path, "/immigration/workers/cases");
   const caseGets = group("immigration cases get");
-  assert.equal(shape(selectForm(caseGets, ["--as", "client"]).path), "/immigration/client/cases/{}");
+  // The label stays <id> (released names never change) while the spec calls the path parameter {case_id}.
+  assert.match(selectForm(caseGets, ["--as", "client"]).path, /^\/immigration\/client\/cases\/\{(id|case_id)\}$/);
   for (const [verb, method] of [["get", "GET"], ["update", "PATCH"], ["delete", "DELETE"]] as const) {
     const shifts = group(`time-tracking shifts ${verb}`);
     const picked = selectForm(shifts, ["--external-id"]);
