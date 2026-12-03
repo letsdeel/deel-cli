@@ -616,5 +616,5 @@
  {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"},
  {"method": "GET", "path": "/immigration/cases/onboarding", "command": "deel immigration cases onboarding get"},
  {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends", "command": "deel ats interviews booking-links create <application_id> <application_activity_id>"},
- {"method": "GET", "path": "/reports/payroll/cycles/{cycle_id}/totals", "command": "TODO"}
+ {"method": "GET", "path": "/reports/payroll/cycles/{cycle_id}/totals", "command": "deel payroll reports totals get --cycle <cycle_id>"}
 ]

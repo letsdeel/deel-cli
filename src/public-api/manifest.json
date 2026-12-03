@@ -191268,6 +191268,123 @@
   },
   {
    "command": [
+    "payroll",
+    "reports",
+    "totals",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/reports/payroll/cycles/{cycle_id}/totals",
+   "summary": "Retrieve totals for a payroll cycle",
+   "version": "2026-12-01",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "cycle_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier for the payroll event."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "totals",
+     "in": "body",
+     "type": "array",
+     "required": true,
+     "description": "Totals of the cycle, one entry per currency (normally one).",
+     "properties": [
+      {
+       "name": "currency",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "ISO 4217 currency code of the amounts in this entry."
+      },
+      {
+       "name": "employee_count",
+       "in": "body",
+       "type": "integer",
+       "required": true,
+       "description": "Number of contracts included in this entry."
+      },
+      {
+       "name": "net_salary_payments",
+       "in": "body",
+       "type": "number",
+       "required": true,
+       "description": "Sum of each contract's `Totals / Net Pay` line in the gross-to-net report, in the currency of this entry.",
+       "sensitive": true
+      },
+      {
+       "name": "total_employer_cost",
+       "in": "body",
+       "type": "number",
+       "required": true,
+       "description": "Sum of each contract's `Totals / Employer Cost` line in the gross-to-net report, in the currency of this entry.",
+       "sensitive": true
+      },
+      {
+       "name": "contracts_missing_net_salary",
+       "in": "body",
+       "type": "integer",
+       "required": true,
+       "description": "Number of contracts without a `Totals / Net Pay` line. They are not included in `net_salary_payments`."
+      },
+      {
+       "name": "contracts_missing_employer_cost",
+       "in": "body",
+       "type": "integer",
+       "required": true,
+       "description": "Number of contracts without a `Totals / Employer Cost` line. They are not included in `total_employer_cost`."
+      }
+     ]
+    },
+    {
+     "name": "cycle_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the payroll cycle."
+    },
+    {
+     "name": "calculated_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "When the totals were calculated."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-01",
+     "beta_until": "2027-03-01T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [
+     {
+      "flag": "cycle",
+      "label": "cycle_id",
+      "param": "cycle_id"
+     }
+    ],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
     "people",
     "address",
     "update"
