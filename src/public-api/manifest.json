@@ -7453,11 +7453,32 @@
      "description": "City the candidate currently lives in"
     },
     {
+     "name": "note",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Note saved on the candidate, authored by the caller"
+    },
+    {
      "name": "email",
      "in": "body",
      "type": "string",
-     "required": true,
-     "description": "The candidate's email address"
+     "required": false,
+     "description": "The candidate's email address. Required unless cv_text or linkedin_profile_url is sent, and a placeholder address is stored when omitted"
+    },
+    {
+     "name": "job_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Job to add the candidate to, in the same request. The caller needs permission to submit applications to it"
+    },
+    {
+     "name": "cv_text",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Text of the candidate's CV, extracted by the client. When sent, the name, email, phone and LinkedIn URL that were not sent are read from it"
     },
     {
      "name": "pic_url",
@@ -7471,15 +7492,15 @@
      "name": "last_name",
      "in": "body",
      "type": "string",
-     "required": true,
-     "description": "The candidate's last name"
+     "required": false,
+     "description": "The candidate's last name. Required unless cv_text or linkedin_profile_url is sent, and stored empty when omitted"
     },
     {
      "name": "first_name",
      "in": "body",
      "type": "string",
-     "required": true,
-     "description": "The candidate's first name"
+     "required": false,
+     "description": "The candidate's first name. Required unless cv_text is sent"
     },
     {
      "name": "country_code",
@@ -7511,6 +7532,20 @@
      "required": false,
      "nullable": true,
      "description": "The candidate's LinkedIn profile URL"
+    },
+    {
+     "name": "job_employment_type_id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Employment type to apply with. Picked automatically when the job has only one"
+    },
+    {
+     "name": "should_reject_linkedin_duplicates",
+     "in": "body",
+     "type": "boolean",
+     "required": false,
+     "description": "If true, returns 409 when a candidate with the same LinkedIn profile already exists instead of creating another"
     }
    ],
    "fileFields": [
@@ -9615,6 +9650,7 @@
           "DEFAULT_QUESTIONNAIRE",
           "DEFAULT_REFERRAL_CONFIRMATION",
           "DEFAULT_DOCUMENT",
+          "DEFAULT_APPLICATION_FORM",
           "DEFAULT_INTERVIEW_SCHEDULED_CANDIDATE",
           "DEFAULT_INTERVIEW_SCHEDULED_INTERVIEWERS",
           "DEFAULT_INTERVIEW_SCHEDULED_RECRUITERS",
@@ -9705,6 +9741,7 @@
             "DEFAULT_QUESTIONNAIRE",
             "DEFAULT_REFERRAL_CONFIRMATION",
             "DEFAULT_DOCUMENT",
+            "DEFAULT_APPLICATION_FORM",
             "DEFAULT_INTERVIEW_SCHEDULED_CANDIDATE",
             "DEFAULT_INTERVIEW_SCHEDULED_INTERVIEWERS",
             "DEFAULT_INTERVIEW_SCHEDULED_RECRUITERS",
@@ -9925,6 +9962,7 @@
       "DEFAULT_QUESTIONNAIRE",
       "DEFAULT_REFERRAL_CONFIRMATION",
       "DEFAULT_DOCUMENT",
+      "DEFAULT_APPLICATION_FORM",
       "DEFAULT_INTERVIEW_SCHEDULED_CANDIDATE",
       "DEFAULT_INTERVIEW_SCHEDULED_INTERVIEWERS",
       "DEFAULT_INTERVIEW_SCHEDULED_RECRUITERS",
@@ -14773,7 +14811,14 @@
      "in": "query",
      "type": "array",
      "required": false,
-     "description": "Array of team UUIDs (optional)"
+     "description": "Array of team UUIDs (optional). Matches only jobs filed directly under these teams unless include_sub_teams is true."
+    },
+    {
+     "name": "include_sub_teams",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "If true, team_ids also matches jobs filed under any team below the given teams, so a parent team such as \"R&D\" returns the jobs of every team beneath it, archived sub-teams included. The walk stops at a deleted team. Defaults to false."
     },
     {
      "name": "employment_type_ids",
@@ -15685,7 +15730,7 @@
    "method": "GET",
    "path": "/ats/locations",
    "summary": "Retrieve a list of ATS locations",
-   "version": "2026-01-01",
+   "version": "2026-09-01",
    "async": false,
    "bodyKind": "none",
    "supportsMultipart": false,
@@ -15738,14 +15783,6 @@
      "type": "string",
      "required": true,
      "description": "Name of the location/country",
-     "sensitive": true
-    },
-    {
-     "name": "is_remote",
-     "in": "body",
-     "type": "boolean",
-     "required": false,
-     "description": "Indicates if this is a remote location",
      "sensitive": true
     },
     {
@@ -15818,7 +15855,7 @@
     },
     {
      "version": "2026-09-01",
-     "beta_until": "2026-12-01T16:29:38.720Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -17869,7 +17906,14 @@
      "in": "query",
      "type": "array",
      "required": false,
-     "description": "Filter openings by team IDs."
+     "description": "Filter openings by team IDs. Matches only openings filed directly under these teams unless include_sub_teams is true."
+    },
+    {
+     "name": "include_sub_teams",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "If true, team_ids also matches openings filed under any team below the given teams, so a parent team such as \"R&D\" covers every team beneath it, archived sub-teams included. The walk stops at a deleted team. Defaults to false."
     },
     {
      "name": "location_ids",
@@ -20669,6 +20713,13 @@
      "type": "integer",
      "required": false,
      "description": "Maximum number of records returned in one response"
+    },
+    {
+     "name": "is_active",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "If true, only the sources the organization has active are returned, built-in ones included. By default every built-in source is returned, with the active custom ones"
     }
    ],
    "bodyProps": [],
@@ -20681,6 +20732,13 @@
      "type": "string",
      "required": true,
      "description": "Application source unique identifier"
+    },
+    {
+     "name": "name",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Display name of the source in the organization, null when the organization has no record for a built-in source"
     },
     {
      "name": "slug",
@@ -21901,14 +21959,14 @@
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The cursor for pagination"
+     "description": "The next_cursor of the previous page. Pages apply when search or include_sub_teams is set."
     },
     {
      "name": "limit",
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of records returned in one response"
+     "description": "Maximum number of teams in one page when search or include_sub_teams is set. Without them the top-level teams are returned in one response."
     },
     {
      "name": "include_archived",
@@ -21916,6 +21974,20 @@
      "type": "string",
      "required": false,
      "description": "If true, archived teams are included in the response; they are excluded by default"
+    },
+    {
+     "name": "include_sub_teams",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "If true, every team is returned, sub-teams included, each with its parent_team_id and path. Teams under a deleted team are left out, as elsewhere in the ATS. By default only top-level teams are returned."
+    },
+    {
+     "name": "search",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Case-insensitive text matched against team names at every level, sub-teams included. Teams under a deleted team are left out."
     }
    ],
    "bodyProps": [],
@@ -21937,6 +22009,13 @@
      "description": "Name of the team"
     },
     {
+     "name": "path",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Names of the team and every team above it, top-level first, joined by \" / \""
+    },
+    {
      "name": "created_at",
      "in": "body",
      "type": "string",
@@ -21956,6 +22035,13 @@
      "type": "string",
      "required": false,
      "description": "Timestamp when the team was archived; null while the team is active and selectable"
+    },
+    {
+     "name": "parent_team_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "ID of the team directly above this one; null for a top-level team"
     },
     {
      "name": "organization_id",
@@ -26777,7 +26863,7 @@
    "async": false,
    "bodyKind": "json",
    "supportsMultipart": false,
-   "bodyWrapper": "data",
+   "bodyWrapper": "none",
    "params": [
     {
      "name": "contract_id",
@@ -26787,7 +26873,28 @@
      "description": "The unique public identifier of the contract."
     }
    ],
-   "bodyProps": [],
+   "bodyProps": [
+    {
+     "name": "data",
+     "in": "body",
+     "type": "object",
+     "required": true
+    },
+    {
+     "name": "effective_dates",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Per-field effective date (YYYY-MM-DD), keyed like `data`. Only allowed for effective-dated fields, and required whenever such a field is set to a new value (unchanged values and clears need no date). Past dates apply immediately as corrections, future dates are scheduled."
+    },
+    {
+     "name": "expiration_dates",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "description": "Per-field expiration date (YYYY-MM-DD), keyed like `data`. Only allowed for fields with an expiration date configured. The value is removed on that date; it must be after today and after the value's effective date. Send `null` to remove an expiration date. Sending only a new expiration date for an unchanged value changes the expiry and keeps the value."
+    }
+   ],
    "fileFields": [],
    "responseKind": "object",
    "responseFields": [
@@ -29531,6 +29638,14 @@
       }
      ],
      "maxItems": 100
+    },
+    {
+     "name": "nationalities",
+     "in": "body",
+     "type": "array",
+     "required": false,
+     "description": "The worker's nationalities, as ISO 3166-1 alpha-2 country codes. Replaces the nationalities on the worker's profile; list every nationality to keep, so dual citizenship takes two codes. A nationality-only change can be sent with type_of_edit 'direct' and needs no signature.",
+     "maxItems": 5
     },
     {
      "name": "payout_currency",
@@ -33316,7 +33431,7 @@
    ],
    "method": "POST",
    "path": "/workers/amendments/{amendment_id}/sign",
-   "summary": "Sign Amendment",
+   "summary": "Sign amendment",
    "version": "2026-01-01",
    "async": false,
    "bodyKind": "json",
@@ -63608,6 +63723,214 @@
     "get"
    ],
    "method": "GET",
+   "path": "/immigration/client/cases/{case_id}",
+   "summary": "Get immigration case details",
+   "version": "2026-01-01",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "case_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Immigration case id"
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Unique identifier of immigration case."
+    },
+    {
+     "name": "status",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "OPEN",
+      "CLOSED",
+      "ON_HOLD"
+     ],
+     "description": "Status of the immigration case."
+    },
+    {
+     "name": "process",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Unique identifier of the current active process."
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Name of the current active process."
+      },
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Status of the current active process."
+      }
+     ]
+    },
+    {
+     "name": "applicant",
+     "in": "body",
+     "type": "object",
+     "required": false,
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Unique identifier of the applicant profile id."
+      },
+      {
+       "name": "external_id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "External identifier of the applicant."
+      }
+     ]
+    },
+    {
+     "name": "case_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Name of the case type"
+    },
+    {
+     "name": "documents",
+     "in": "body",
+     "type": "array",
+     "required": false,
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Unique identifier of the document."
+      },
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "IN_REVIEW",
+        "ACTIVE",
+        "EXPIRED",
+        "EXPIRING",
+        "UNKNOWN"
+       ],
+       "description": "Status of the document."
+      },
+      {
+       "name": "document_type",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The type of the document. Represents the visa type for right to work cases."
+      },
+      {
+       "name": "expiration_date",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "Expiry date of the document."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "visa_type",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The type of the the visa."
+    },
+    {
+     "name": "country_code",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "The country of the immigration case."
+    },
+    {
+     "name": "last_update_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Last activity on the immigration case."
+    },
+    {
+     "name": "case_created_at",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Creation date of the immigration case."
+    },
+    {
+     "name": "estimated_completion_date",
+     "in": "body",
+     "type": "string",
+     "required": false,
+     "description": "Estimated completion date of the immigration case."
+    }
+   ],
+   "api": "rest",
+   "versions": [
+    {
+     "version": "2026-01-01",
+     "beta_until": null,
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "case_id",
+      "param": "case_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": [
+     {
+      "flag": "as",
+      "value": "client"
+     }
+    ]
+   }
+  },
+  {
+   "command": [
+    "immigration",
+    "cases",
+    "get"
+   ],
+   "method": "GET",
    "path": "/immigration/workers/cases/{case_id}",
    "summary": "Get specific immigration case details ",
    "version": "2026-01-01",
@@ -63845,214 +64168,6 @@
      {
       "flag": "as",
       "value": "worker"
-     }
-    ]
-   }
-  },
-  {
-   "command": [
-    "immigration",
-    "cases",
-    "get"
-   ],
-   "method": "GET",
-   "path": "/immigration/client/cases/{case_id}",
-   "summary": "Get immigration case details",
-   "version": "2026-01-01",
-   "async": false,
-   "bodyKind": "none",
-   "supportsMultipart": false,
-   "bodyWrapper": "none",
-   "params": [
-    {
-     "name": "case_id",
-     "in": "path",
-     "type": "string",
-     "required": true,
-     "description": "Immigration case id"
-    }
-   ],
-   "bodyProps": [],
-   "fileFields": [],
-   "responseKind": "object",
-   "responseFields": [
-    {
-     "name": "id",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "Unique identifier of immigration case."
-    },
-    {
-     "name": "status",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "enum": [
-      "OPEN",
-      "CLOSED",
-      "ON_HOLD"
-     ],
-     "description": "Status of the immigration case."
-    },
-    {
-     "name": "process",
-     "in": "body",
-     "type": "object",
-     "required": false,
-     "properties": [
-      {
-       "name": "id",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Unique identifier of the current active process."
-      },
-      {
-       "name": "name",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Name of the current active process."
-      },
-      {
-       "name": "status",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Status of the current active process."
-      }
-     ]
-    },
-    {
-     "name": "applicant",
-     "in": "body",
-     "type": "object",
-     "required": false,
-     "properties": [
-      {
-       "name": "id",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Unique identifier of the applicant profile id."
-      },
-      {
-       "name": "external_id",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "External identifier of the applicant."
-      }
-     ]
-    },
-    {
-     "name": "case_type",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "Name of the case type"
-    },
-    {
-     "name": "documents",
-     "in": "body",
-     "type": "array",
-     "required": false,
-     "properties": [
-      {
-       "name": "id",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Unique identifier of the document."
-      },
-      {
-       "name": "status",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "enum": [
-        "IN_REVIEW",
-        "ACTIVE",
-        "EXPIRED",
-        "EXPIRING",
-        "UNKNOWN"
-       ],
-       "description": "Status of the document."
-      },
-      {
-       "name": "document_type",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "The type of the document. Represents the visa type for right to work cases."
-      },
-      {
-       "name": "expiration_date",
-       "in": "body",
-       "type": "string",
-       "required": false,
-       "description": "Expiry date of the document."
-      }
-     ],
-     "sensitive": true
-    },
-    {
-     "name": "visa_type",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "The type of the the visa."
-    },
-    {
-     "name": "country_code",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "The country of the immigration case."
-    },
-    {
-     "name": "last_update_at",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "Last activity on the immigration case."
-    },
-    {
-     "name": "case_created_at",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "Creation date of the immigration case."
-    },
-    {
-     "name": "estimated_completion_date",
-     "in": "body",
-     "type": "string",
-     "required": false,
-     "description": "Estimated completion date of the immigration case."
-    }
-   ],
-   "api": "rest",
-   "versions": [
-    {
-     "version": "2026-01-01",
-     "beta_until": null,
-     "sunset_at": null
-    }
-   ],
-   "form": {
-    "positionals": [
-     {
-      "label": "case_id",
-      "param": "case_id"
-     }
-    ],
-    "scopes": [],
-    "selectors": [
-     {
-      "flag": "as",
-      "value": "client"
      }
     ]
    }
@@ -64850,6 +64965,9 @@
         "ONBOARDING_RELEASED",
         "TERMINATION_REVERSED",
         "CONVERTED_TO_VISA_APPLICATION",
+        "NO_RESPONSE_ON_OVERDUE_TASK",
+        "DUPLICATE_CASE",
+        "WORK_COMPLETED_OUTSIDE_CASE",
         "OTHER"
        ],
        "description": "Reason why the immigration case was closed."
@@ -67043,8 +67161,8 @@
     "get"
    ],
    "method": "GET",
-   "path": "/immigration/documents/{id}",
-   "summary": "Immigration document",
+   "path": "/immigration/documents/{document_id}",
+   "summary": "Get immigration case document",
    "version": "2026-01-01",
    "async": false,
    "bodyKind": "none",
@@ -67052,7 +67170,7 @@
    "bodyWrapper": "none",
    "params": [
     {
-     "name": "id",
+     "name": "document_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -67121,7 +67239,7 @@
     "positionals": [
      {
       "label": "id",
-      "param": "id"
+      "param": "document_id"
      }
     ],
     "scopes": [],
@@ -68031,26 +68149,44 @@
      "type": "string",
      "required": true,
      "enum": [
-      "INTERNAL_BUSINESS_WITH_WORK_FOR_CLIENT",
       "INTERNAL_BUSINESS_WITHOUT_WORK_FOR_CLIENT",
+      "INTERNAL_BUSINESS_WITH_WORK_FOR_CLIENT",
       "MEETINGS_WITH_OR_FOR_A_CLIENT",
-      "MEETINGS_WITH_POTENTIAL_CLIENTS",
+      "EXT_BUS_MEET_NO_WORK",
+      "EXT_BUS_DELIVER_SERVICE",
+      "EXT_BUS_MEET_PROSPECT_INFO",
+      "EXT_BUS_MEET_PROSPECT_SALES",
       "NEGOTIATING_CONTRACTS_OR_SIGNING_AGREEMENTS",
-      "OTHER_EXTERNAL_BUSINESS",
       "CONFERENCE",
       "TEAM_OFFSITE",
       "SPEAKING_AT_CONFERENCE_UNPAID",
       "SPEAKING_AT_CONFERENCE_PAID",
+      "CONF_WORKSHOP_PAID",
+      "CONF_ATTEND_FAIR_VISITOR",
+      "CONF_EXHIBIT_FAIR",
       "ATTENDING_INTERNAL_TRAINING",
       "ATTENDING_EXTERNAL_TRAINING",
-      "DELIVERING_TRAINING_TO_INTERNAL_PARTICIPANTS",
       "DELIVERING_TRAINING_TO_EXTERNAL_PARTICIPANTS_UNPAID",
       "DELIVERING_TRAINING_TO_EXTERNAL_PARTICIPANTS_PAID",
-      "PARTICIPATION_IN_RESEARCH_PROJECTS_AND_STUDIES",
+      "TRAIN_ACADEMIC_OBSERV",
+      "RESEARCH_DELIVER_EXT",
       "ASSEMBLY_MAINTENANCE_REPAIR_INSTALLATION",
+      "TECH_SUPERVISION",
+      "TECH_SUPPORT_HANDS_ON",
+      "TECH_INTERNAL_TESTING",
+      "DRIVR_TEST_DEMO_IN_COUNTRY",
+      "DRIVR_TEST_DEMO_OUT_OF_COUNTRY",
+      "OFFSHORE_TERRITORIAL",
+      "OFFSHORE_INTL_WATERS",
+      "MARITIME_CREW",
+      "OTHER_SEASONAL_LABOUR",
+      "MARKET_RESEARCH_AND_EXPLORING_INVESTMENT_OPPORTUNITIES",
+      "MEETINGS_WITH_POTENTIAL_CLIENTS",
+      "OTHER_EXTERNAL_BUSINESS",
+      "DELIVERING_TRAINING_TO_INTERNAL_PARTICIPANTS",
+      "PARTICIPATION_IN_RESEARCH_PROJECTS_AND_STUDIES",
       "TECHNICAL_SUPPORT_OR_SUPERVISION",
       "OTHER_HANDS_ON_LABOUR",
-      "MARKET_RESEARCH_AND_EXPLORING_INVESTMENT_OPPORTUNITIES",
       "OTHER"
      ],
      "description": "The reason for the trip"
@@ -76630,7 +76766,7 @@
              "in": "body",
              "type": "string",
              "required": true,
-             "description": "Public identifier of the variant"
+             "description": "Display reference of the variant. Not accepted as an identifier"
             },
             {
              "name": "keyboard_layout",
@@ -76748,6 +76884,7 @@
           "CONTRACT_IS_NOT_RENTAL",
           "CONTRACT_IS_NOT_REUSE_ENABLED",
           "CONTRACT_TYPE_NOT_ALLOWED",
+          "ITEM_CHECK_PENDING",
           "ORGANIZATION_NOT_ACTIVE"
          ],
          "description": "Populated when `is_enabled = false`; the single reason code the storefront gave for the\ndisabled state. Not a list — matches V2 action-slot semantics."
@@ -76836,7 +76973,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the agreement."
+     "description": "Display reference of the agreement. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -77467,7 +77604,7 @@
              "in": "body",
              "type": "string",
              "required": true,
-             "description": "Public identifier of the variant"
+             "description": "Display reference of the variant. Not accepted as an identifier"
             },
             {
              "name": "keyboard_layout",
@@ -77585,6 +77722,7 @@
           "CONTRACT_IS_NOT_RENTAL",
           "CONTRACT_IS_NOT_REUSE_ENABLED",
           "CONTRACT_TYPE_NOT_ALLOWED",
+          "ITEM_CHECK_PENDING",
           "ORGANIZATION_NOT_ACTIVE"
          ],
          "description": "Populated when `is_enabled = false`; the single reason code the storefront gave for the\ndisabled state. Not a list — matches V2 action-slot semantics."
@@ -77673,7 +77811,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the agreement."
+     "description": "Display reference of the agreement. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -77993,7 +78131,7 @@
              "in": "body",
              "type": "string",
              "required": true,
-             "description": "Public identifier of the variant"
+             "description": "Display reference of the variant. Not accepted as an identifier"
             },
             {
              "name": "keyboard_layout",
@@ -78111,6 +78249,7 @@
           "CONTRACT_IS_NOT_RENTAL",
           "CONTRACT_IS_NOT_REUSE_ENABLED",
           "CONTRACT_TYPE_NOT_ALLOWED",
+          "ITEM_CHECK_PENDING",
           "ORGANIZATION_NOT_ACTIVE"
          ],
          "description": "Populated when `is_enabled = false`; the single reason code the storefront gave for the\ndisabled state. Not a list — matches V2 action-slot semantics."
@@ -78199,7 +78338,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the agreement."
+     "description": "Display reference of the agreement. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -83320,7 +83459,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -84258,7 +84397,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -84358,7 +84497,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the clearance request"
+     "description": "Display reference of the clearance request. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -84475,7 +84614,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Public identifier of the asset"
+         "description": "Display reference of the asset. Not accepted as an identifier"
         },
         {
          "name": "serial_number",
@@ -90210,7 +90349,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -91148,7 +91287,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -96562,7 +96701,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -97500,7 +97639,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -103087,7 +103226,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -104025,7 +104164,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -109052,7 +109191,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -110370,7 +110509,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -116230,7 +116369,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -117168,7 +117307,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -117500,7 +117639,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -118619,7 +118758,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -123667,7 +123806,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -124605,7 +124744,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -129847,7 +129986,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -130785,7 +130924,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -135812,7 +135951,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -136750,7 +136889,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -141813,7 +141952,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the item"
+     "description": "Display reference of the asset. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -142751,7 +142890,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the warehouse"
+       "description": "Display reference of the warehouse. Not accepted as an identifier"
       },
       {
        "name": "warehouse_type",
@@ -142847,7 +142986,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the clearance request"
+     "description": "Display reference of the clearance request. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -142964,7 +143103,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Public identifier of the asset"
+         "description": "Display reference of the asset. Not accepted as an identifier"
         },
         {
          "name": "serial_number",
@@ -143282,7 +143421,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the clearance request"
+     "description": "Display reference of the clearance request. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -143399,7 +143538,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Public identifier of the asset"
+         "description": "Display reference of the asset. Not accepted as an identifier"
         },
         {
          "name": "serial_number",
@@ -143692,7 +143831,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the clearance request"
+     "description": "Display reference of the clearance request. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -143809,7 +143948,7 @@
          "in": "body",
          "type": "string",
          "required": true,
-         "description": "Public identifier of the asset"
+         "description": "Display reference of the asset. Not accepted as an identifier"
         },
         {
          "name": "serial_number",
@@ -144124,7 +144263,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the clearance request"
+     "description": "Display reference of the clearance request. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -144259,7 +144398,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -145291,7 +145430,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -146771,7 +146910,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -148153,7 +148292,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -149569,7 +149708,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -150190,7 +150329,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the order"
+     "description": "Display reference of the order. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -151977,7 +152116,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the variant"
+       "description": "Display reference of the variant. Not accepted as an identifier"
       },
       {
        "name": "keyboard_layout",
@@ -152080,7 +152219,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the product"
+     "description": "Display reference of the product. Not accepted as an identifier"
     },
     {
      "name": "description",
@@ -154667,6 +154806,1013 @@
    "command": [
     "it",
     "service-request-items",
+    "cancel"
+   ],
+   "method": "POST",
+   "path": "/it/service-request-items/{service_request_item_id}/cancel",
+   "summary": "Cancel a service request item",
+   "version": "2026-12-02",
+   "async": false,
+   "bodyKind": "none",
+   "supportsMultipart": false,
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "service_request_item_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the service request item"
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the service request item"
+    },
+    {
+     "name": "to",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "Location the item moves to",
+     "properties": [
+      {
+       "name": "user",
+       "in": "body",
+       "type": "object",
+       "required": true,
+       "description": "User at the location, null when the location is not a user or the user has no Deel HRIS profile",
+       "properties": [
+        {
+         "name": "emails",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Array of user email addresses",
+         "sensitive": true
+        },
+        {
+         "name": "last_name",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Last name of the user",
+         "sensitive": true
+        },
+        {
+         "name": "first_name",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "First name of the user",
+         "sensitive": true
+        },
+        {
+         "name": "hris_profile_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "The unique identifier of the HRIS profile of the assigned user"
+        }
+       ]
+      },
+      {
+       "name": "country",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "AD",
+        "AE",
+        "AF",
+        "AG",
+        "AI",
+        "AL",
+        "AM",
+        "AN",
+        "AO",
+        "AQ",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AW",
+        "AX",
+        "AZ",
+        "BA",
+        "BB",
+        "BD",
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BO",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BY",
+        "BZ",
+        "CA",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CH",
+        "CI",
+        "CK",
+        "CL",
+        "CM",
+        "CN",
+        "CO",
+        "CR",
+        "CU",
+        "CV",
+        "CW",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DJ",
+        "DK",
+        "DM",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "EG",
+        "EH",
+        "ER",
+        "ES",
+        "ET",
+        "FI",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GA",
+        "GB",
+        "GD",
+        "GE",
+        "GF",
+        "GG",
+        "GH",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GR",
+        "GS",
+        "GT",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "IC",
+        "ID",
+        "IE",
+        "IL",
+        "IM",
+        "IN",
+        "IO",
+        "IQ",
+        "IR",
+        "IS",
+        "IT",
+        "JE",
+        "JM",
+        "JO",
+        "JP",
+        "KE",
+        "KG",
+        "KH",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KR",
+        "KW",
+        "KY",
+        "KZ",
+        "LA",
+        "LB",
+        "LC",
+        "LI",
+        "LK",
+        "LR",
+        "LS",
+        "LT",
+        "LU",
+        "LV",
+        "LY",
+        "MA",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MM",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MV",
+        "MW",
+        "MX",
+        "MY",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NG",
+        "NI",
+        "NL",
+        "NO",
+        "NP",
+        "NR",
+        "NU",
+        "NZ",
+        "OM",
+        "PA",
+        "PE",
+        "PF",
+        "PG",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PT",
+        "PW",
+        "PY",
+        "QA",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "RW",
+        "SA",
+        "SB",
+        "SC",
+        "SD",
+        "SE",
+        "SG",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SN",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SV",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TH",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TR",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UA",
+        "UG",
+        "US",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VN",
+        "VU",
+        "WF",
+        "WS",
+        "XK",
+        "YE",
+        "YT",
+        "ZA",
+        "ZM",
+        "ZW"
+       ],
+       "description": "Country code of the location address, else of its warehouse; null when the location has neither",
+       "sensitive": true
+      },
+      {
+       "name": "location",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "AT_WAREHOUSE",
+        "CLEARANCE_WAREHOUSE",
+        "DEEL_WAREHOUSE",
+        "ORGANIZATION_WAREHOUSE",
+        "SUPPLIER",
+        "WITH_COURIER",
+        "WITH_USER",
+        "WRITE_OFF"
+       ],
+       "description": "Type of the location"
+      }
+     ]
+    },
+    {
+     "name": "from",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "Location the item moves from",
+     "properties": [
+      {
+       "name": "user",
+       "in": "body",
+       "type": "object",
+       "required": true,
+       "description": "User at the location, null when the location is not a user or the user has no Deel HRIS profile",
+       "properties": [
+        {
+         "name": "emails",
+         "in": "body",
+         "type": "array",
+         "required": true,
+         "description": "Array of user email addresses",
+         "sensitive": true
+        },
+        {
+         "name": "last_name",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Last name of the user",
+         "sensitive": true
+        },
+        {
+         "name": "first_name",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "First name of the user",
+         "sensitive": true
+        },
+        {
+         "name": "hris_profile_id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "The unique identifier of the HRIS profile of the assigned user"
+        }
+       ]
+      },
+      {
+       "name": "country",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "AD",
+        "AE",
+        "AF",
+        "AG",
+        "AI",
+        "AL",
+        "AM",
+        "AN",
+        "AO",
+        "AQ",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AW",
+        "AX",
+        "AZ",
+        "BA",
+        "BB",
+        "BD",
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BO",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BY",
+        "BZ",
+        "CA",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CH",
+        "CI",
+        "CK",
+        "CL",
+        "CM",
+        "CN",
+        "CO",
+        "CR",
+        "CU",
+        "CV",
+        "CW",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DJ",
+        "DK",
+        "DM",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "EG",
+        "EH",
+        "ER",
+        "ES",
+        "ET",
+        "FI",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GA",
+        "GB",
+        "GD",
+        "GE",
+        "GF",
+        "GG",
+        "GH",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GR",
+        "GS",
+        "GT",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "IC",
+        "ID",
+        "IE",
+        "IL",
+        "IM",
+        "IN",
+        "IO",
+        "IQ",
+        "IR",
+        "IS",
+        "IT",
+        "JE",
+        "JM",
+        "JO",
+        "JP",
+        "KE",
+        "KG",
+        "KH",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KR",
+        "KW",
+        "KY",
+        "KZ",
+        "LA",
+        "LB",
+        "LC",
+        "LI",
+        "LK",
+        "LR",
+        "LS",
+        "LT",
+        "LU",
+        "LV",
+        "LY",
+        "MA",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MM",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MV",
+        "MW",
+        "MX",
+        "MY",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NG",
+        "NI",
+        "NL",
+        "NO",
+        "NP",
+        "NR",
+        "NU",
+        "NZ",
+        "OM",
+        "PA",
+        "PE",
+        "PF",
+        "PG",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PT",
+        "PW",
+        "PY",
+        "QA",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "RW",
+        "SA",
+        "SB",
+        "SC",
+        "SD",
+        "SE",
+        "SG",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SN",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SV",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TH",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TR",
+        "TT",
+        "TV",
+        "TW",
+        "TZ",
+        "UA",
+        "UG",
+        "US",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VN",
+        "VU",
+        "WF",
+        "WS",
+        "XK",
+        "YE",
+        "YT",
+        "ZA",
+        "ZM",
+        "ZW"
+       ],
+       "description": "Country code of the location address, else of its warehouse; null when the location has neither",
+       "sensitive": true
+      },
+      {
+       "name": "location",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "AT_WAREHOUSE",
+        "CLEARANCE_WAREHOUSE",
+        "DEEL_WAREHOUSE",
+        "ORGANIZATION_WAREHOUSE",
+        "SUPPLIER",
+        "WITH_COURIER",
+        "WITH_USER",
+        "WRITE_OFF"
+       ],
+       "description": "Type of the location"
+      }
+     ]
+    },
+    {
+     "name": "type",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "BYOD_ORDER",
+      "CLEARANCE",
+      "COLLECTION",
+      "DELIVERY",
+      "LOANER",
+      "ORDER",
+      "REPAIR",
+      "REPLACEMENT",
+      "RETURN_TO_DEEL",
+      "REUSE",
+      "STORE",
+      "TRANSFER"
+     ],
+     "description": "Kind of service the item is part of; it can change during the life of the item"
+    },
+    {
+     "name": "asset",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "Asset the service is for, null until an ordered asset is scanned and always null for BYOD orders",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the asset"
+      },
+      {
+       "name": "product",
+       "in": "body",
+       "type": "object",
+       "required": true,
+       "description": "Product details of the asset",
+       "properties": [
+        {
+         "name": "id",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Unique identifier of the product"
+        },
+        {
+         "name": "name",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Product name"
+        },
+        {
+         "name": "brand",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "description": "Product brand"
+        },
+        {
+         "name": "category",
+         "in": "body",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "ADAPTER",
+          "CABLE",
+          "CHAIR",
+          "CHARGER",
+          "COMPACT_DESKTOP",
+          "DESK",
+          "DESKTOP",
+          "DESK_RISER",
+          "DESK_TIDY",
+          "DOCKING_STATION",
+          "DONGLE",
+          "FOOTREST",
+          "HEADSET",
+          "KEYBOARD",
+          "LAPTOP",
+          "LAPTOP_STAND",
+          "MICE_TRACKPAD",
+          "MOBILE_DEVICE",
+          "MONITOR",
+          "MONITOR_ARM",
+          "OTHER",
+          "PRINTER",
+          "SHREDDER",
+          "STANDING_MAT",
+          "TABLET",
+          "TASK_LIGHT",
+          "WEBCAM",
+          "WELCOME_PACK",
+          "WIFI_RANGE_EXTENDER"
+         ],
+         "description": "Product category"
+        }
+       ]
+      },
+      {
+       "name": "public_id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Display reference of the asset. Not accepted as an identifier"
+      },
+      {
+       "name": "serial_number",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Asset serial number, absent when the manufacturer did not assign one",
+       "sensitive": true
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "CANCELED",
+      "COMPLETED",
+      "COURIER_BOOKED",
+      "DECLINED",
+      "PROCESSING",
+      "REQUESTED",
+      "UNDER_INSPECTION",
+      "WITH_COURIER"
+     ],
+     "description": "Current state of the service request item"
+    },
+    {
+     "name": "product",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "Product of the item",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the product"
+      },
+      {
+       "name": "name",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Product name"
+      },
+      {
+       "name": "brand",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Product brand"
+      },
+      {
+       "name": "category",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "ADAPTER",
+        "CABLE",
+        "CHAIR",
+        "CHARGER",
+        "COMPACT_DESKTOP",
+        "DESK",
+        "DESKTOP",
+        "DESK_RISER",
+        "DESK_TIDY",
+        "DOCKING_STATION",
+        "DONGLE",
+        "FOOTREST",
+        "HEADSET",
+        "KEYBOARD",
+        "LAPTOP",
+        "LAPTOP_STAND",
+        "MICE_TRACKPAD",
+        "MOBILE_DEVICE",
+        "MONITOR",
+        "MONITOR_ARM",
+        "OTHER",
+        "PRINTER",
+        "SHREDDER",
+        "STANDING_MAT",
+        "TABLET",
+        "TASK_LIGHT",
+        "WEBCAM",
+        "WELCOME_PACK",
+        "WIFI_RANGE_EXTENDER"
+       ],
+       "description": "Product category"
+      }
+     ]
+    },
+    {
+     "name": "shipment",
+     "in": "body",
+     "type": "object",
+     "required": true,
+     "description": "Shipment that tracks the movement of the item, null until a shipment is created",
+     "properties": [
+      {
+       "name": "id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the shipment"
+      },
+      {
+       "name": "status",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "CANCELED",
+        "COURIER_BOOKED",
+        "DELIVERED",
+        "INITIATED",
+        "WITH_COURIER"
+       ],
+       "description": "Current state of the shipment"
+      },
+      {
+       "name": "public_id",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Display reference of the shipment. Not accepted as an identifier"
+      },
+      {
+       "name": "tracking_link",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Courier tracking link, null until the courier provides one"
+      },
+      {
+       "name": "courier_reference",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Courier's reference for the shipment (its tracking number), null until the courier provides one"
+      },
+      {
+       "name": "estimated_delivery_end_on",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "Last day of the estimated delivery window, null when no estimate is available"
+      },
+      {
+       "name": "estimated_delivery_start_on",
+       "in": "body",
+       "type": "string",
+       "required": true,
+       "description": "First day of the estimated delivery window, null when no estimate is available"
+      }
+     ]
+    },
+    {
+     "name": "public_id",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Display reference of the service request item. Not accepted as an identifier"
+    },
+    {
+     "name": "created_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Creation timestamp of the service request item"
+    },
+    {
+     "name": "updated_at",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Timestamp of the last change to the service request item, such as a new status or shipment"
+    },
+    {
+     "name": "grouping_key",
+     "in": "body",
+     "type": "string",
+     "required": true,
+     "description": "Items with the same grouping key and type belong to one service request; the key can change during the life of the item, for example when a shipment is booked."
+    }
+   ],
+   "api": "rest",
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-02",
+     "beta_until": "2027-03-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "service_request_item_id",
+      "param": "service_request_item_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "it",
+    "service-request-items",
     "get"
    ],
    "method": "GET",
@@ -155459,7 +156605,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the asset"
+       "description": "Display reference of the asset. Not accepted as an identifier"
       },
       {
        "name": "serial_number",
@@ -155589,7 +156735,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the shipment"
+       "description": "Display reference of the shipment. Not accepted as an identifier"
       },
       {
        "name": "tracking_link",
@@ -155626,7 +156772,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the service request item"
+     "description": "Display reference of the service request item. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -156501,7 +157647,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the asset"
+       "description": "Display reference of the asset. Not accepted as an identifier"
       },
       {
        "name": "serial_number",
@@ -156631,7 +157777,7 @@
        "in": "body",
        "type": "string",
        "required": true,
-       "description": "Public identifier of the shipment"
+       "description": "Display reference of the shipment. Not accepted as an identifier"
       },
       {
        "name": "tracking_link",
@@ -156668,7 +157814,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the service request item"
+     "description": "Display reference of the service request item. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -157156,7 +158302,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the warehouse"
+     "description": "Display reference of the warehouse. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -157687,7 +158833,7 @@
      "in": "body",
      "type": "string",
      "required": true,
-     "description": "Public identifier of the warehouse"
+     "description": "Display reference of the warehouse. Not accepted as an identifier"
     },
     {
      "name": "created_at",
@@ -179792,8 +180938,8 @@
     "create"
    ],
    "method": "POST",
-   "path": "/groups/{id}/clone",
-   "summary": "Clone a Group",
+   "path": "/groups/{group_id}/clone",
+   "summary": "Create a Group From an Existing Group",
    "version": "2026-01-01",
    "async": false,
    "bodyKind": "json",
@@ -179801,7 +180947,7 @@
    "bodyWrapper": "data",
    "params": [
     {
-     "name": "id",
+     "name": "group_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -179875,7 +181021,7 @@
     "positionals": [
      {
       "label": "id",
-      "param": "id"
+      "param": "group_id"
      }
     ],
     "scopes": [],
@@ -192496,7 +193642,7 @@
     "delete"
    ],
    "method": "DELETE",
-   "path": "/people/{worker_id}/custom_fields/{id}",
+   "path": "/people/{worker_id}/custom_fields/{custom_field_id}",
    "summary": "Delete the custom field value from Worker by Id",
    "version": "2026-01-01",
    "async": false,
@@ -192505,7 +193651,7 @@
    "bodyWrapper": "none",
    "params": [
     {
-     "name": "id",
+     "name": "custom_field_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -192535,7 +193681,7 @@
     "positionals": [
      {
       "label": "id",
-      "param": "id"
+      "param": "custom_field_id"
      }
     ],
     "scopes": [
@@ -203379,6 +204525,7 @@
       "Hajj leave",
       "Hospitalization leave",
       "Long Service Leave",
+      "Make-up time",
       "Marriage/wedding leave",
       "Maternity leave",
       "Menstrual leave",
@@ -203469,6 +204616,7 @@
          "required": true,
          "enum": [
           "ACCRUAL",
+          "ACCRUAL_ADJUSTMENT",
           "ACCRUAL_DEDUCTION",
           "ACCRUAL_PRORATE",
           "ACCRUAL_TERMINATION",
@@ -203873,6 +205021,7 @@
          "required": true,
          "enum": [
           "ACCRUAL",
+          "ACCRUAL_ADJUSTMENT",
           "ACCRUAL_DEDUCTION",
           "ACCRUAL_PRORATE",
           "ACCRUAL_TERMINATION",
@@ -204190,7 +205339,7 @@
      "in": "body",
      "type": "object",
      "required": false,
-     "description": "Details of the event associated with the time off request. Required for event based policies such as parental leave.",
+     "description": "Details of the event associated with the time off request. Required for event based policies such as parental leave. Not accepted on a policy with request steps: send the answers of the event in `custom_field_values`.",
      "properties": [
       {
        "name": "birth_date",
@@ -204242,7 +205391,7 @@
      "in": "body",
      "type": "string",
      "required": false,
-     "description": "The time off event id. This is used to link the time off request to an event."
+     "description": "The time off event id. This is used to link the time off request to an event. On a policy with request steps, set it to continue an existing event; leave it out to declare a new event with the answers."
     },
     {
      "name": "custom_field_values",
@@ -204250,7 +205399,7 @@
      "type": "array",
      "required": false,
      "nullable": true,
-     "description": "Answers to the custom fields the request policy declares, addressed by custom field id.",
+     "description": "Answers to the custom fields the request policy declares, addressed by custom field key (`field_key`) or, for existing clients, by custom field id (`field_id`). Each answer names a different field. On a policy with request steps, send every answer of the request in this call: the dates and the description stay in their own properties, and a document field takes the position (0, 1, 2…) of its file in `files`.",
      "properties": [
       {
        "name": "value",
@@ -204264,8 +205413,15 @@
        "name": "field_id",
        "in": "body",
        "type": "string",
-       "required": true,
-       "description": "The id of the custom field this value answers."
+       "required": false,
+       "description": "The id of the custom field this value answers, kept for the clients that already send it. An id from an earlier version of the policy answers the current field with the same key. Send exactly one of `field_key` and `field_id` in each answer."
+      },
+      {
+       "name": "field_key",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The key of the custom field this value answers. The key stays the same when the policy changes, so prefer it to `field_id`. Send exactly one of `field_key` and `field_id` in each answer."
       }
      ],
      "maxItems": 50
@@ -206444,6 +207600,7 @@
         "Hajj leave",
         "Hospitalization leave",
         "Long Service Leave",
+        "Make-up time",
         "Marriage/wedding leave",
         "Maternity leave",
         "Menstrual leave",
@@ -207708,6 +208865,7 @@
       "Hajj leave",
       "Hospitalization leave",
       "Long Service Leave",
+      "Make-up time",
       "Marriage/wedding leave",
       "Maternity leave",
       "Menstrual leave",
@@ -209915,7 +211073,7 @@
      "type": "array",
      "required": false,
      "nullable": true,
-     "description": "Answers to the custom fields the request policy declares, addressed by custom field id.",
+     "description": "Answers to the custom fields the request policy declares, addressed by custom field key (`field_key`) or, for existing clients, by custom field id (`field_id`). Each answer names a different field.",
      "properties": [
       {
        "name": "value",
@@ -209929,8 +211087,15 @@
        "name": "field_id",
        "in": "body",
        "type": "string",
-       "required": true,
-       "description": "The id of the custom field this value answers."
+       "required": false,
+       "description": "The id of the custom field this value answers, kept for the clients that already send it. An id from an earlier version of the policy answers the current field with the same key. Send exactly one of `field_key` and `field_id` in each answer."
+      },
+      {
+       "name": "field_key",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The key of the custom field this value answers. The key stays the same when the policy changes, so prefer it to `field_id`. Send exactly one of `field_key` and `field_id` in each answer."
       }
      ],
      "maxItems": 50
@@ -210633,7 +211798,7 @@
      "in": "body",
      "type": "object",
      "required": false,
-     "description": "Event details regarding the leave. Required for event based policies such as parental leave.",
+     "description": "Event details regarding the leave. Required for event based policies such as parental leave. Not accepted on a policy with request steps: send the answers of the event in `custom_field_values`.",
      "properties": [
       {
        "name": "birth_date",
@@ -210684,7 +211849,7 @@
      "in": "body",
      "type": "string",
      "required": false,
-     "description": "The time off event id that this request is associated with. Only present for event-based policies such as parental leave."
+     "description": "The time off event id that this request is associated with. Only present for event-based policies such as parental leave. On a policy with request steps, set it to continue an existing event; leave it out to declare a new event with the answers."
     },
     {
      "name": "custom_field_values",
@@ -210692,7 +211857,7 @@
      "type": "array",
      "required": false,
      "nullable": true,
-     "description": "Answers to the custom fields the request policy declares, addressed by custom field id.",
+     "description": "Answers to the custom fields the request policy declares, addressed by custom field key (`field_key`) or, for existing clients, by custom field id (`field_id`). Each answer names a different field. On a policy with request steps, send every answer of the request in this call: the dates and the description stay in their own properties, and a document field takes the position (0, 1, 2…) of its file in `files`.",
      "properties": [
       {
        "name": "value",
@@ -210706,8 +211871,15 @@
        "name": "field_id",
        "in": "body",
        "type": "string",
-       "required": true,
-       "description": "The id of the custom field this value answers."
+       "required": false,
+       "description": "The id of the custom field this value answers, kept for the clients that already send it. An id from an earlier version of the policy answers the current field with the same key. Send exactly one of `field_key` and `field_id` in each answer."
+      },
+      {
+       "name": "field_key",
+       "in": "body",
+       "type": "string",
+       "required": false,
+       "description": "The key of the custom field this value answers. The key stays the same when the policy changes, so prefer it to `field_id`. Send exactly one of `field_key` and `field_id` in each answer."
       }
      ],
      "maxItems": 50

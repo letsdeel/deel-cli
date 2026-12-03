@@ -327,6 +327,7 @@
  {"method": "GET", "path": "/it/seats", "command": "deel it seats list"},
  {"method": "GET", "path": "/it/seats/status", "command": "deel it seats status get"},
  {"method": "POST", "path": "/it/seats/unassign", "command": "deel it seats unassign"},
+ {"method": "POST", "path": "/it/service-request-items/{service_request_item_id}/cancel", "command": "deel it service-request-items cancel <service_request_item_id>"},
  {"method": "GET", "path": "/it/service-request-items/{service_request_item_id}", "command": "deel it service-request-items get <service_request_item_id>"},
  {"method": "GET", "path": "/it/service-request-items", "command": "deel it service-request-items list"},
  {"method": "GET", "path": "/it/warehouses/{warehouse_id}", "command": "deel it warehouses get <warehouse_id>"},
@@ -614,5 +615,6 @@
  {"method": "PATCH", "path": "/webhooks/{id}", "command": "deel webhooks update <id>"},
  {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"},
  {"method": "GET", "path": "/immigration/cases/onboarding", "command": "deel immigration cases onboarding get"},
- {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends", "command": "deel ats interviews booking-links create <application_id> <application_activity_id>"}
+ {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends", "command": "deel ats interviews booking-links create <application_id> <application_activity_id>"},
+ {"method": "GET", "path": "/reports/payroll/cycles/{cycle_id}/totals", "command": "TODO"}
 ]
