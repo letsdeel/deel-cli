@@ -9,7 +9,7 @@ import { pathParams } from "../scripts/public-api/command-map.ts";
 import type { MapEntry } from "../scripts/public-api/command-map.ts";
 import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, slimDescriptor, summarize } from "../scripts/public-api/generate.ts";
 import type { GenerateOptions } from "../scripts/public-api/generate.ts";
-import type { Descriptor } from "../src/types.ts";
+import type { CliParam, Descriptor } from "../src/types.ts";
 import { def, gadget, gadgetOp } from "./helpers.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/definitions/${name}`, import.meta.url), "utf8"));
@@ -547,4 +547,20 @@ test("the committed manifest holds none of the keys the generator leaves out at 
   };
   walk(JSON.parse(readFileSync(new URL("../src/public-api/manifest.json", import.meta.url), "utf8")), "$");
   assert.deepEqual(found.slice(0, 5), []);
+});
+
+test("summarize compares the slim form: a previous list in the full format reports no change, a real change still shows", () => {
+  const withBodyIn = (param: CliParam): CliParam => ({ ...param, in: "body", ...(param.properties ? { properties: param.properties.map(withBodyIn) } : {}) });
+  const full = (list: Descriptor[]): Descriptor[] =>
+    list.map((d) => ({ ...d, async: d.async ?? false, supportsMultipart: d.supportsMultipart ?? false, api: d.api ?? "rest", bodyProps: d.bodyProps.map(withBodyIn), responseFields: d.responseFields.map(withBodyIn) }));
+  const { manifest, errors } = generate(widgets(), options());
+  assert.deepEqual(errors, []);
+  const list = manifest.descriptors;
+  assert.notDeepEqual(full(list), list, "the full form really differs from the slim one");
+  assert.deepEqual(summarize(full(list), list), { added: [], changed: [], removed: [], bump: "none" });
+  assert.deepEqual(summarize(list, full(list)), { added: [], changed: [], removed: [], bump: "none" });
+  const [first, ...rest] = list;
+  const flipped = summarize(full(list), [{ ...first, async: !first.async }, ...rest]);
+  assert.deepEqual(flipped.changed.map((entry) => entry.path), [first.path]);
+  assert.equal(flipped.bump, "patch");
 });

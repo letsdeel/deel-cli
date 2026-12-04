@@ -413,7 +413,7 @@ export function summarize(before: Descriptor[], after: Descriptor[]): Summary {
   const changed = after
     .filter((descriptor) => {
       const old = beforeMap.get(routeIdOf(descriptor));
-      return old !== undefined && JSON.stringify(old) !== JSON.stringify(descriptor);
+      return old !== undefined && JSON.stringify(slimDescriptor(old)) !== JSON.stringify(slimDescriptor(descriptor)); // a full-format list and a slim one describe the same commands
     })
     .map(entry);
   const bump = removed.length ? "major" : added.length ? "minor" : changed.length ? "patch" : "none";
