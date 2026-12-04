@@ -190,12 +190,10 @@ export function responseFrom(op: AnyObj): { responseKind: Descriptor["responseKi
 export type ExtractionResult = {
   manifest: Manifest;
   hardErrors: string[];
-  warnings: string[];
 };
 
 export function extract(spec: AnyObj, entries: CommandEntry[]): ExtractionResult {
   const hardErrors: string[] = [];
-  const warnings: string[] = [];
   const descriptors: Descriptor[] = [];
 
   for (const entry of entries) {
@@ -269,7 +267,7 @@ export function extract(spec: AnyObj, entries: CommandEntry[]): ExtractionResult
     descriptors,
   };
 
-  return { manifest, hardErrors, warnings };
+  return { manifest, hardErrors };
 }
 
 // ---------------------------------------------------------------------------
@@ -406,9 +404,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { commandMap } = await import(pathToFileURL(commandMapPath).href) as { commandMap: CommandEntry[] };
 
   process.stderr.write(`[extractor] extracting ${commandMap.length} command(s)...\n`);
-  const { manifest, hardErrors, warnings } = extract(spec, commandMap);
-
-  for (const w of warnings) process.stderr.write(`[warn] ${w}\n`);
+  const { manifest, hardErrors } = extract(spec, commandMap);
 
   if (hardErrors.length > 0) {
     process.stderr.write(`\n[extractor] ${hardErrors.length} hard error(s):\n`);
