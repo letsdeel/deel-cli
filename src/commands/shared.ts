@@ -1,5 +1,5 @@
 // Helpers shared by the generated action handler (src/cli.ts) and the static,
-// hand-written commands (init / auth / job). Kept in one place so the global
+// hand-written commands (app / auth / job / commands). Kept in one place so the global
 // flag set and the arg-parsing conventions never drift between them.
 
 import type { ArgsDef } from "citty";

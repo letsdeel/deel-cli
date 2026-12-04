@@ -53,7 +53,7 @@ function mapType(schema: AnyObj | undefined): ScalarType {
 
 // Headers the CLI sets itself (the token, the content type, the API version, the idempotency key); a definition that declares
 // one of them gets no flag for it. Any other declared header becomes a flag, named without a leading "x-" (x-one-time-secret
-// is --one-time-secret) and read from DEEL_<FLAG> when the flag is not given (see readHeaderValue in src/core/executor.ts).
+// is --one-time-secret) and read from DEEL_<FLAG> when the flag is not given (see headerEnvName in src/core/flags.ts).
 const MANAGED_HEADERS = new Set(["authorization", "accept", "content-type", "x-beta", "x-version", "idempotency-key", "x-request-id"]);
 
 // A header flag reads DEEL_<FLAG> when it is not given, so its name must not match a variable the CLI already reads for its own
