@@ -466,6 +466,7 @@
  {"method": "POST", "path": "/payouts/withdrawals", "command": "deel payouts withdrawals create"},
  {"method": "GET", "path": "/payroll-activations", "command": "deel payroll activation get"},
  {"method": "GET", "path": "/legal-entities/{legal_entity_id}/payroll-events", "command": "deel payroll events list <legal_entity_id>"},
+ {"method": "POST", "path": "/payroll-groups", "command": "deel payroll groups create"},
  {"method": "GET", "path": "/payroll-groups", "command": "deel payroll groups list"},
  {"method": "POST", "path": "/gp/legal-entities/{legal_entity_id}/payroll-migration-imports", "command": "deel payroll imports create --entity <legal_entity_id> [--worker-type gp]"},
  {"method": "GET", "path": "/gp/legal-entities/{legal_entity_id}/payroll-migration-imports/{import_id}", "command": "deel payroll imports get <legal_entity_id> <import_id> [--worker-type gp]"},

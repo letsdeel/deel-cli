@@ -20622,7 +20622,7 @@
            "name": "url",
            "type": "string",
            "required": true,
-           "description": "The url of the attachment."
+           "description": "The URL to download the attachment. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
           },
           {
            "name": "label",
@@ -20667,7 +20667,7 @@
          "name": "url",
          "type": "string",
          "required": true,
-         "description": "The url of the attachment."
+         "description": "The URL to download the attachment. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
         },
         {
          "name": "label",
@@ -55853,7 +55853,7 @@
    ],
    "method": "POST",
    "path": "/immigration/cases",
-   "summary": "Create case",
+   "summary": "Create immigration case",
    "version": "2026-11-04",
    "bodyKind": "json",
    "bodyWrapper": "data",
@@ -56701,7 +56701,7 @@
    ],
    "method": "GET",
    "path": "/immigration/cases/{case_id}",
-   "summary": "Get case",
+   "summary": "Get immigration case",
    "version": "2026-11-10",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -57449,7 +57449,7 @@
    ],
    "method": "GET",
    "path": "/immigration/cases",
-   "summary": "List cases",
+   "summary": "List immigration cases",
    "version": "2026-11-10",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -57730,6 +57730,8 @@
               "PETITION_AUTONOMOUS_BUILD",
               "PAY_MILESTONE_INVOICE",
               "AGENT_ADD_RFE_DEADLINE",
+              "ANSWER_CUSTOM_REQUEST",
+              "REVIEW_CUSTOM_REQUEST",
               "UPLOAD_GOVERNMENT_FEE_RECEIPT",
               "REVIEW_CALL_REQUEST",
               "BOOK_CALL"
@@ -59514,21 +59516,8 @@
      "name": "document",
      "type": "object",
      "required": true,
-     "description": "The right to work document. Only the status PENDING is returned while Deel waits for an upload, and only the status IN_REVIEW while the uploaded document is in review and not yet visible to the token. Null only for an approved document that is not a work permit, resident permit or national ID in the immigration wallet.",
+     "description": "The right to work document. Only the status PENDING is returned while Deel waits for an upload, and only the status IN_REVIEW while the uploaded document is in review and not yet visible to the token. Once visible, all the fields are returned. Null only for an approved document that is not a work permit, resident permit or national ID in the immigration wallet.",
      "properties": [
-      {
-       "name": "status",
-       "type": "string",
-       "required": true,
-       "enum": [
-        "PENDING",
-        "IN_REVIEW",
-        "ACTIVE",
-        "EXPIRING",
-        "EXPIRED"
-       ],
-       "description": "The document is waiting for an upload or in review."
-      },
       {
        "name": "id",
        "type": "string",
@@ -59545,6 +59534,19 @@
         "NATIONAL_ID"
        ],
        "description": "The kind of right to work document. Null while in review."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "PENDING",
+        "IN_REVIEW",
+        "ACTIVE",
+        "EXPIRING",
+        "EXPIRED"
+       ],
+       "description": "PENDING while Deel waits for an upload, IN_REVIEW until Deel approves the document, then whether it is valid, expires within three months, or has expired."
       },
       {
        "name": "country",
@@ -59625,13 +59627,7 @@
        "type": "string",
        "required": true,
        "enum": [
-        "PENDING",
-        "IN_REVIEW",
-        "REJECTED",
-        "COMPLETED",
-        "FAILED",
-        "PROCESSING",
-        "ARCHIVED"
+        "REJECTED"
        ],
        "description": "Status of the rejected request."
       },
@@ -59861,6 +59857,8 @@
             "PETITION_AUTONOMOUS_BUILD",
             "PAY_MILESTONE_INVOICE",
             "AGENT_ADD_RFE_DEADLINE",
+            "ANSWER_CUSTOM_REQUEST",
+            "REVIEW_CUSTOM_REQUEST",
             "UPLOAD_GOVERNMENT_FEE_RECEIPT",
             "REVIEW_CALL_REQUEST",
             "BOOK_CALL"
@@ -60217,7 +60215,7 @@
    ],
    "method": "GET",
    "path": "/immigration/workers/{worker_id}/documents",
-   "summary": "List worker documents",
+   "summary": "Get worker documents",
    "version": "2026-11-30",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -60235,15 +60233,85 @@
    "responseKind": "object",
    "responseFields": [
     {
-     "name": "documents",
-     "type": "array",
+     "name": "identity_document",
+     "type": "object",
      "required": true,
-     "description": "The right to work document and the identity document of the worker, when they exist.",
+     "description": "The latest identity document of the worker. Null when the worker has none.",
      "properties": [
       {
        "name": "id",
        "type": "string",
        "required": false,
+       "description": "The unique identifier of the document, to use with Get immigration document. Omitted when the identity verification has no stored document, which then cannot be read with Get immigration document."
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "The name of the document."
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "PASSPORT",
+        "ID_CARD",
+        "DRIVERS_LICENSE",
+        "RESIDENCE_PERMIT",
+        "VISA",
+        "OTHER"
+       ],
+       "description": "The kind of identity document."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "ACTIVE",
+        "EXPIRING",
+        "EXPIRED"
+       ],
+       "description": "Whether the document is active, expiring soon or expired."
+      },
+      {
+       "name": "country",
+       "type": "string",
+       "required": true,
+       "description": "The ISO 3166-1 alpha-2 code of the issuing country."
+      },
+      {
+       "name": "issue_date",
+       "type": "string",
+       "required": true,
+       "description": "The date the document was issued."
+      },
+      {
+       "name": "download_link",
+       "type": "array",
+       "required": true,
+       "description": "Short-lived download links to the files of the document."
+      },
+      {
+       "name": "expiration_date",
+       "type": "string",
+       "required": true,
+       "description": "The date the document expires."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "right_to_work_document",
+     "type": "object",
+     "required": true,
+     "description": "The current right to work document of the worker. Null when the worker has none.",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
        "description": "The unique identifier of the document."
       },
       {
@@ -60259,13 +60327,7 @@
        "enum": [
         "WORK_PERMIT",
         "RESIDENT_PERMIT",
-        "NATIONAL_ID",
-        "PASSPORT",
-        "ID_CARD",
-        "DRIVERS_LICENSE",
-        "RESIDENCE_PERMIT",
-        "VISA",
-        "OTHER"
+        "NATIONAL_ID"
        ],
        "description": "The kind of right to work document."
       },
@@ -60287,16 +60349,6 @@
        "description": "The ISO 3166-1 alpha-2 code of the issuing country."
       },
       {
-       "name": "category",
-       "type": "string",
-       "required": true,
-       "enum": [
-        "RIGHT_TO_WORK",
-        "IDENTITY"
-       ],
-       "description": "The document category."
-      },
-      {
        "name": "issue_date",
        "type": "string",
        "required": true,
@@ -60311,7 +60363,7 @@
       {
        "name": "has_expiration",
        "type": "boolean",
-       "required": false,
+       "required": true,
        "description": "Whether the document expires."
       },
       {
@@ -60323,8 +60375,8 @@
       {
        "name": "document_type_name",
        "type": "string",
-       "required": false,
-       "description": "Name of the visa, permit or ID the document grants, as Deel recorded it at approval. Null while in review, or when Deel recorded none."
+       "required": true,
+       "description": "Name of the visa, permit or ID the document grants, as Deel recorded it at approval. Null when Deel recorded none."
       }
      ],
      "sensitive": true
@@ -172851,6 +172903,159 @@
    "command": [
     "payroll",
     "groups",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/payroll-groups",
+   "summary": "Create a payroll group for a legal entity",
+   "version": "2026-12-03",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [],
+   "bodyProps": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Name of the payroll group. It must be unique among the legal entity's active payroll groups."
+    },
+    {
+     "name": "team_id",
+     "type": "string",
+     "required": true,
+     "description": "ID of the team that owns the payroll group, as returned by GET /teams. The caller needs permission to create payroll groups on this team. On a legal entity's first payroll group, Global Payroll is set up on this team."
+    },
+    {
+     "name": "fixed_day",
+     "type": "integer",
+     "required": false,
+     "description": "Day of the month employees are paid. Required with FIXED_DAY_OF_MONTH; not allowed otherwise."
+    },
+    {
+     "name": "days_shift",
+     "type": "integer",
+     "required": false,
+     "description": "Number of days between the end of the pay period and the pay date. Required with BEFORE_CYCLE_ENDS and AFTER_CYCLE_ENDS; not allowed otherwise."
+    },
+    {
+     "name": "legal_entity_id",
+     "type": "string",
+     "required": true,
+     "description": "Public ID of the legal entity the payroll group is for. The legal entity must belong to your organization."
+    },
+    {
+     "name": "employee_pay_date",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "LAST_DAY_OF_CYCLE",
+      "BEFORE_CYCLE_ENDS",
+      "AFTER_CYCLE_ENDS",
+      "FIXED_DAY_OF_MONTH"
+     ],
+     "description": "When employees are paid in each pay period. LAST_DAY_OF_CYCLE: on the last day of the period. BEFORE_CYCLE_ENDS: `days_shift` days before the period ends. AFTER_CYCLE_ENDS: `days_shift` days after the period ends. FIXED_DAY_OF_MONTH: on day `fixed_day` of the month, MONTHLY only."
+    },
+    {
+     "name": "regular_cycle_cadence",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "WEEKLY",
+      "BIWEEKLY",
+      "MONTHLY",
+      "BIMONTHLY",
+      "FOUR_WEEKLY",
+      "QUARTERLY"
+     ],
+     "description": "How often regular payroll runs. WEEKLY: every week. BIWEEKLY: every two weeks. FOUR_WEEKLY: every four weeks. BIMONTHLY: twice a month, also called semi-monthly. MONTHLY: once a month. QUARTERLY: every three months."
+    },
+    {
+     "name": "first_pay_period_start_date",
+     "type": "string",
+     "required": true,
+     "description": "First day of the first regular pay period, in YYYY-MM-DD format. Calendars are generated from this date. A QUARTERLY payroll group must start on the 1st of a month."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the payroll group."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Human-readable name of the payroll group."
+    },
+    {
+     "name": "calendars",
+     "type": "array",
+     "required": true,
+     "description": "The REGULAR payroll calendars generated for the payroll group, one per pay period.",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the calendar."
+      },
+      {
+       "name": "values",
+       "type": "object",
+       "required": true,
+       "description": "Map of calendar milestone keys to their scheduled date-time values. A calendar holds only the milestones its payroll uses. Possible keys:\n- `START`: Start date of the payroll cycle.\n- `END`: End date of the payroll cycle.\n- `CYCLE_SUBMISSION`: Deadline to submit payroll inputs for the cycle.\n- `CYCLE_PUBLISHING`: Date the processed payroll is published for review.\n- `CYCLE_APPROVAL`: Deadline to approve the payroll (for EOR, the payments package).\n- `PAYROLL_FUNDING`: Date the payroll funding invoice is issued.\n- `FUNDING_PAYMENT_RECEIPT`: Date the funding payment must be received.\n- `INVOICE_PUBLISHING`: Date the payroll invoices are published.\n- `PAYMENT_RELEASE`: Date the salary payments are released.\n- `PAYSLIPS_PUBLISHING`: Date the payslips are published.\n- `SALARY_PAY`: Date the employees are paid.\n- `TIME_SHEETS_CUT_OFF`: Cut-off date for timesheets to be included in the cycle.\n- `LATE_STARTERS_CUTOFF`: Cut-off date for new hires to be included in the cycle.\n- `SOFT_G2N_UPLOAD`: Date the gross-to-net (G2N) report is uploaded.\n- `FINAL_BATCH_REPORTS`: Date the final batch reports are delivered."
+      },
+      {
+       "name": "calendar_type",
+       "type": "string",
+       "required": true,
+       "description": "Type of the calendar, e.g. REGULAR."
+      }
+     ]
+    },
+    {
+     "name": "is_active",
+     "type": "boolean",
+     "required": true,
+     "description": "Whether the payroll group is currently active."
+    },
+    {
+     "name": "regular_cycle_cadence",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "WEEKLY",
+      "BIWEEKLY",
+      "MONTHLY",
+      "BIMONTHLY",
+      "FOUR_WEEKLY",
+      "QUARTERLY"
+     ],
+     "description": "Frequency at which regular payroll cycles are run for this group."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-03",
+     "beta_until": "2027-03-03T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "payroll",
+    "groups",
     "list"
    ],
    "method": "GET",
@@ -186841,7 +187046,7 @@
       "live",
       "manual"
      ],
-     "description": "Tells your API whether the identity verification check should be performed automatically (“live”) or via human review (“manual”)"
+     "description": "Tells your API whether the identity verification check should be performed automatically (\"live\") or via human review (\"manual\")"
     },
     {
      "name": "screening_status",
