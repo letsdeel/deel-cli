@@ -21,18 +21,13 @@ export const LOG_FILE_MODE = 0o600; // owner read/write only
 // What the local log masks by key name: credentials, and links that sign the holder in or fetch a file. Response
 // fields the spec marks sensitive are masked at their position in the response (maskMarkedFields, core/logging.ts).
 // Substrings, matched (case-insensitive) against the whole key, so variants (access_token, api_key) are caught.
-// Credentials are exported on their own because test/constants.test.ts reads the same vocabulary.
-export const CREDENTIAL_LOG_KEYS = [
+export const SENSITIVE_LOG_KEYS = new Set([
   "token", "password", "passwd", "secret", "authorization", "credential", "api_key", "apikey", "private_key", "access_key",
   "signing_key", "signature", "magic_link", "cvv", "cvc", "pin",
-];
-export const CREDENTIAL_LOG_WORDS = ["otp", "mfa", "passcode", "pass", "cookie", "jwt", "session"];
-export const SENSITIVE_LOG_KEYS = new Set([
-  ...CREDENTIAL_LOG_KEYS,
   // links that sign the holder in or fetch a file without further auth (magic and pre-signed links)
   "download_link", "upload_url", "pdf_url",
 ]);
-export const SENSITIVE_LOG_WORDS = new Set(CREDENTIAL_LOG_WORDS);
+export const SENSITIVE_LOG_WORDS = new Set(["otp", "mfa", "passcode", "pass", "cookie", "jwt", "session"]);
 // Words of a key (`download_url`, `downloadUrl`) that name a link. A link in a response body is logged without its
 // query string and fragment, where a pre-signed link keeps its signature.
 export const LINK_KEY_WORDS = new Set(["url", "urls", "uri", "uris", "link", "links", "href", "hrefs"]);
