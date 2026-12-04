@@ -75,7 +75,7 @@
   "src/core/tls.ts": "c06f0d810e91f0a7e959f2363750871d6e5e67edcf00ac3a9a05c2ba7fce9f65",
   "src/core/versions.ts": "17a2c2a987ad5c94290eae3ef4d14979d8ee997b23142d3a1c6f220d9535f390",
   "src/core/webhooks.ts": "__deleted__",
-  "src/help.ts": "b77f7b62f19af750a558b9a876c7fecc8e4809e0c4de65013bbba6fc7b93062f",
+  "src/help.ts": "43040d46c2c2780bbbdf67629a97c7332da6f678e79d54947116cd7f63c82edb",
   "src/main.ts": "7a0354ddd1bf5c73c860e56fbbfb44893fe9fb591cb6bb8c1f6cbac18169236d",
   "src/manifest.generated.ts": "3125bbdb16ce51dab0d62a8dca881c5b7c49b505ce67e6de3fd88dceb9819851",
   "src/public-api/commands.json": "9cfa8dd124280305feadd4b86962beaf5f3f1be211458957f3271c251dee0931",
