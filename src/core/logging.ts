@@ -7,8 +7,6 @@ import { join } from "node:path";
 import type { CliParam } from "../types.ts";
 import { LOG_DIR_MODE, LOG_FILE_MODE, LOG_MAX_BYTES_DEFAULT, LOG_MAX_FILES_DEFAULT, LINK_KEY_WORDS, SENSITIVE_LOG_KEYS, SENSITIVE_LOG_WORDS, keyWords } from "./constants.ts";
 
-export { keyWords };
-
 // A logger is any sink for structured entries; the default writes bounded NDJSON.
 export type Logger = (entry: Record<string, unknown>) => void;
 

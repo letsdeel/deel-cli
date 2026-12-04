@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { run, unknownFlag } from "../src/cli.ts";
+import { run } from "../src/cli.ts";
+import { unknownFlag } from "../src/core/flags.ts";
 import { CliError, EXIT } from "../src/core/errors.ts";
 import { commonArgs, REPEATABLE_FLAGS, refuseRepeatedValues, valuedFlags } from "../src/commands/shared.ts";
 import { printContract, printContractJson } from "../src/help.ts";

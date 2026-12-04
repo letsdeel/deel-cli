@@ -9,7 +9,6 @@ import type { ArgsDef, CommandDef } from "citty";
 import type { Descriptor } from "./types.ts";
 import { allDescriptors, loadGeneratedDescriptors, matchForm, pickingFlags, selectForm, usageOf } from "./public-api/commands.ts";
 import { acceptsFlag, argvEnables, argvMentionsFlag, flagMissingValue, flagOf, headerEnvName, joinSwitchValues, unknownFlag } from "./core/flags.ts";
-export { unknownFlag };
 import { parseInput } from "./core/input.ts";
 import { createContext } from "./core/context.ts";
 import { execute } from "./core/executor.ts";
