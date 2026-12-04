@@ -45,7 +45,7 @@
   "src/commands/auth.ts": "e9c46ba0de2ef0bbb36b6054151db78f354bf5de1fccd229ecb4f8960c64f54c",
   "src/commands/commands.ts": "9df650467599e5b0d8fa1594584e0943b9385e4c820938ae9c88d3dde4b67c94",
   "src/commands/index.ts": "ac1433e87187e2c53250c0048adc9cce8899a0921ff5eda36bc1c0338e02efed",
-  "src/commands/job.ts": "3ee0f3a0c52b4619d78572d663464d9ddca8c461a2f3db6e7f7125c56f866fc8",
+  "src/commands/job.ts": "49fe0a97ecd987d057ba164db87999343958a0e84296f32c578c2442e6101363",
   "src/commands/shared.ts": "448037d2b8717de774e0ce29acb5ba4aa591524ce7b797e1cabfd9464a76ebc0",
   "src/commands/tokens.ts": "__deleted__",
   "src/commands/webhooks.ts": "__deleted__",
