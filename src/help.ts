@@ -179,7 +179,6 @@ export function printActionHelp(descriptor: Descriptor): void {
 
 // One endpoint's help: what it does, how to call it, its arguments and options, its request and response.
 function printFormSection(descriptor: Descriptor): void {
-
   out(`${descriptor.summary ?? descriptor.command.join(" ")}\n`);
   if (descriptor.form) out(`${descriptor.method} ${descriptor.path}\n`);
   out(`\n`);
