@@ -564,3 +564,9 @@ test("summarize compares the slim form: a previous list in the full format repor
   assert.deepEqual(flipped.changed.map((entry) => entry.path), [first.path]);
   assert.equal(flipped.bump, "patch");
 });
+
+test("every param of the committed manifest says where it goes: path, query or header", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../src/public-api/manifest.json", import.meta.url), "utf8")) as { descriptors: Descriptor[] };
+  const unplaced = manifest.descriptors.flatMap((d) => d.params.filter((param) => !["path", "query", "header"].includes(param.in as string)).map((param) => `${d.method} ${d.path} ${param.name}`));
+  assert.deepEqual(unplaced.slice(0, 5), []);
+});

@@ -133,7 +133,7 @@
   "test/output.test.ts": "93d3529fb971a10cd81627e6ecc3e8e0d7729b67c7957b150048e4ee3c681481",
   "test/prompt.test.ts": "0cad7ec79c8beb871ce0bed8683fa7acfbcdafc800466f3a75b70d9b5c7ca9d0",
   "test/public-api-commands.test.ts": "de75c3efa9db258faa9b027bf6c0074c4834a792c19249319665939340485537",
-  "test/public-api-generate.test.ts": "ab0ee5628d6516bb7e60c4024736ecf02c98dc5f98b4c4261d0a6cba7ff44708",
+  "test/public-api-generate.test.ts": "7501eee6a8863043654256bed3dcf5c711c467f4c3513532f366c32302b09997",
   "test/shared.test.ts": "e1e6b74e12bbc68eb1e8c26123f06853a7ad24beed8dddb6b2b3ed11b5c5efa5",
   "test/sign-darwin.test.ts": "ac2f43cfbb4ba9337a62bdd2b3e52ff0b76f7ac08b1c98b9ee9a7f43c974e345",
   "test/stubs.ts": "dcbf3fd49a134bebf2282a5f43f56954ce3bf4f6b3806fb126ed7e288da15121",
