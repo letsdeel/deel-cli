@@ -37,7 +37,7 @@
   "scripts/pack-npm.ts": "c6591b18110acc595f1015cecd449de46592af20b8ba71d9ac41d27c8632bc22",
   "scripts/public-api/command-map.ts": "72e05f5dad1e68894e7ccebdeaf3965b9f2f7ca6c5d03bd6415924438889b171",
   "scripts/public-api/definitions.ts": "55a9ca8713fb2f231af887b2028db34303183ef8fc3874a996d7bfa529378939",
-  "scripts/public-api/generate.ts": "e429c90abcbcaced6da2e4dbc7822f170203f12a5fe3cbe0b7d8d9f6d52f240f",
+  "scripts/public-api/generate.ts": "248d0a8510df489a2d45b22ec92e6f5693cb125189c5336c6c5a0559854a45e0",
   "scripts/sign-darwin.sh": "926161b0dcd0706c25c1fb95206f50a7a7fbc7e9ec5d9b46566b80cfd8f8df1a",
   "src/cli.ts": "51501b632a06171a8c575a4134fd19ca2699797a058f6dc3fee9c23a0366bf44",
   "src/commands.map.ts": "71540a126094af88815c46dba823273b75e292edad33f266e82e5be1fb014b2c",

@@ -5,7 +5,7 @@ import { commonArgs } from "../../src/commands/shared.ts";
 import type { Definition } from "./definitions.ts";
 import { bindForm, parseCommand, pathParams } from "./command-map.ts";
 import type { Api, MapEntry } from "./command-map.ts";
-import { formUsage } from "../../src/public-api/commands.ts";
+import { usageOf } from "../../src/public-api/commands.ts";
 import { CLI_SETTING_ENV } from "../../src/core/constants.ts";
 
 type AnyObj = Record<string, any>;
@@ -188,10 +188,8 @@ function routeKey(entry: Definition): string {
   return `${entry.api} ${entry.method} ${entry.path.replace(/\{[^}]+\}/g, "{}")}`;
 }
 
-const usage = (descriptor: Descriptor) => formUsage(descriptor.command, descriptor.form!);
-
 function compareDescriptors(a: Descriptor, b: Descriptor): number {
-  const byCommand = usage(a).localeCompare(usage(b));
+  const byCommand = usageOf(a).localeCompare(usageOf(b));
   if (byCommand !== 0) return byCommand;
   return keyOf(a).localeCompare(keyOf(b));
 }
@@ -274,12 +272,12 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     }
     const clash = flagClash(descriptor);
     if (clash) {
-      errors.push(`"${usage(descriptor)}" (${key}): ${clash}`);
+      errors.push(`"${usageOf(descriptor)}" (${key}): ${clash}`);
       continue;
     }
     const released = previousByEndpoint.get(withoutParamNames(key));
-    if (released?.form && usage(released) !== usage(descriptor)) {
-      errors.push(`Lock: ${key} was released as "${usage(released)}" and would become "${usage(descriptor)}". Released names never change.`);
+    if (released?.form && usageOf(released) !== usageOf(descriptor)) {
+      errors.push(`Lock: ${key} was released as "${usageOf(released)}" and would become "${usageOf(descriptor)}". Released names never change.`);
       descriptor.command = released.command;
       descriptor.form = released.form;
     }
@@ -293,7 +291,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
 
   // Endpoints that share a whole command line: allowed only when the map collapses them, and the first in the map is called.
   const byUsage = new Map<string, Descriptor[]>();
-  for (const descriptor of descriptors) byUsage.set(usage(descriptor), [...(byUsage.get(usage(descriptor)) ?? []), descriptor]);
+  for (const descriptor of descriptors) byUsage.set(usageOf(descriptor), [...(byUsage.get(usageOf(descriptor)) ?? []), descriptor]);
   for (const [line, group] of byUsage) {
     if (group.length < 2) continue;
     const keys = new Set(group.map((d) => collapseOf.get(d)));
@@ -322,7 +320,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     for (const d of group) {
       const signature = JSON.stringify([d.form!.selectors.map((s) => `${s.flag}=${s.value ?? ""}`).sort(), d.form!.scopes.map((s) => s.flag).sort()]);
       const other = bySignature.get(signature);
-      if (other) errors.push(`"${usage(other)}" and "${usage(d)}" differ only in their arguments, so the flags can't tell them apart. Give one a selector or other words.`);
+      if (other) errors.push(`"${usageOf(other)}" and "${usageOf(d)}" differ only in their arguments, so the flags can't tell them apart. Give one a selector or other words.`);
       else bySignature.set(signature, d);
     }
   }
@@ -336,7 +334,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     for (const d of group) {
       for (const flag of [...d.form!.selectors.map((s) => s.flag), ...d.form!.scopes.map((s) => s.flag)]) {
         const other = ownFlags.get(squash(flag));
-        if (other && other !== d) errors.push(`"${usage(d)}": --${flag} picks this endpoint, but it is also a flag of "${usage(other)}" (${keyOf(other)}). Name one of them differently.`);
+        if (other && other !== d) errors.push(`"${usageOf(d)}": --${flag} picks this endpoint, but it is also a flag of "${usageOf(other)}" (${keyOf(other)}). Name one of them differently.`);
       }
     }
   }
@@ -387,7 +385,7 @@ export function reservedClashes(names: Iterable<string>, reserved: Reserved, via
 }
 
 export function summarize(before: Descriptor[], after: Descriptor[]): Summary {
-  const entry = (descriptor: Descriptor): SummaryEntry => ({ command: descriptor.form ? usage(descriptor).slice(5) : descriptor.command.join(" "), method: descriptor.method, path: descriptor.path });
+  const entry = (descriptor: Descriptor): SummaryEntry => ({ command: descriptor.form ? usageOf(descriptor).slice(5) : descriptor.command.join(" "), method: descriptor.method, path: descriptor.path });
   const beforeMap = new Map(before.map((descriptor) => [routeIdOf(descriptor), descriptor]));
   const afterMap = new Map(after.map((descriptor) => [routeIdOf(descriptor), descriptor]));
   const added = after.filter((descriptor) => !beforeMap.has(routeIdOf(descriptor))).map(entry);
