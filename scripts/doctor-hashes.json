@@ -39,7 +39,7 @@
   "scripts/public-api/definitions.ts": "55a9ca8713fb2f231af887b2028db34303183ef8fc3874a996d7bfa529378939",
   "scripts/public-api/generate.ts": "248d0a8510df489a2d45b22ec92e6f5693cb125189c5336c6c5a0559854a45e0",
   "scripts/sign-darwin.sh": "926161b0dcd0706c25c1fb95206f50a7a7fbc7e9ec5d9b46566b80cfd8f8df1a",
-  "src/cli.ts": "51501b632a06171a8c575a4134fd19ca2699797a058f6dc3fee9c23a0366bf44",
+  "src/cli.ts": "820062835a071a7363d2aa2049d13a1c4bcd6843bd9c693b0c26596d7f278f13",
   "src/commands.map.ts": "71540a126094af88815c46dba823273b75e292edad33f266e82e5be1fb014b2c",
   "src/commands/app.ts": "41a26c7b4c567d5cb916123adf153b75426e7784cbe8241be2250fa818384c5a",
   "src/commands/auth.ts": "e9c46ba0de2ef0bbb36b6054151db78f354bf5de1fccd229ecb4f8960c64f54c",

@@ -6,7 +6,7 @@
 
 import { defineCommand, parseArgs, runCommand, showUsage } from "citty";
 import type { ArgsDef, CommandDef } from "citty";
-import type { Descriptor } from "./types.ts";
+import type { CliParam, Descriptor } from "./types.ts";
 import { allDescriptors, loadGeneratedDescriptors, matchForm, pickingFlags, selectForm, usageOf } from "./public-api/commands.ts";
 import { acceptsFlag, argvEnables, argvMentionsFlag, flagMissingValue, flagOf, headerEnvName, joinSwitchValues, unknownFlag } from "./core/flags.ts";
 import { parseInput } from "./core/input.ts";
@@ -39,17 +39,17 @@ import {
 
 // ---------------- generated action commands ----------------
 
+// The citty definition of one parameter's flag: a switch for a boolean, a choice for an enum, else text.
+const paramArg = (param: CliParam, description: string | undefined, required: boolean): ArgsDef[string] =>
+  ({ type: param.type === "boolean" ? "boolean" : param.enum ? "enum" : "string", description, required, ...(param.enum ? { options: param.enum } : {}) }) as ArgsDef[string];
+
 function argsForDescriptor(descriptor: Descriptor): ArgsDef {
   const args: ArgsDef = { ...commonArgs };
   for (const param of descriptor.params) {
     if (descriptor.form && (param.in === "path" || descriptor.form.scopes.some((s) => s.param === param.name))) continue; // typed as an argument or a scope flag
-    args[flagOf(param)] = {
-      type: param.type === "boolean" ? "boolean" : param.enum ? "enum" : "string",
-      description: param.in === "header" ? `${param.description ?? `The ${param.name} header`} (or set ${headerEnvName(param)}; the flag wins)` : param.description,
-      // A header may come from its environment variable, which citty doesn't know: the executor refuses a missing required one.
-      required: param.in === "path" ? true : param.in === "header" ? false : param.required,
-      ...(param.enum ? { options: param.enum } : {}),
-    } as ArgsDef[string];
+    // A header may come from its environment variable, which citty doesn't know: the executor refuses a missing required one.
+    const required = param.in === "path" ? true : param.in === "header" ? false : param.required;
+    args[flagOf(param)] = paramArg(param, param.in === "header" ? `${param.description ?? `The ${param.name} header`} (or set ${headerEnvName(param)}; the flag wins)` : param.description, required);
   }
   for (const selector of descriptor.form?.selectors ?? []) {
     args[selector.flag] = selector.value === undefined ? { type: "boolean" } : { type: "string" };
@@ -170,12 +170,7 @@ function variantCommand(descriptors: Descriptor[]): CommandDef {
     for (const param of d.params) {
       if (seenParams.has(param.name)) continue;
       seenParams.add(param.name);
-      args[flagOf(param)] = {
-        type: param.type === "boolean" ? "boolean" : param.enum ? "enum" : "string",
-        description: param.description,
-        required: false, // enforced inside runDescriptor after variant selection
-        ...(param.enum ? { options: param.enum } : {}),
-      } as ArgsDef[string];
+      args[flagOf(param)] = paramArg(param, param.description, false); // required is enforced inside runDescriptor after variant selection
     }
   }
   return defineCommand({
