@@ -12,7 +12,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { CliParam, Descriptor, Manifest, ScalarType } from "./types.ts";
+import type { CommandEntry } from "../../../src/commands.map.ts";
+import type { CliParam, Descriptor, Manifest, ScalarType } from "../../../src/types.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "../../..");
@@ -181,17 +182,6 @@ export function responseFrom(op: AnyObj): { responseKind: Descriptor["responseKi
   }
   return { responseKind: "none", responseFields: [] };
 }
-
-// ---------------------------------------------------------------------------
-// CommandEntry (mirrors src/commands.map.ts shape)
-// ---------------------------------------------------------------------------
-
-type CommandEntry = {
-  command: string;
-  variant?: string;
-  method: string;
-  path: string;
-};
 
 // ---------------------------------------------------------------------------
 // Core extraction
