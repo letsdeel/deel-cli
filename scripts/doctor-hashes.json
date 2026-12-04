@@ -34,7 +34,7 @@
   "scripts/check-version.ts": "a3320ca02a6975bbd870a53efa8be434228b1f09eacca58de0f9e1194cef4127",
   "scripts/generate-public-api.ts": "a3c36fbed5700e4b3845a11e555fa65738f50b78640c9d06a9533a298040b9f2",
   "scripts/install-rcodesign.sh": "17743410b121e43181463a5f1db8e302aa57cbf4e28d34145f8418e597362584",
-  "scripts/pack-npm.ts": "15eda0800d1075fc58bac564d41bcebe1b950cd145fc36d2d11aee935cb7750f",
+  "scripts/pack-npm.ts": "c6591b18110acc595f1015cecd449de46592af20b8ba71d9ac41d27c8632bc22",
   "scripts/public-api/command-map.ts": "72e05f5dad1e68894e7ccebdeaf3965b9f2f7ca6c5d03bd6415924438889b171",
   "scripts/public-api/definitions.ts": "55a9ca8713fb2f231af887b2028db34303183ef8fc3874a996d7bfa529378939",
   "scripts/public-api/generate.ts": "e429c90abcbcaced6da2e4dbc7822f170203f12a5fe3cbe0b7d8d9f6d52f240f",

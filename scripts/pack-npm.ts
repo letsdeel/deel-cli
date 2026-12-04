@@ -26,7 +26,6 @@ const OUT = join(DIST, "npm");
 const rootPkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const NAME: string = rootPkg.name; // "@deel-org/cli"
 const VERSION: string = rootPkg.version;
-const REPO = "https://github.com/letsdeel/deel-cli";
 
 // npm platform key -> { built binary filename in dist/, os, cpu, libc, in-package binary name }
 // Linux has glibc + musl variants: npm's `libc` field selects at install time (recent npm),
