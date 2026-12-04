@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { TestContext } from "node:test";
 import { authLogin, authLogout, authStatus } from "../src/commands/auth.ts";
 import { commandToken } from "../src/commands/shared.ts";
 import type { AuthDeps } from "../src/commands/auth.ts";
@@ -10,7 +9,7 @@ import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
 import type { IOStreams } from "../src/core/io.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import { readOAuthEntry, writeOAuthEntry } from "../src/core/oauth.ts";
-import { tempDir } from "./stubs.ts";
+import { isolated } from "./helpers.ts";
 
 const ISSUER = "https://api.letsdeel.com";
 const METADATA = {
@@ -22,20 +21,6 @@ const METADATA = {
 };
 const ME = { id: "p1", email: "admin@example.test", full_name: "Ada Admin", profile_type: "client" };
 const ARGS = { json: true };
-
-// A private lock and log directory and no credentials from the caller's environment, restored after the test.
-function isolated(t: TestContext) {
-  const keys = ["DEEL_LOG_DIR", "DEEL_TOKEN", "DEEL_OAUTH_ISSUER", "DEEL_ENV"];
-  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-  for (const key of keys) delete process.env[key];
-  process.env.DEEL_LOG_DIR = tempDir(t);
-  t.after(() => {
-    for (const key of keys) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
-    }
-  });
-}
 
 function memoryStore() {
   const items = new Map<string, string>();

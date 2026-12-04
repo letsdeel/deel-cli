@@ -6,6 +6,7 @@ import { macStore } from "../src/core/keychain.ts";
 import { writeOAuthEntry, readOAuthEntry, removeOAuthEntry, lockPath, CHUNK_SIZE } from "../src/core/oauth.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import type { OAuthEntry } from "../src/core/oauth.ts";
+import { memoryStore } from "./helpers.ts";
 import { pathWith, stubDir, tempDir } from "./stubs.ts";
 
 const entry: OAuthEntry = {
@@ -19,17 +20,6 @@ const ACCOUNT = "oauth:https://api.letsdeel.com";
 // The generation the manifest currently names, and the account of one of its pieces.
 const generation = (store: CredentialStore): string => (JSON.parse(store.get(ACCOUNT) as string) as { gen: string }).gen;
 const piece = (gen: string, index: number): string => `${ACCOUNT}#${gen}.${index}`;
-
-function memoryStore(): CredentialStore & { items: Map<string, string> } {
-  const items = new Map<string, string>();
-  return {
-    items,
-    available: () => true,
-    get: (account) => items.get(account) ?? null,
-    set: (account, value) => (items.set(account, value), true),
-    remove: (account) => items.delete(account),
-  };
-}
 
 test("a JSON credential survives security -i quoting (quotes and backslashes)", (t) => {
   const dir = tempDir(t);

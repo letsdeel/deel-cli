@@ -11,6 +11,7 @@ import { authorizationUrl, browserLogin, logout, removeStoredLogin, challengeFor
 import { ownsLegacyPat, resolveConfig } from "../src/core/config.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import type { OAuthEntry } from "../src/core/oauth.ts";
+import { serving } from "./helpers.ts";
 
 const ISSUER = "https://api.letsdeel.com";
 // Login and logout take the refresh lock, which lives next to the log file: keep it out of the real one.
@@ -22,8 +23,6 @@ const METADATA = {
   revocation_endpoint: `${ISSUER}/oauth/revoke`,
   scopes_supported: ["people:read", "contracts:read"],
 };
-
-const serving = (json: unknown, status = 200): Transport => async () => ({ status, headers: {}, text: "", json }) as HttpResponse;
 
 // ---------------- PKCE and the loopback listener ----------------
 

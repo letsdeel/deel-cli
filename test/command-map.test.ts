@@ -4,9 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bindForm, isApi, mapShapeError, parseCommand, readCommandMap } from "../scripts/public-api/command-map.ts";
-import type { MapEntry } from "../scripts/public-api/command-map.ts";
-
-const entry = (method: string, path: string, command: string, extra: Partial<MapEntry> = {}): MapEntry => ({ method, path, command, ...extra });
+import { entry } from "./helpers.ts";
 
 test("parseCommand reads words, positionals, scope flags and the three kinds of selector", () => {
   assert.deepEqual(parseCommand("deel contracts get <contract> --file-format pdf [--worker-type eor] --as worker --bulk --contract <c>"), {

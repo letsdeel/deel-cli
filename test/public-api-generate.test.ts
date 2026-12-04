@@ -10,6 +10,7 @@ import type { MapEntry } from "../scripts/public-api/command-map.ts";
 import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, summarize } from "../scripts/public-api/generate.ts";
 import type { GenerateOptions } from "../scripts/public-api/generate.ts";
 import type { Descriptor } from "../src/types.ts";
+import { def, gadget, gadgetOp } from "./helpers.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/definitions/${name}`, import.meta.url), "utf8"));
 const widgets = () => parseDefinitions(fixture("widgets.json"));
@@ -186,10 +187,6 @@ test("a version that renamed its path params is the same endpoint, not a clash",
   assert.deepEqual(gadget.versions!.map((v) => v.version), ["2026-01-01", "2026-09-01"]);
 });
 
-const def = (method: string, path: string, extra: Record<string, unknown> = {}) => ({
-  api: "rest", method, path, version: "2026-01-01", beta_until: null, sunset_at: null, operation: { responses: {}, ...extra },
-});
-
 test("a path param declared with another spelling follows the path's; one that isn't in the path is an error", () => {
   const declared = (name: string) => def("PATCH", "/roles/{roleid}", { parameters: [{ name, in: "path", required: true, schema: { type: "string" } }] });
   const ok = generate(parseDefinitions([declared("roleId")]), options());
@@ -219,9 +216,6 @@ test("the same version of one route can't be defined twice", () => {
   const { errors } = generate(parseDefinitions([def("GET", "/a/{p}/b"), def("GET", "/a/{q}/b")]), options());
   assert.ok(errors.some((error) => /defined more than once/.test(error)), errors.join("\n"));
 });
-
-const gadgetOp = (extra: Record<string, any> = {}) => ({ summary: "S", responses: { "200": { description: "ok" } }, ...extra });
-const gadget = (extra: Record<string, any>) => ({ api: "rest", method: "GET", path: "/gadgets", version: "2026-01-01", beta_until: null, sunset_at: null, operation: gadgetOp(), ...extra });
 
 test("a descriptor carries the param types, enum, body shape and response contract of its operation", () => {
   const { manifest, errors } = generate(

@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CHUNK_SIZE, DEFAULT_TOKEN_LIFETIME_MS, LOCK_MAX_AGE_MS, createOAuthSource, discover, entryFromTokenResponse, isFresh, postForm, readOAuthEntry, removeStaleLock, withLock, writeOAuthEntry } from "../src/core/oauth.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
+import { memoryStore, serving } from "./helpers.ts";
 import { tempDir } from "./stubs.ts";
 import type { CliError } from "../src/core/errors.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
@@ -21,8 +22,6 @@ const METADATA = {
   revocation_endpoint: `${ISSUER}/oauth/revoke`,
   scopes_supported: ["people:read", "contracts:read"],
 };
-
-const serving = (json: unknown, status = 200): Transport => async () => ({ status, headers: {}, text: "", json }) as HttpResponse;
 
 test("discovery returns the endpoints when the issuer matches", async () => {
   const metadata = await discover(ISSUER, serving(METADATA));
@@ -206,17 +205,6 @@ test("token requests are never retried: a replayed rotated refresh token would r
 });
 
 const stored: OAuthEntry = { v: 2, access_token: "at", refresh_token: "rt", expires_at: "2030-01-01T00:00:00.000Z" };
-
-function memoryStore(): CredentialStore & { items: Map<string, string> } {
-  const items = new Map<string, string>();
-  return {
-    items,
-    available: () => true,
-    get: (account) => items.get(account) ?? null,
-    set: (account, value) => (items.set(account, value), true),
-    remove: (account) => items.delete(account),
-  };
-}
 
 test("a failed manifest write removes the new pieces and keeps the previous login", () => {
   const store = memoryStore();
