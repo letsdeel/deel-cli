@@ -360,8 +360,28 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
   }
 
   descriptors.sort(compareDescriptors);
-  const manifest: GeneratedManifest = { generator: GENERATOR, descriptors };
-  return { manifest, errors, warnings, summary: summarize(options.previous?.descriptors ?? [], descriptors) };
+  const slim = descriptors.map(slimDescriptor);
+  const manifest: GeneratedManifest = { generator: GENERATOR, descriptors: slim };
+  return { manifest, errors, warnings, summary: summarize(options.previous?.descriptors ?? [], slim) };
+}
+
+// The manifest leaves a key out while it holds its default (src/types.ts): `in: "body"` of a body prop or response field,
+// `async: false`, `supportsMultipart: false` and `api: "rest"`. The keys that stay keep their order, so the file only loses lines.
+const slimParam = (param: CliParam): CliParam =>
+  Object.fromEntries(
+    Object.entries(param)
+      .filter(([key, value]) => !(key === "in" && value === "body"))
+      .map(([key, value]) => [key, key === "properties" ? (value as CliParam[]).map(slimParam) : value]),
+  ) as CliParam;
+
+const isDefault = (key: string, value: unknown) => (key === "async" || key === "supportsMultipart" ? value === false : key === "api" && value === "rest");
+
+export function slimDescriptor(descriptor: Descriptor): Descriptor {
+  return Object.fromEntries(
+    Object.entries(descriptor)
+      .filter(([key, value]) => !isDefault(key, value))
+      .map(([key, value]) => [key, key === "bodyProps" || key === "responseFields" ? (value as CliParam[]).map(slimParam) : value]),
+  ) as Descriptor;
 }
 
 // Generated command names that would shadow a static command, replace a hand-picked one, or turn one into

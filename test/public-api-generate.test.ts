@@ -7,7 +7,7 @@ import { parseDefinitions } from "../scripts/public-api/definitions.ts";
 import type { Definition } from "../scripts/public-api/definitions.ts";
 import { pathParams } from "../scripts/public-api/command-map.ts";
 import type { MapEntry } from "../scripts/public-api/command-map.ts";
-import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, summarize } from "../scripts/public-api/generate.ts";
+import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, slimDescriptor, summarize } from "../scripts/public-api/generate.ts";
 import type { GenerateOptions } from "../scripts/public-api/generate.ts";
 import type { Descriptor } from "../src/types.ts";
 import { def, gadget, gadgetOp } from "./helpers.ts";
@@ -262,7 +262,6 @@ test("a descriptor carries the param types, enum, body shape and response contra
       version: "2026-01-01",
       async: true,
       bodyKind: "json-array",
-      supportsMultipart: false,
       bodyWrapper: "data",
       params: [
         { name: "gadget_id", in: "path", type: "string", required: true },
@@ -272,17 +271,16 @@ test("a descriptor carries the param types, enum, body shape and response contra
         { name: "tags", in: "query", type: "array", required: false },
       ],
       bodyProps: [
-        { name: "name", in: "body", type: "string", required: true },
-        { name: "qty", in: "body", type: "integer", required: false },
+        { name: "name", type: "string", required: true },
+        { name: "qty", type: "integer", required: false },
       ],
       maxItems: 5,
       fileFields: [],
       responseKind: "object",
       responseFields: [
-        { name: "id", in: "body", type: "string", required: true },
-        { name: "ok", in: "body", type: "boolean", required: false },
+        { name: "id", type: "string", required: true },
+        { name: "ok", type: "boolean", required: false },
       ],
-      api: "rest",
       versions: [{ version: "2026-01-01", beta_until: null, sunset_at: null }],
       form: { positionals: [{ label: "gadget-id", param: "gadget_id" }], scopes: [], selectors: [] },
     },
@@ -501,4 +499,52 @@ test("a header whose flag would read a variable the CLI uses for its own setting
   const withHeader: Definition = { ...base, operation: { ...base.operation, parameters: [{ name: "X-Token", in: "header", required: false, schema: { type: "string" } }] } };
   const { errors } = generate([withHeader], options());
   assert.ok(errors.some((message) => /would read DEEL_TOKEN/.test(message)), errors.join("\n"));
+});
+
+test("a descriptor leaves out the keys that hold their default, at every depth, and keeps the order of the others", () => {
+  const field = (name: string, extra: object = {}) => ({ name, in: "body", type: "string", required: false, ...extra });
+  const full = {
+    command: ["gadgets", "create"],
+    method: "POST",
+    path: "/gadgets/{id}",
+    async: false,
+    bodyKind: "json",
+    supportsMultipart: false,
+    bodyWrapper: "none",
+    params: [{ name: "id", in: "path", type: "string", required: true }, { name: "q", in: "query", type: "string", required: false }, { name: "x-h", in: "header", type: "string", required: false }],
+    bodyProps: [field("outer", { type: "object", properties: [field("inner", { properties: [field("leaf")] })] })],
+    fileFields: [],
+    responseKind: "array",
+    responseFields: [field("id", { required: true })],
+    api: "rest",
+    versions: [],
+  } as Descriptor;
+  const slim = slimDescriptor(full);
+  assert.deepEqual(Object.keys(slim), ["command", "method", "path", "bodyKind", "bodyWrapper", "params", "bodyProps", "fileFields", "responseKind", "responseFields", "versions"]);
+  assert.deepEqual(slim.params, full.params);
+  assert.deepEqual(slim.bodyProps, [{ name: "outer", type: "object", required: false, properties: [{ name: "inner", type: "string", required: false, properties: [{ name: "leaf", type: "string", required: false }] }] }]);
+  assert.deepEqual(slim.responseFields, [{ name: "id", type: "string", required: true }]);
+  assert.equal(full.bodyProps[0].in, "body", "the descriptor it was given is not changed");
+  assert.equal(slimDescriptor(slim).bodyProps[0].in, undefined);
+});
+
+test("a descriptor keeps every key that is not at its default", () => {
+  const kept = { command: ["a"], method: "POST", path: "/a", async: true, bodyKind: "multipart", supportsMultipart: true, bodyWrapper: "none", params: [], bodyProps: [], fileFields: ["file"], responseKind: "none", responseFields: [], api: "scim" } as Descriptor;
+  assert.deepEqual(slimDescriptor(kept), kept);
+});
+
+test("the committed manifest holds none of the keys the generator leaves out at their default", () => {
+  const defaults: Array<[string, unknown]> = [["in", "body"], ["async", false], ["supportsMultipart", false], ["api", "rest"]];
+  const found: string[] = [];
+  const walk = (node: unknown, where: string): void => {
+    if (Array.isArray(node)) node.forEach((child, index) => walk(child, `${where}[${index}]`));
+    else if (node && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (defaults.some(([name, standard]) => name === key && standard === value)) found.push(`${where}.${key}`);
+        walk(value, `${where}.${key}`);
+      }
+    }
+  };
+  walk(JSON.parse(readFileSync(new URL("../src/public-api/manifest.json", import.meta.url), "utf8")), "$");
+  assert.deepEqual(found.slice(0, 5), []);
 });
