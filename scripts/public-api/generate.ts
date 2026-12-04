@@ -113,7 +113,7 @@ const keyOf = (descriptor: { api?: Api; method: string; path: string }) => endpo
 
 // A route is the same when only its path params were renamed ({typeId} -> {type_id}); the map, the name lock and the summary match on this key.
 const withoutParamNames = (key: string) => key.replace(/\{[^}]+\}/g, "{}");
-const routeIdOf = (descriptor: { api?: Api; method: string; path: string }) => withoutParamNames(keyOf(descriptor));
+export const routeIdOf = (descriptor: { api?: Api; method: string; path: string }) => withoutParamNames(keyOf(descriptor));
 
 function isBeta(entry: Definition, now: Date): boolean {
   return entry.beta_until !== null && new Date(entry.beta_until).getTime() > now.getTime();
