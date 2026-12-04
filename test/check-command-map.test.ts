@@ -8,9 +8,9 @@ import { fileURLToPath } from "node:url";
 import { checkMap, readDomainNames } from "../scripts/check-command-map.ts";
 import type { MapEntry } from "../scripts/public-api/command-map.ts";
 import type { Descriptor } from "../src/types.ts";
+import { entry } from "./helpers.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const entry = (method: string, path: string, command: string, extra: Partial<MapEntry> = {}): MapEntry => ({ method, path, command, ...extra });
 const failures = (entries: MapEntry[]) => checkMap(entries).failures.map((f) => f.message);
 
 test("the committed command map passes", () => {

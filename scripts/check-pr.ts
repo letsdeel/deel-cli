@@ -170,8 +170,8 @@ function parseLabels(raw: string | undefined): string[] {
     .filter(Boolean);
 }
 
-function readLines(path: string | undefined, envValue: string | undefined): string[] {
-  const raw = path ? readFileSync(path, "utf8") : envValue ?? "";
+function readLines(path: string | undefined): string[] {
+  const raw = path ? readFileSync(path, "utf8") : "";
   return raw
     .split("\n")
     .map((l) => l.trim())
@@ -188,7 +188,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     author: arg("--author") ?? env.PR_AUTHOR ?? "",
     isFork: process.argv.includes("--fork") || env.PR_IS_FORK === "true",
     base: arg("--base") ?? env.PR_BASE ?? "dev",
-    files: readLines(arg("--files"), env.PR_FILES),
+    files: readLines(arg("--files")),
   };
 
   const { errors, warnings, notices } = validate(input);

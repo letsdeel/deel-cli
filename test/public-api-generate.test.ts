@@ -7,9 +7,10 @@ import { parseDefinitions } from "../scripts/public-api/definitions.ts";
 import type { Definition } from "../scripts/public-api/definitions.ts";
 import { pathParams } from "../scripts/public-api/command-map.ts";
 import type { MapEntry } from "../scripts/public-api/command-map.ts";
-import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, summarize } from "../scripts/public-api/generate.ts";
+import { generate as generateWith, mergeVariants, readGeneratedManifest, reservedClashes, slimDescriptor, summarize } from "../scripts/public-api/generate.ts";
 import type { GenerateOptions } from "../scripts/public-api/generate.ts";
-import type { Descriptor } from "../src/types.ts";
+import type { CliParam, Descriptor } from "../src/types.ts";
+import { def, gadget, gadgetOp } from "./helpers.ts";
 
 const fixture = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/definitions/${name}`, import.meta.url), "utf8"));
 const widgets = () => parseDefinitions(fixture("widgets.json"));
@@ -186,10 +187,6 @@ test("a version that renamed its path params is the same endpoint, not a clash",
   assert.deepEqual(gadget.versions!.map((v) => v.version), ["2026-01-01", "2026-09-01"]);
 });
 
-const def = (method: string, path: string, extra: Record<string, unknown> = {}) => ({
-  api: "rest", method, path, version: "2026-01-01", beta_until: null, sunset_at: null, operation: { responses: {}, ...extra },
-});
-
 test("a path param declared with another spelling follows the path's; one that isn't in the path is an error", () => {
   const declared = (name: string) => def("PATCH", "/roles/{roleid}", { parameters: [{ name, in: "path", required: true, schema: { type: "string" } }] });
   const ok = generate(parseDefinitions([declared("roleId")]), options());
@@ -219,9 +216,6 @@ test("the same version of one route can't be defined twice", () => {
   const { errors } = generate(parseDefinitions([def("GET", "/a/{p}/b"), def("GET", "/a/{q}/b")]), options());
   assert.ok(errors.some((error) => /defined more than once/.test(error)), errors.join("\n"));
 });
-
-const gadgetOp = (extra: Record<string, any> = {}) => ({ summary: "S", responses: { "200": { description: "ok" } }, ...extra });
-const gadget = (extra: Record<string, any>) => ({ api: "rest", method: "GET", path: "/gadgets", version: "2026-01-01", beta_until: null, sunset_at: null, operation: gadgetOp(), ...extra });
 
 test("a descriptor carries the param types, enum, body shape and response contract of its operation", () => {
   const { manifest, errors } = generate(
@@ -268,7 +262,6 @@ test("a descriptor carries the param types, enum, body shape and response contra
       version: "2026-01-01",
       async: true,
       bodyKind: "json-array",
-      supportsMultipart: false,
       bodyWrapper: "data",
       params: [
         { name: "gadget_id", in: "path", type: "string", required: true },
@@ -278,17 +271,16 @@ test("a descriptor carries the param types, enum, body shape and response contra
         { name: "tags", in: "query", type: "array", required: false },
       ],
       bodyProps: [
-        { name: "name", in: "body", type: "string", required: true },
-        { name: "qty", in: "body", type: "integer", required: false },
+        { name: "name", type: "string", required: true },
+        { name: "qty", type: "integer", required: false },
       ],
       maxItems: 5,
       fileFields: [],
       responseKind: "object",
       responseFields: [
-        { name: "id", in: "body", type: "string", required: true },
-        { name: "ok", in: "body", type: "boolean", required: false },
+        { name: "id", type: "string", required: true },
+        { name: "ok", type: "boolean", required: false },
       ],
-      api: "rest",
       versions: [{ version: "2026-01-01", beta_until: null, sunset_at: null }],
       form: { positionals: [{ label: "gadget-id", param: "gadget_id" }], scopes: [], selectors: [] },
     },
@@ -507,4 +499,85 @@ test("a header whose flag would read a variable the CLI uses for its own setting
   const withHeader: Definition = { ...base, operation: { ...base.operation, parameters: [{ name: "X-Token", in: "header", required: false, schema: { type: "string" } }] } };
   const { errors } = generate([withHeader], options());
   assert.ok(errors.some((message) => /would read DEEL_TOKEN/.test(message)), errors.join("\n"));
+});
+
+test("a descriptor leaves out the keys that hold their default, at every depth, and keeps the order of the others", () => {
+  const field = (name: string, extra: object = {}) => ({ name, in: "body", type: "string", required: false, ...extra });
+  const full = {
+    command: ["gadgets", "create"],
+    method: "POST",
+    path: "/gadgets/{id}",
+    async: false,
+    bodyKind: "json",
+    supportsMultipart: false,
+    bodyWrapper: "none",
+    params: [{ name: "id", in: "path", type: "string", required: true }, { name: "q", in: "query", type: "string", required: false }, { name: "x-h", in: "header", type: "string", required: false }],
+    bodyProps: [field("outer", { type: "object", properties: [field("inner", { properties: [field("leaf")] })] })],
+    fileFields: [],
+    responseKind: "array",
+    responseFields: [field("id", { required: true })],
+    api: "rest",
+    versions: [],
+  } as Descriptor;
+  const slim = slimDescriptor(full);
+  assert.deepEqual(Object.keys(slim), ["command", "method", "path", "bodyKind", "bodyWrapper", "params", "bodyProps", "fileFields", "responseKind", "responseFields", "versions"]);
+  assert.deepEqual(slim.params, full.params);
+  assert.deepEqual(slim.bodyProps, [{ name: "outer", type: "object", required: false, properties: [{ name: "inner", type: "string", required: false, properties: [{ name: "leaf", type: "string", required: false }] }] }]);
+  assert.deepEqual(slim.responseFields, [{ name: "id", type: "string", required: true }]);
+  assert.equal(full.bodyProps[0].in, "body", "the descriptor it was given is not changed");
+  assert.equal(slimDescriptor(slim).bodyProps[0].in, undefined);
+});
+
+test("a descriptor keeps every key that is not at its default", () => {
+  const kept = { command: ["a"], method: "POST", path: "/a", async: true, bodyKind: "multipart", supportsMultipart: true, bodyWrapper: "none", params: [], bodyProps: [], fileFields: ["file"], responseKind: "none", responseFields: [], api: "scim" } as Descriptor;
+  assert.deepEqual(slimDescriptor(kept), kept);
+});
+
+test("the committed manifest holds none of the keys the generator leaves out at their default", () => {
+  const defaults: Array<[string, unknown]> = [["in", "body"], ["async", false], ["supportsMultipart", false], ["api", "rest"]];
+  const found: string[] = [];
+  const walk = (node: unknown, where: string): void => {
+    if (Array.isArray(node)) node.forEach((child, index) => walk(child, `${where}[${index}]`));
+    else if (node && typeof node === "object") {
+      for (const [key, value] of Object.entries(node)) {
+        if (defaults.some(([name, standard]) => name === key && standard === value)) found.push(`${where}.${key}`);
+        walk(value, `${where}.${key}`);
+      }
+    }
+  };
+  walk(JSON.parse(readFileSync(new URL("../src/public-api/manifest.json", import.meta.url), "utf8")), "$");
+  assert.deepEqual(found.slice(0, 5), []);
+});
+
+test("summarize compares the slim form: a previous list in the full format reports no change, a real change still shows", () => {
+  const withBodyIn = (param: CliParam): CliParam => ({ ...param, in: "body", ...(param.properties ? { properties: param.properties.map(withBodyIn) } : {}) });
+  const full = (list: Descriptor[]): Descriptor[] =>
+    list.map((d) => ({ ...d, async: d.async ?? false, supportsMultipart: d.supportsMultipart ?? false, api: d.api ?? "rest", bodyProps: d.bodyProps.map(withBodyIn), responseFields: d.responseFields.map(withBodyIn) }));
+  const { manifest, errors } = generate(widgets(), options());
+  assert.deepEqual(errors, []);
+  const list = manifest.descriptors;
+  assert.notDeepEqual(full(list), list, "the full form really differs from the slim one");
+  assert.deepEqual(summarize(full(list), list), { added: [], changed: [], removed: [], bump: "none" });
+  assert.deepEqual(summarize(list, full(list)), { added: [], changed: [], removed: [], bump: "none" });
+  const [first, ...rest] = list;
+  const flipped = summarize(full(list), [{ ...first, async: !first.async }, ...rest]);
+  assert.deepEqual(flipped.changed.map((entry) => entry.path), [first.path]);
+  assert.equal(flipped.bump, "patch");
+});
+
+test("every param of the committed manifest says where it goes: path, query or header", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../src/public-api/manifest.json", import.meta.url), "utf8")) as { descriptors: Descriptor[] };
+  const unplaced = manifest.descriptors.flatMap((d) => d.params.filter((param) => !["path", "query", "header"].includes(param.in as string)).map((param) => `${d.method} ${d.path} ${param.name}`));
+  assert.deepEqual(unplaced.slice(0, 5), []);
+});
+
+test("a --previous descriptor with a damaged field list is compared as it is, not slimmed: no TypeError, and it is reported as changed", () => {
+  const { manifest } = generate(widgets(), options());
+  const [first, second, ...rest] = manifest.descriptors;
+  const nullBody = { ...first, bodyProps: null } as unknown as Descriptor;
+  const damagedItems = { ...second, bodyProps: [null, { name: "x", type: "object", required: false, properties: null }], responseFields: "none" } as unknown as Descriptor;
+  const { summary, errors } = generate(widgets(), options({ previous: { generator: manifest.generator, descriptors: [nullBody, damagedItems, ...rest] } }));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(summary.changed.map((entry) => entry.path).sort(), [first.path, second.path].sort());
+  assert.equal(summary.bump, "patch");
 });

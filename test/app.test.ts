@@ -11,12 +11,12 @@ import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
 import type { IOStreams } from "../src/core/io.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import { readOAuthEntry, writeOAuthEntry } from "../src/core/oauth.ts";
+import { jwt } from "./helpers.ts";
 import { tempDir } from "./stubs.ts";
 
 // Made-up actions only: deel-cli is public.
 const ISSUER = "https://api.letsdeel.com";
 const MCP = `${ISSUER}/mcp`;
-const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
 const ACCESS = jwt({ client_id: "cli", scope: "widgets:read widgets:write" });
 const RENEWED = jwt({ client_id: "cli", scope: "widgets:read widgets:write", n: 2 });
 const ARGS = { json: true };
@@ -58,7 +58,7 @@ function loggedIn(accessToken = ACCESS) {
 function captureIO() {
   const out: string[] = [];
   const err: string[] = [];
-  const io: IOStreams = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: () => "", isTTY: false, interactive: false, canPrompt: false };
+  const io: IOStreams = { out: (text) => out.push(text), err: (text) => err.push(text), interactive: false, canPrompt: false };
   return { io, json: () => JSON.parse(out.join("")), out: () => out.join(""), err: () => err.join("") };
 }
 

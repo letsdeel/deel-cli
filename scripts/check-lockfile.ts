@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -45,11 +44,9 @@ function check(): string[] {
   return errors;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const errors = check();
-  if (errors.length > 0) {
-    for (const err of errors) process.stderr.write(err + "\n");
-    process.exit(1);
-  }
-  process.stderr.write("[check-lockfile] OK — all bun platform binaries present in package-lock.json.\n");
+const errors = check();
+if (errors.length > 0) {
+  for (const err of errors) process.stderr.write(err + "\n");
+  process.exit(1);
 }
+process.stderr.write("[check-lockfile] OK — all bun platform binaries present in package-lock.json.\n");

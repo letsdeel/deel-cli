@@ -7,8 +7,6 @@ export const EXIT = {
   ERROR: 1,
 } as const;
 
-export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
-
 export class CliError extends Error {
   code: string;
   next?: string;
@@ -20,6 +18,12 @@ export class CliError extends Error {
     this.code = code;
     this.next = next;
   }
+}
+
+// The error with the id of the request that failed, for the envelope's request_id.
+export function withRequestId(error: CliError, requestId: string | undefined): CliError {
+  error.requestId = requestId;
+  return error;
 }
 
 // Errors raised before a request left the machine (a failed login refresh, a name that doesn't resolve): whatever

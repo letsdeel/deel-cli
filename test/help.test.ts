@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { run } from "../src/cli.ts";
 import { EXIT } from "../src/core/errors.ts";
 import { RESERVED_COMMANDS } from "../src/core/constants.ts";
 import { manifest as handPicked } from "../src/manifest.generated.ts";
-import { domainOf, setGeneratedDescriptorsForTests, STAGE_ORDER } from "../src/public-api/commands.ts";
+import { domainOf, STAGE_ORDER } from "../src/public-api/commands.ts";
 import { groupTitle, suggestions } from "../src/help.ts";
 import { parseDefinitions } from "../scripts/public-api/definitions.ts";
 import { generate } from "../scripts/public-api/generate.ts";
 import type { MapEntry } from "../scripts/public-api/command-map.ts";
+import { capture as captureRun } from "./helpers.ts";
 
 const endpoints: Array<[string, string, string, string]> = [
   ["GET", "/contracts", "deel contracts list", "List of contracts"],
@@ -26,23 +26,7 @@ const definitions = parseDefinitions(endpoints.map(([method, path, , summary]) =
 const map: MapEntry[] = endpoints.map(([method, path, command]) => ({ method, path, command, ...(path === "/Users" ? { api: "scim" as const } : {}) }));
 const generated = generate(definitions, { reserved: { commands: handPicked.descriptors, topLevel: RESERVED_COMMANDS }, map, now: new Date("2026-10-30T00:00:00Z") });
 
-async function capture(argv: string[], descriptors = generated.manifest.descriptors): Promise<{ code: number; out: string; err: string }> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  process.stdout.write = ((chunk: any) => (out.push(String(chunk)), true)) as typeof process.stdout.write;
-  process.stderr.write = ((chunk: any) => (err.push(String(chunk)), true)) as typeof process.stderr.write;
-  setGeneratedDescriptorsForTests(descriptors);
-  try {
-    const code = await run(argv);
-    return { code, out: out.join(""), err: err.join("") };
-  } finally {
-    setGeneratedDescriptorsForTests(undefined);
-    process.stdout.write = origOut;
-    process.stderr.write = origErr;
-  }
-}
+const capture = (argv: string[], descriptors = generated.manifest.descriptors) => captureRun(argv, descriptors);
 
 test("the fixture generates without errors", () => {
   assert.deepEqual(generated.errors, []);

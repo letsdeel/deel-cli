@@ -1,12 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadJson, parseDefinitions } from "../scripts/public-api/definitions.ts";
-
-const def = (method: string, path: string, extra: Record<string, unknown> = {}) => ({
-  api: "rest", method, path, version: "2026-01-01", beta_until: null, sunset_at: null, operation: { responses: {}, ...extra },
-});
-const gadgetOp = (extra: Record<string, any> = {}) => ({ summary: "S", responses: { "200": { description: "ok" } }, ...extra });
-const gadget = (extra: Record<string, any>) => ({ api: "rest", method: "GET", path: "/gadgets", version: "2026-01-01", beta_until: null, sunset_at: null, operation: gadgetOp(), ...extra });
+import { def, gadget, gadgetOp } from "./helpers.ts";
 
 test("only the allowlisted operation fields are kept from a definition", () => {
   const [definition] = parseDefinitions([

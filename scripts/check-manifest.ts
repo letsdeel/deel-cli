@@ -1,4 +1,3 @@
-import { pathToFileURL } from "node:url";
 import { commandMap } from "../src/commands.map.ts";
 import { manifest } from "../src/manifest.generated.ts";
 
@@ -70,15 +69,11 @@ function check(): string[] {
   return errors;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const errors = check();
-  if (errors.length > 0) {
-    for (const err of errors) process.stderr.write(err + "\n");
-    process.exit(1);
-  }
-  process.stderr.write(
-    `[check-manifest] OK — ${manifest.descriptors.length} descriptor(s), ${commandMap.length} map entr${commandMap.length === 1 ? "y" : "ies"}.\n`,
-  );
+const errors = check();
+if (errors.length > 0) {
+  for (const err of errors) process.stderr.write(err + "\n");
+  process.exit(1);
 }
-
-export { check };
+process.stderr.write(
+  `[check-manifest] OK — ${manifest.descriptors.length} descriptor(s), ${commandMap.length} map entr${commandMap.length === 1 ? "y" : "ies"}.\n`,
+);

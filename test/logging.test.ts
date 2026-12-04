@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLogging } from "../src/core/http.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
-import { SENSITIVE_LOG_KEYS } from "../src/core/constants.ts";
-import { isLinkKey, isSensitiveKey, keyWords, log, looksPersonal, maskLink, maskMarkedFields, maskUrlQuery, setLoggingEnabled, setLogBodiesEnabled } from "../src/core/logging.ts";
+import { SENSITIVE_LOG_KEYS, keyWords } from "../src/core/constants.ts";
+import { isLinkKey, isSensitiveKey, log, looksPersonal, maskLink, maskMarkedFields, maskUrlQuery, setLoggingEnabled, setLogBodiesEnabled } from "../src/core/logging.ts";
 import type { CliParam } from "../src/types.ts";
 
 const req = (over: Partial<HttpRequest> = {}): HttpRequest => ({ method: "GET", url: "https://x/rest/people/me", headers: {}, ...over });
@@ -282,7 +282,8 @@ test("a body string that holds an email or a JWT is masked even under an ordinar
 // runner's timeout, so the scan runs in a child process that is killed after a minute.
 test("masking personal text is linear: long unspaced runs of email- and JWT-like text finish", () => {
   const script = `
-    import { isLinkKey, isSensitiveKey, keyWords, looksPersonal, maskUrlQuery } from ${JSON.stringify(new URL("../src/core/logging.ts", import.meta.url).href)};
+    import { isLinkKey, isSensitiveKey, looksPersonal, maskUrlQuery } from ${JSON.stringify(new URL("../src/core/logging.ts", import.meta.url).href)};
+    import { keyWords } from ${JSON.stringify(new URL("../src/core/constants.ts", import.meta.url).href)};
     const n = 1_000_000;
     for (const shape of ["a", "a@", "a@a.", "@@@@", ".....", "a@a.a.a.a.", "eyJ.eyJ.", "eyJa.b.", "a.@", "==&&??//", " a@ "]) {
       const text = shape.repeat(Math.ceil(n / shape.length));

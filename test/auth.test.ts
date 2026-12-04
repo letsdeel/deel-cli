@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { TestContext } from "node:test";
 import { resolveToken, requireToken, authFor, accessTokenClaims, accessTokenScope, maskToken, redactHeaders, baseUrlRefused } from "../src/core/auth.ts";
 import { resolveConfig } from "../src/core/config.ts";
 import { CliError } from "../src/core/errors.ts";
@@ -8,7 +7,7 @@ import type { HttpResponse, Transport } from "../src/core/http.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import { readOAuthEntry, writeOAuthEntry } from "../src/core/oauth.ts";
 import type { OAuthEntry } from "../src/core/oauth.ts";
-import { tempDir } from "./stubs.ts";
+import { isolated } from "./helpers.ts";
 
 const fakeStore = (token: string | null): CredentialStore => ({
   available: () => true,
@@ -140,21 +139,6 @@ function oauthTransport(onRefresh: (body: URLSearchParams) => HttpResponse) {
 }
 
 const tokenResponse = (json: unknown, status = 200): HttpResponse => ({ status, headers: {}, text: "", json });
-
-// For the async tests, which withEnv cannot wrap: a private lock directory, and none of the caller's
-// DEEL_TOKEN, DEEL_OAUTH_ISSUER or DEEL_ENV, restored after the test.
-function isolated(t: TestContext) {
-  const keys = ["DEEL_LOG_DIR", "DEEL_TOKEN", "DEEL_OAUTH_ISSUER", "DEEL_ENV"];
-  const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-  for (const key of keys) delete process.env[key];
-  process.env.DEEL_LOG_DIR = tempDir(t);
-  t.after(() => {
-    for (const key of keys) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
-    }
-  });
-}
 
 test("a JSON keychain entry is an OAuth login; a raw string stays a legacy PAT", () => {
   withEnv({}, () => {

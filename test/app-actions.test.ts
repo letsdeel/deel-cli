@@ -24,6 +24,7 @@ import { CliError, markNotSent, wasNotSent } from "../src/core/errors.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
 import type { ToolResult } from "../src/core/mcp.ts";
 import type { OAuthSource } from "../src/core/oauth.ts";
+import { jwt } from "./helpers.ts";
 
 // Made-up actions only: deel-cli is public.
 const APPROVE: ActionDetail = {
@@ -43,7 +44,6 @@ const APPROVE: ActionDetail = {
 };
 const LIST: ActionDetail = { name: "list_widgets", method: "GET", scopes: ["widgets:read"], run_with: APP_TOOL.runRead, input_schema: { type: "object", properties: {} } };
 
-const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
 const failure = (statusCode: number, code?: string, message = "failed") =>
   JSON.stringify({ status: "error", statusCode, message, errors: [{ message, ...(code ? { code } : {}) }] });
 

@@ -7,8 +7,6 @@ import { authCommand } from "./auth.ts";
 import { jobCommand } from "./job.ts";
 import { createCommandsCommand } from "./commands.ts";
 
-export { appCommand, authCommand, jobCommand };
-
 // Keyed by the top-level command name; merged into the root command tree.
 // The keys MUST stay in sync with RESERVED_COMMANDS (src/core/constants.ts),
 // which prevents a derived API command from colliding with one of these.

@@ -5,7 +5,7 @@ import { commonArgs } from "../../src/commands/shared.ts";
 import type { Definition } from "./definitions.ts";
 import { bindForm, parseCommand, pathParams } from "./command-map.ts";
 import type { Api, MapEntry } from "./command-map.ts";
-import { formUsage } from "../../src/public-api/commands.ts";
+import { usageOf } from "../../src/public-api/commands.ts";
 import { CLI_SETTING_ENV } from "../../src/core/constants.ts";
 
 type AnyObj = Record<string, any>;
@@ -53,7 +53,7 @@ function mapType(schema: AnyObj | undefined): ScalarType {
 
 // Headers the CLI sets itself (the token, the content type, the API version, the idempotency key); a definition that declares
 // one of them gets no flag for it. Any other declared header becomes a flag, named without a leading "x-" (x-one-time-secret
-// is --one-time-secret) and read from DEEL_<FLAG> when the flag is not given (see readHeaderValue in src/core/executor.ts).
+// is --one-time-secret) and read from DEEL_<FLAG> when the flag is not given (see headerEnvName in src/core/flags.ts).
 const MANAGED_HEADERS = new Set(["authorization", "accept", "content-type", "x-beta", "x-version", "idempotency-key", "x-request-id"]);
 
 // A header flag reads DEEL_<FLAG> when it is not given, so its name must not match a variable the CLI already reads for its own
@@ -113,7 +113,7 @@ const keyOf = (descriptor: { api?: Api; method: string; path: string }) => endpo
 
 // A route is the same when only its path params were renamed ({typeId} -> {type_id}); the map, the name lock and the summary match on this key.
 const withoutParamNames = (key: string) => key.replace(/\{[^}]+\}/g, "{}");
-const routeIdOf = (descriptor: { api?: Api; method: string; path: string }) => withoutParamNames(keyOf(descriptor));
+export const routeIdOf = (descriptor: { api?: Api; method: string; path: string }) => withoutParamNames(keyOf(descriptor));
 
 function isBeta(entry: Definition, now: Date): boolean {
   return entry.beta_until !== null && new Date(entry.beta_until).getTime() > now.getTime();
@@ -188,10 +188,8 @@ function routeKey(entry: Definition): string {
   return `${entry.api} ${entry.method} ${entry.path.replace(/\{[^}]+\}/g, "{}")}`;
 }
 
-const usage = (descriptor: Descriptor) => formUsage(descriptor.command, descriptor.form!);
-
 function compareDescriptors(a: Descriptor, b: Descriptor): number {
-  const byCommand = usage(a).localeCompare(usage(b));
+  const byCommand = usageOf(a).localeCompare(usageOf(b));
   if (byCommand !== 0) return byCommand;
   return keyOf(a).localeCompare(keyOf(b));
 }
@@ -274,12 +272,12 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     }
     const clash = flagClash(descriptor);
     if (clash) {
-      errors.push(`"${usage(descriptor)}" (${key}): ${clash}`);
+      errors.push(`"${usageOf(descriptor)}" (${key}): ${clash}`);
       continue;
     }
     const released = previousByEndpoint.get(withoutParamNames(key));
-    if (released?.form && usage(released) !== usage(descriptor)) {
-      errors.push(`Lock: ${key} was released as "${usage(released)}" and would become "${usage(descriptor)}". Released names never change.`);
+    if (released?.form && usageOf(released) !== usageOf(descriptor)) {
+      errors.push(`Lock: ${key} was released as "${usageOf(released)}" and would become "${usageOf(descriptor)}". Released names never change.`);
       descriptor.command = released.command;
       descriptor.form = released.form;
     }
@@ -293,7 +291,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
 
   // Endpoints that share a whole command line: allowed only when the map collapses them, and the first in the map is called.
   const byUsage = new Map<string, Descriptor[]>();
-  for (const descriptor of descriptors) byUsage.set(usage(descriptor), [...(byUsage.get(usage(descriptor)) ?? []), descriptor]);
+  for (const descriptor of descriptors) byUsage.set(usageOf(descriptor), [...(byUsage.get(usageOf(descriptor)) ?? []), descriptor]);
   for (const [line, group] of byUsage) {
     if (group.length < 2) continue;
     const keys = new Set(group.map((d) => collapseOf.get(d)));
@@ -322,7 +320,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     for (const d of group) {
       const signature = JSON.stringify([d.form!.selectors.map((s) => `${s.flag}=${s.value ?? ""}`).sort(), d.form!.scopes.map((s) => s.flag).sort()]);
       const other = bySignature.get(signature);
-      if (other) errors.push(`"${usage(other)}" and "${usage(d)}" differ only in their arguments, so the flags can't tell them apart. Give one a selector or other words.`);
+      if (other) errors.push(`"${usageOf(other)}" and "${usageOf(d)}" differ only in their arguments, so the flags can't tell them apart. Give one a selector or other words.`);
       else bySignature.set(signature, d);
     }
   }
@@ -336,7 +334,7 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
     for (const d of group) {
       for (const flag of [...d.form!.selectors.map((s) => s.flag), ...d.form!.scopes.map((s) => s.flag)]) {
         const other = ownFlags.get(squash(flag));
-        if (other && other !== d) errors.push(`"${usage(d)}": --${flag} picks this endpoint, but it is also a flag of "${usage(other)}" (${keyOf(other)}). Name one of them differently.`);
+        if (other && other !== d) errors.push(`"${usageOf(d)}": --${flag} picks this endpoint, but it is also a flag of "${usageOf(other)}" (${keyOf(other)}). Name one of them differently.`);
       }
     }
   }
@@ -362,8 +360,33 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
   }
 
   descriptors.sort(compareDescriptors);
-  const manifest: GeneratedManifest = { generator: GENERATOR, descriptors };
-  return { manifest, errors, warnings, summary: summarize(options.previous?.descriptors ?? [], descriptors) };
+  const slim = descriptors.map(slimDescriptor);
+  const manifest: GeneratedManifest = { generator: GENERATOR, descriptors: slim };
+  return { manifest, errors, warnings, summary: summarize(options.previous?.descriptors ?? [], slim) };
+}
+
+// The manifest leaves a key out while it holds its default (src/types.ts): `in: "body"` of a body prop or response field,
+// `async: false`, `supportsMultipart: false` and `api: "rest"`. The keys that stay keep their order, so the file only loses lines.
+// A damaged list or item (null, a scalar) passes through as it is, so a --previous manifest with one is compared by its JSON, as before.
+const slimList = (value: unknown): unknown => (Array.isArray(value) ? value.map(slimParam) : value);
+
+const slimParam = (param: CliParam): CliParam =>
+  param && typeof param === "object" && !Array.isArray(param)
+    ? (Object.fromEntries(
+        Object.entries(param)
+          .filter(([key, value]) => !(key === "in" && value === "body"))
+          .map(([key, value]) => [key, key === "properties" ? slimList(value) : value]),
+      ) as CliParam)
+    : param;
+
+const isDefault = (key: string, value: unknown) => (key === "async" || key === "supportsMultipart" ? value === false : key === "api" && value === "rest");
+
+export function slimDescriptor(descriptor: Descriptor): Descriptor {
+  return Object.fromEntries(
+    Object.entries(descriptor)
+      .filter(([key, value]) => !isDefault(key, value))
+      .map(([key, value]) => [key, key === "bodyProps" || key === "responseFields" ? slimList(value) : value]),
+  ) as Descriptor;
 }
 
 // Generated command names that would shadow a static command, replace a hand-picked one, or turn one into
@@ -387,7 +410,7 @@ export function reservedClashes(names: Iterable<string>, reserved: Reserved, via
 }
 
 export function summarize(before: Descriptor[], after: Descriptor[]): Summary {
-  const entry = (descriptor: Descriptor): SummaryEntry => ({ command: descriptor.form ? usage(descriptor).slice(5) : descriptor.command.join(" "), method: descriptor.method, path: descriptor.path });
+  const entry = (descriptor: Descriptor): SummaryEntry => ({ command: descriptor.form ? usageOf(descriptor).slice(5) : descriptor.command.join(" "), method: descriptor.method, path: descriptor.path });
   const beforeMap = new Map(before.map((descriptor) => [routeIdOf(descriptor), descriptor]));
   const afterMap = new Map(after.map((descriptor) => [routeIdOf(descriptor), descriptor]));
   const added = after.filter((descriptor) => !beforeMap.has(routeIdOf(descriptor))).map(entry);
@@ -395,7 +418,7 @@ export function summarize(before: Descriptor[], after: Descriptor[]): Summary {
   const changed = after
     .filter((descriptor) => {
       const old = beforeMap.get(routeIdOf(descriptor));
-      return old !== undefined && JSON.stringify(old) !== JSON.stringify(descriptor);
+      return old !== undefined && JSON.stringify(slimDescriptor(old)) !== JSON.stringify(slimDescriptor(descriptor)); // a full-format list and a slim one describe the same commands
     })
     .map(entry);
   const bump = removed.length ? "major" : added.length ? "minor" : changed.length ? "patch" : "none";

@@ -1,42 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execute } from "../src/core/executor.ts";
-import { createContext } from "../src/core/context.ts";
-import { captureIO } from "../src/core/io.ts";
 import { redactHeaders } from "../src/core/auth.ts";
 import { loadGeneratedDescriptors } from "../src/public-api/commands.ts";
 import { run } from "../src/cli.ts";
 import { CliError } from "../src/core/errors.ts";
 import type { HttpRequest, HttpResponse } from "../src/core/http.ts";
+import { ctxWith, descriptorIn } from "./helpers.ts";
 
 const FILE_ID = "e8fe2571-d869-4e4a-a8a6-9e5457354c43";
 const SECRET = "s3cr3t-value-for-tests";
 const OUTPUT = { json: true, quiet: false, raw: false };
 const descriptors = await loadGeneratedDescriptors();
-
-function descriptor(method: string, path: string) {
-  const found = descriptors.find((d) => d.method === method && d.path === path);
-  assert.ok(found, `descriptor ${method} ${path} exists`);
-  return found;
-}
-
-function ctxWith(handler: (req: HttpRequest) => HttpResponse) {
-  const io = captureIO({});
-  const seen: HttpRequest[] = [];
-  const ctx = createContext({
-    config: { env: "demo", baseUrl: "https://example.test/rest", issuer: "https://example.test", clientId: "cli", oauthBaseUrlOk: true },
-    token: "tok_SECRET",
-    io,
-    clock: () => 1000,
-    rng: () => "req-fixed-id",
-    logger: () => {},
-    baseTransport: async (req) => {
-      seen.push(req);
-      return handler(req);
-    },
-  });
-  return { ctx, seen };
-}
+const descriptor = descriptorIn(descriptors);
 
 const ok = (): HttpResponse => ({ status: 200, headers: {}, text: "", json: { data: { file_id: FILE_ID, status: "ready" } } });
 const headerOf = (req: HttpRequest, name: string) => Object.entries(req.headers).find(([key]) => key.toLowerCase() === name)?.[1];

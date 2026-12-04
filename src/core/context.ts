@@ -18,9 +18,7 @@ export type Ctx = {
   clock: () => number;
   newRequestId: () => string;
   newIdempotencyKey: () => string; // one per mutating request of a run; the retries of that request reuse it
-  logger: Logger;
   config: Config;
-  token: string | TokenProvider | null;
 };
 
 export type CreateContextOpts = {
@@ -54,5 +52,5 @@ export function createContext(o: CreateContextOpts): Ctx {
     withLogging(logger, clock),
   );
 
-  return { io, http, clock, newRequestId, newIdempotencyKey, logger, config: o.config, token: o.token };
+  return { io, http, clock, newRequestId, newIdempotencyKey, config: o.config };
 }

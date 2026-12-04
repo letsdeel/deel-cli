@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { run } from "../src/cli.ts";
 import { createContext } from "../src/core/context.ts";
 import { captureIO } from "../src/core/io.ts";
 import { execute } from "../src/core/executor.ts";
@@ -15,6 +14,7 @@ import { manifest as handPicked } from "../src/manifest.generated.ts";
 import { generatedDescriptors, loadGeneratedDescriptors, matchForm, selectForm, setGeneratedDescriptorsForTests, usageOf } from "../src/public-api/commands.ts";
 import { parseDefinitions } from "../scripts/public-api/definitions.ts";
 import { generate, reservedClashes } from "../scripts/public-api/generate.ts";
+import { capture as captureRun } from "./helpers.ts";
 
 const definitions = parseDefinitions(JSON.parse(readFileSync(new URL("./fixtures/definitions/widgets.json", import.meta.url), "utf8")));
 const widgetsMap = JSON.parse(readFileSync(new URL("./fixtures/definitions/widgets-map.json", import.meta.url), "utf8"));
@@ -24,23 +24,7 @@ const { manifest } = generate(definitions, {
   now: new Date("2026-10-30T00:00:00Z"),
 });
 
-async function capture(argv: string[], descriptors = manifest.descriptors): Promise<{ code: number; out: string; err: string }> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  process.stdout.write = ((chunk: any) => (out.push(String(chunk)), true)) as typeof process.stdout.write;
-  process.stderr.write = ((chunk: any) => (err.push(String(chunk)), true)) as typeof process.stderr.write;
-  setGeneratedDescriptorsForTests(descriptors);
-  try {
-    const code = await run(argv);
-    return { code, out: out.join(""), err: err.join("") };
-  } finally {
-    setGeneratedDescriptorsForTests(undefined);
-    process.stdout.write = origOut;
-    process.stderr.write = origErr;
-  }
-}
+const capture = (argv: string[], descriptors = manifest.descriptors) => captureRun(argv, descriptors);
 
 test("generated commands sit next to the hand-picked ones", async () => {
   const { code, out } = await capture(["--help"]);

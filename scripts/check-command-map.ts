@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bindForm, parseCommand, pathParams, readCommandMap } from "./public-api/command-map.ts";
 import type { MapEntry, ParsedCommand } from "./public-api/command-map.ts";
-import { GLOBAL_FLAGS, readGeneratedManifest, reservedClashes } from "./public-api/generate.ts";
+import { GLOBAL_FLAGS, readGeneratedManifest, reservedClashes, routeIdOf } from "./public-api/generate.ts";
 import type { Reserved } from "./public-api/generate.ts";
 import { formUsage } from "../src/public-api/commands.ts";
 import type { Descriptor } from "../src/types.ts";
@@ -25,8 +25,6 @@ export type CheckOptions = {
   released?: Descriptor[]; // the committed manifest: a released command line never changes
   domains?: string[]; // the top-level words src/public-api/domains.json describes (and orders by stage) for deel --help
 };
-
-const routeOf = (method: string, path: string, api = "rest") => `${api === "scim" ? "scim " : ""}${method.toUpperCase()} ${path.replace(/\{[^}]+\}/g, "{}")}`;
 
 // What tells two command lines apart: the words, the scope flags and each selector with its value.
 const lineKey = (command: ParsedCommand) =>
@@ -76,7 +74,7 @@ export function checkMap(entries: MapEntry[], options: CheckOptions = {}): { fai
       if (GLOBAL_FLAGS.has(flag)) fail(`--${flag} is a global flag, so it can't pick an endpoint`);
     }
 
-    const route = routeOf(entry.method, entry.path, entry.api);
+    const route = routeIdOf(entry);
     const twin = routes.get(route);
     if (twin) fail(`same endpoint as ${twin.path}`);
     else routes.set(route, entry);
@@ -112,11 +110,11 @@ export function checkMap(entries: MapEntry[], options: CheckOptions = {}): { fai
     for (const message of reservedClashes(names, options.reserved)) failures.push({ entry: message.match(/"deel ([^"]+)"/)?.[1] ?? "", message });
   }
   if (options.released?.length) {
-    const byRoute = new Map(entries.map((entry) => [routeOf(entry.method, entry.path, entry.api), entry]));
+    const byRoute = new Map(entries.map((entry) => [routeIdOf(entry), entry]));
     for (const descriptor of options.released) {
       if (!descriptor.form) continue;
       const was = formUsage(descriptor.command, descriptor.form);
-      const usage = usageOf(byRoute.get(routeOf(descriptor.method, descriptor.path, descriptor.api)), descriptor);
+      const usage = usageOf(byRoute.get(routeIdOf(descriptor)), descriptor);
       if (usage !== was) failures.push({ entry: `${descriptor.method} ${descriptor.path}`, message: `released as "${was}"${usage ? `, the map now says "${usage}"` : " and removed from the map"}. Released names never change.` });
     }
   }

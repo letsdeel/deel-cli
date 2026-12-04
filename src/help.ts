@@ -13,6 +13,9 @@ import { domainOf, STAGE_ORDER, usageOf } from "./public-api/commands.ts";
 import { isBetaAt } from "./core/versions.ts";
 import { CONFIRM_DESCRIPTION, CONFIRM_FLAG } from "./core/confirm.ts";
 
+// Looked up on every call, so a test that swaps process.stdout.write is heard.
+const out = (text: string): void => void process.stdout.write(text);
+
 // Flattens nested object fields into dotted paths (request.amount, ...) so every
 // field is visible, however deep, without changing the CliParam shape callers rely on.
 function flattenFields(fields: CliParam[], prefix = ""): CliParam[] {
@@ -33,7 +36,6 @@ export function printVersion(): void {
 // Full contract: request body fields + response fields (what --help alone can't show,
 // since the body arrives via --input and responses aren't citty args).
 export function printContract(descriptor: Descriptor): void {
-  const out = process.stdout.write.bind(process.stdout);
   // Widen the flag column only when a field is nullable, so other contracts print as before.
   const flagWidth = flattenFields(descriptor.bodyProps).some((field) => field.nullable) ? 18 : 9;
   const line = (name: string, type: string, required: boolean, options?: string[], description?: string, nullable?: boolean) =>
@@ -43,12 +45,8 @@ export function printContract(descriptor: Descriptor): void {
     out(`\nREQUEST — multipart upload (POST)\n`);
     for (const fileField of descriptor.fileFields) out(`  --file ${fileField}=@<path>   (required)\n`);
     for (const field of flattenFields(descriptor.bodyProps)) out(line(`--input ${field.name}`, field.type, field.required, field.enum, field.description, field.nullable));
-  } else if (descriptor.bodyKind === "json-array") {
-    out(`\nREQUEST BODY (--input) — a JSON array, each item:\n`);
-    if (descriptor.bodyProps.length === 0) out(`  (free-form JSON object)\n`);
-    for (const field of flattenFields(descriptor.bodyProps)) out(line(field.name, field.type, field.required, field.enum, field.description, field.nullable));
-  } else if (descriptor.bodyKind === "json") {
-    out(`\nREQUEST BODY (--input)\n`);
+  } else if (descriptor.bodyKind === "json-array" || descriptor.bodyKind === "json") {
+    out(descriptor.bodyKind === "json" ? `\nREQUEST BODY (--input)\n` : `\nREQUEST BODY (--input) — a JSON array, each item:\n`);
     if (descriptor.bodyProps.length === 0) out(`  (free-form JSON object)\n`);
     for (const field of flattenFields(descriptor.bodyProps)) out(line(field.name, field.type, field.required, field.enum, field.description, field.nullable));
   }
@@ -69,7 +67,6 @@ export function printContract(descriptor: Descriptor): void {
 
 // Variant group help: shown when `--help` is requested without a variant selector.
 export function printVariantGroupHelp(descriptors: Descriptor[]): void {
-  const out = process.stdout.write.bind(process.stdout);
   const cmd = descriptors[0].command.join(" ");
   out(`\n${cmd} — select a variant:\n\n`);
   for (const d of descriptors) {
@@ -88,7 +85,6 @@ export function printFormsJson(descriptors: Descriptor[]): void {
 // Help for a generated command whose words several endpoints share: one line per endpoint. The flags before
 // --help narrow it to one endpoint's full help; for the line without flags, its arguments do.
 export function printFormsHelp(descriptors: Descriptor[]): void {
-  const out = process.stdout.write.bind(process.stdout);
   const cmd = descriptors[0].command.join(" ");
   out(`\n${cmd} — the flags pick the endpoint:\n\n`);
   for (const d of descriptors) out(`  ${usageOf(d)}\n      ${d.method} ${d.path}${d.summary ? `  — ${d.summary}` : ""}\n`);
@@ -175,7 +171,6 @@ function contractOf(descriptor: Descriptor) {
 // Action-level help: only the action-specific options + the full contract.
 // Global flags are declared (so citty parses them) but documented once at `deel --help`.
 export function printActionHelp(descriptor: Descriptor): void {
-  const out = process.stdout.write.bind(process.stdout);
   out(`\n`);
   printFormSection(descriptor);
   out(`Global options (--json, --jq, --fields, --quiet, --env, ...) — run 'deel --help'.\n`);
@@ -184,8 +179,6 @@ export function printActionHelp(descriptor: Descriptor): void {
 
 // One endpoint's help: what it does, how to call it, its arguments and options, its request and response.
 function printFormSection(descriptor: Descriptor): void {
-  const out = process.stdout.write.bind(process.stdout);
-
   out(`${descriptor.summary ?? descriptor.command.join(" ")}\n`);
   if (descriptor.form) out(`${descriptor.method} ${descriptor.path}\n`);
   out(`\n`);
@@ -218,7 +211,6 @@ function printFormSection(descriptor: Descriptor): void {
 
 // Global flags documented once, at the root.
 export function printGlobalOptions(): void {
-  const out = process.stdout.write.bind(process.stdout);
   out(`\nGLOBAL OPTIONS (available on every action)\n`);
   for (const [name, argDef] of Object.entries(commonArgs)) {
     const def = argDef as { type?: string; description?: string };
@@ -367,14 +359,12 @@ const rootRank = (word: string, staticNames: Set<string>): number => {
 
 // `deel --help`: one line per top-level word, the word you type first, then what it covers.
 export function printRootHelp(root: CommandDef, staticNames: Set<string>, at: DescriptorsAt): void {
-  const out = process.stdout.write.bind(process.stdout);
   const rows = groupRows(root, [], at).sort((a, b) => rootRank(a.name.split(" ")[0], staticNames) - rootRank(b.name.split(" ")[0], staticNames) || byName(a.name, b.name));
-  const width = nameWidth(rows);
 
   out(`\n${descriptionOf(root)} (deel ${CLI_VERSION})\n\n`);
   out(`USAGE  deel <command> [<subcommand> ...] [arguments] [OPTIONS]\n\n`);
   out(`Commands:\n`);
-  for (const row of rows) out(`  ${row.name.padEnd(width)}   ${row.description}`.trimEnd() + "\n");
+  out(rowLines(rows));
   const first = rows.find((row) => !staticNames.has(row.name.split(" ")[0]));
   out(`\nAdd --help to a command to see its commands${first ? ` (e.g. ${exampleLine([], first.name)})` : ""}. Search every command: deel commands --filter TEXT.\n`);
 }
@@ -398,7 +388,6 @@ const PICKING_LEGEND: Record<string, string> = {
 
 // `apiCommands` is false for a static group (auth, job), whose commands send no request body.
 export function printGroupHelp(cmd: CommandDef, path: string[], title: string, at: DescriptorsAt, apiCommands = true): void {
-  const out = process.stdout.write.bind(process.stdout);
   const rows = groupRows(cmd, path, at);
   out(`\n${title}\n\nCommands:\n`);
   out(rowLines(rows));
@@ -452,7 +441,6 @@ export function didYouMean(word: string, node: CommandDef): string {
 }
 
 function printVersionHelp(descriptor: Descriptor): void {
-  const out = process.stdout.write.bind(process.stdout);
   if (!descriptor.version && !descriptor.versions) return;
   out(`\nAPI VERSION  ${descriptor.version ?? "(none)"}${descriptor.beta ? " (beta)" : ""}   — change with --version <YYYY-MM-DD> | none, or --beta\n`);
   if (!descriptor.versions?.length) return;

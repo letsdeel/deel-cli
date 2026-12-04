@@ -53,7 +53,7 @@ Coverage floor over `src/**` (in `test:coverage`): lines ≥ 80 %, branches ≥ 
 
 ### Context and transport (dependency injection)
 
-`core/context.ts` `createContext()` is the single composition point: `Ctx = { io, http, clock, newRequestId, newIdempotencyKey, logger, config, token }`. Modules don't reach for `process.*` or globals — they take a `Ctx`. The `http` transport is a middleware stack composed in `core/http.ts`: retry → beta header → request id → CLI version → auth → logging (innermost, sees final headers). Tests inject `baseTransport`, `io` (`captureIO()` from `core/io.ts`), `clock`, `rng`, `idempotencyKey` and `logger` fakes — see `test/executor.test.ts` `ctxWith()` for the standard pattern.
+`core/context.ts` `createContext()` is the single composition point: `Ctx = { io, http, clock, newRequestId, newIdempotencyKey, config }`. Modules don't reach for `process.*` or globals — they take a `Ctx`. The `http` transport is a middleware stack composed in `core/http.ts`: retry → beta header → request id → CLI version → auth → logging (innermost, sees final headers). Tests inject `baseTransport`, `io` (`captureIO()` from `core/io.ts`), `clock`, `rng`, `idempotencyKey` and `logger` fakes — see `test/executor.test.ts` `ctxWith()` for the standard pattern.
 
 ### Conventions baked into the executor/output
 
@@ -76,7 +76,7 @@ Because Node runs the source via type-stripping (`verbatimModuleSyntax`, `allowI
 
 - `src/core/` and `src/commands/` are **flat** — one file per concern, no sub-directories.
 - Only `main.ts`, `cli.ts`, `help.ts`, `version.ts`, `types.ts`, `commands.map.ts`, `manifest.generated.ts` live directly under `src/`. `src/public-api/` holds the generated public API commands: `manifest.json` (generated), `commands.json` (the command map), `domains.json` (each domain's description, and the lifecycle stage that orders `deel --help`) and `commands.ts` (loader and endpoint selection).
-- Tests live only in `test/<module>.test.ts`, named after the module they cover (`src/core/http.ts` → `test/http.test.ts`). Behaviour changes need a test; scripts with real logic in `scripts/` are tested from `test/` too. `test/stubs.ts` provides stub-executable/hermetic-PATH helpers for testing the shell scripts.
+- Tests live only in `test/<module>.test.ts`, named after the module they cover (`src/core/http.ts` → `test/http.test.ts`). Behaviour changes need a test; scripts with real logic in `scripts/` are tested from `test/` too. `test/stubs.ts` provides stub-executable/hermetic-PATH helpers for testing the shell scripts; `test/helpers.ts` holds the fixtures and helpers several test files share (`ctxWith`, `capture`, `isolated`, `memoryStore`, …).
 - `package.json` version and `src/version.ts` must agree (`check:version`). `package-lock.json` must keep every bun platform binary (`check:lockfile`) — an `npm install` over an existing `node_modules` can drop them; prefer `npm ci`.
 - `packaging/install.sh` is POSIX `sh` (users pipe it into `sh`); `check:shell` runs `sh -n`/`bash -n` + shellcheck.
 

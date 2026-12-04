@@ -7,7 +7,7 @@ export type ScalarType = "string" | "number" | "integer" | "boolean" | "array" |
 
 export type CliParam = {
   name: string;
-  in: ParamLoc;
+  in?: ParamLoc; // absent means "body": the generated manifest leaves it out of body props and response fields
   type: ScalarType;
   required: boolean;
   nullable?: true; // the spec allows null here; shown in --help. Shorthand `field=null` coerces to null for top-level body fields only (nested flags are not read)
@@ -28,9 +28,9 @@ export type Descriptor = {
   path: string; // e.g. /adjustments/{id}
   summary?: string;
   version?: string; // from x-version
-  async: boolean; // true when the operation returns 202
+  async?: boolean; // true when the operation returns 202; absent means false
   bodyKind: BodyKind; // the default body encoding
-  supportsMultipart: boolean; // operation also accepts multipart/form-data (use --form)
+  supportsMultipart?: boolean; // operation also accepts multipart/form-data (use --form); absent means false
   bodyWrapper: "data" | "none"; // body is nested under a single `data` object
   params: CliParam[]; // path, query and header params (become --<flag> flags; a header is sent as a request header)
   bodyProps: CliParam[]; // body fields, unwrapped from `data`; for bodyKind "json-array" these describe each array item (for --help / --generate-input)
@@ -39,7 +39,7 @@ export type Descriptor = {
   responseKind: "object" | "array" | "none"; // shape of the success response's data
   responseFields: CliParam[]; // top-level fields of the response data (the contract)
   // Generated public API commands only (src/public-api/manifest.json):
-  api?: Api;
+  api?: Api; // absent means "rest"
   beta?: boolean;
   versions?: VersionInfo[]; // every live version of the endpoint, oldest first
   form?: CommandForm; // how the command line picks this endpoint and fills its path params
