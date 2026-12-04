@@ -570,3 +570,14 @@ test("every param of the committed manifest says where it goes: path, query or h
   const unplaced = manifest.descriptors.flatMap((d) => d.params.filter((param) => !["path", "query", "header"].includes(param.in as string)).map((param) => `${d.method} ${d.path} ${param.name}`));
   assert.deepEqual(unplaced.slice(0, 5), []);
 });
+
+test("a --previous descriptor with a damaged field list is compared as it is, not slimmed: no TypeError, and it is reported as changed", () => {
+  const { manifest } = generate(widgets(), options());
+  const [first, second, ...rest] = manifest.descriptors;
+  const nullBody = { ...first, bodyProps: null } as unknown as Descriptor;
+  const damagedItems = { ...second, bodyProps: [null, { name: "x", type: "object", required: false, properties: null }], responseFields: "none" } as unknown as Descriptor;
+  const { summary, errors } = generate(widgets(), options({ previous: { generator: manifest.generator, descriptors: [nullBody, damagedItems, ...rest] } }));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(summary.changed.map((entry) => entry.path).sort(), [first.path, second.path].sort());
+  assert.equal(summary.bump, "patch");
+});

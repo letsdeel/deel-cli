@@ -367,12 +367,17 @@ export function generate(definitions: Definition[], options: GenerateOptions): G
 
 // The manifest leaves a key out while it holds its default (src/types.ts): `in: "body"` of a body prop or response field,
 // `async: false`, `supportsMultipart: false` and `api: "rest"`. The keys that stay keep their order, so the file only loses lines.
+// A damaged list or item (null, a scalar) passes through as it is, so a --previous manifest with one is compared by its JSON, as before.
+const slimList = (value: unknown): unknown => (Array.isArray(value) ? value.map(slimParam) : value);
+
 const slimParam = (param: CliParam): CliParam =>
-  Object.fromEntries(
-    Object.entries(param)
-      .filter(([key, value]) => !(key === "in" && value === "body"))
-      .map(([key, value]) => [key, key === "properties" ? (value as CliParam[]).map(slimParam) : value]),
-  ) as CliParam;
+  param && typeof param === "object" && !Array.isArray(param)
+    ? (Object.fromEntries(
+        Object.entries(param)
+          .filter(([key, value]) => !(key === "in" && value === "body"))
+          .map(([key, value]) => [key, key === "properties" ? slimList(value) : value]),
+      ) as CliParam)
+    : param;
 
 const isDefault = (key: string, value: unknown) => (key === "async" || key === "supportsMultipart" ? value === false : key === "api" && value === "rest");
 
@@ -380,7 +385,7 @@ export function slimDescriptor(descriptor: Descriptor): Descriptor {
   return Object.fromEntries(
     Object.entries(descriptor)
       .filter(([key, value]) => !isDefault(key, value))
-      .map(([key, value]) => [key, key === "bodyProps" || key === "responseFields" ? (value as CliParam[]).map(slimParam) : value]),
+      .map(([key, value]) => [key, key === "bodyProps" || key === "responseFields" ? slimList(value) : value]),
   ) as Descriptor;
 }
 
