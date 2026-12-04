@@ -83,7 +83,6 @@ export const CLI_SETTING_ENV = [
 ] as const;
 
 export const RESERVED_COMMANDS = new Set(["job", "auth", "commands", "app"]);
-export const COMMAND_SUFFIX_MODIFIERS = ["-bulk", "-async"];
 
 // --- Header names (lowercase; fetch normalizes) ---
 export const HEADER = {

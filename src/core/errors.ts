@@ -7,8 +7,6 @@ export const EXIT = {
   ERROR: 1,
 } as const;
 
-export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
-
 export class CliError extends Error {
   code: string;
   next?: string;

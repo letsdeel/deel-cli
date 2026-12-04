@@ -53,7 +53,7 @@ Coverage floor over `src/**` (in `test:coverage`): lines ≥ 80 %, branches ≥ 
 
 ### Context and transport (dependency injection)
 
-`core/context.ts` `createContext()` is the single composition point: `Ctx = { io, http, clock, newRequestId, newIdempotencyKey, logger, config, token }`. Modules don't reach for `process.*` or globals — they take a `Ctx`. The `http` transport is a middleware stack composed in `core/http.ts`: retry → beta header → request id → CLI version → auth → logging (innermost, sees final headers). Tests inject `baseTransport`, `io` (`captureIO()` from `core/io.ts`), `clock`, `rng`, `idempotencyKey` and `logger` fakes — see `test/executor.test.ts` `ctxWith()` for the standard pattern.
+`core/context.ts` `createContext()` is the single composition point: `Ctx = { io, http, clock, newRequestId, newIdempotencyKey, config }`. Modules don't reach for `process.*` or globals — they take a `Ctx`. The `http` transport is a middleware stack composed in `core/http.ts`: retry → beta header → request id → CLI version → auth → logging (innermost, sees final headers). Tests inject `baseTransport`, `io` (`captureIO()` from `core/io.ts`), `clock`, `rng`, `idempotencyKey` and `logger` fakes — see `test/executor.test.ts` `ctxWith()` for the standard pattern.
 
 ### Conventions baked into the executor/output
 

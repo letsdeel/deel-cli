@@ -2,15 +2,12 @@
 // interactivity detection. Commands write through this, never process.* —
 // which makes output capturable in tests and TTY handling consistent.
 
-import { readFileSync } from "node:fs";
 import { isatty } from "node:tty";
 import { AGENT_ENV_SIGNALS, FORCED_EXIT_MS } from "./constants.ts";
 
 export type IOStreams = {
   out(text: string): void;
   err(text: string): void;
-  readStdin(): string;
-  isTTY: boolean;
   interactive: boolean; // stdout is a terminal and no agent/CI signal is set: output may be formatted for a person
   canPrompt: boolean; // a person can answer a [y/N] question: stdin and stderr are terminals and no agent/CI signal is set
 };
@@ -35,8 +32,6 @@ export function realIO(): IOStreams {
   return {
     out: (text) => void process.stdout.write(text),
     err: (text) => void process.stderr.write(text),
-    readStdin: () => readFileSync(0, "utf8"),
-    isTTY,
     interactive: isTTY && !agent,
     canPrompt: canPromptFrom(isatty(0), isatty(2), process.env),
   };
@@ -66,8 +61,8 @@ export function exitAfterFlush(code: number, opts: ExitOpts = {}): void {
   for (const stream of streams) stream.write("", () => --pending === 0 && flushed());
 }
 
-// Test double: captures writes into buffers; feed stdin via `stdin`.
-export function captureIO(opts: { stdin?: string; isTTY?: boolean; canPrompt?: boolean } = {}): IOStreams & { stdout: string[]; stderr: string[] } {
+// Test double: captures writes into buffers.
+export function captureIO(opts: { isTTY?: boolean; canPrompt?: boolean } = {}): IOStreams & { stdout: string[]; stderr: string[] } {
   const stdout: string[] = [];
   const stderr: string[] = [];
   const isTTY = opts.isTTY ?? false;
@@ -76,8 +71,6 @@ export function captureIO(opts: { stdin?: string; isTTY?: boolean; canPrompt?: b
     stderr,
     out: (text) => void stdout.push(text),
     err: (text) => void stderr.push(text),
-    readStdin: () => opts.stdin ?? "",
-    isTTY,
     interactive: isTTY,
     canPrompt: opts.canPrompt ?? isTTY,
   };
