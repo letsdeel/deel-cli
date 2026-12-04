@@ -7,7 +7,7 @@ import { basename } from "node:path";
 import type { Descriptor } from "../types.ts";
 import type { Ctx } from "./context.ts";
 import type { OutputOpts } from "./output.ts";
-import { CliError } from "./errors.ts";
+import { CliError, withRequestId } from "./errors.ts";
 import { flagOf, headerEnvName } from "./flags.ts";
 import { apiBaseUrl } from "./config.ts";
 import { maskUrlQuery } from "./logging.ts";
@@ -259,9 +259,7 @@ export async function execute(descriptor: Descriptor, call: ParsedCall, ctx: Ctx
   // A 2xx can still report that the call didn't work (a test delivery that failed): print it, then fail.
   const outcome = Object.hasOwn(OUTCOME_ROUTES, route) ? OUTCOME_ROUTES[route] : undefined;
   if (outcome && isPlainObject(kept) && kept[outcome.field] === false) {
-    const error = new CliError("api.unsuccessful", `The response reports ${outcome.field}: false.`, outcome.hint);
-    error.requestId = requestId;
-    throw error;
+    throw withRequestId(new CliError("api.unsuccessful", `The response reports ${outcome.field}: false.`, outcome.hint), requestId);
   }
 }
 
@@ -343,7 +341,5 @@ export function errorFromResponse(status: number, json: unknown, requestId: stri
     next = payload.next;
   }
 
-  const error = new CliError(code, message, next);
-  error.requestId = requestId;
-  return error;
+  return withRequestId(new CliError(code, message, next), requestId);
 }

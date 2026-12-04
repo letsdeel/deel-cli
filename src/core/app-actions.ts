@@ -4,7 +4,7 @@
 // work at all, the read or write choice from `run_with`, retries for reads only, and errors mapped to
 // the CLI's envelope with a next step.
 
-import { CliError, markNotSent, wasNotSent } from "./errors.ts";
+import { CliError, markNotSent, wasNotSent, withRequestId } from "./errors.ts";
 import { accessTokenClaims } from "./auth.ts";
 import type { ResolvedToken } from "./auth.ts";
 import { RETRY_BASE_DELAY_MS, RETRY_MAX_ATTEMPTS } from "./constants.ts";
@@ -134,9 +134,7 @@ export function createAppClient(opts: AppClientOpts): AppClient {
 export type FailureContext = { action?: string; scopes?: string[]; write?: boolean };
 
 export function appError(failure: ToolFailure, requestId: string, context: FailureContext = {}): CliError {
-  const error = mapFailure(failure, context);
-  error.requestId = requestId;
-  return error;
+  return withRequestId(mapFailure(failure, context), requestId);
 }
 
 function mapFailure(failure: ToolFailure, context: FailureContext): CliError {
@@ -187,9 +185,7 @@ function jsonText(result: ToolResult): unknown {
   try {
     return JSON.parse(result.texts[0] ?? "");
   } catch {
-    const error = new CliError("mcp.response", "The MCP endpoint sent a tool result that is not JSON.");
-    error.requestId = result.requestId;
-    throw error;
+    throw withRequestId(new CliError("mcp.response", "The MCP endpoint sent a tool result that is not JSON."), result.requestId);
   }
 }
 
@@ -198,9 +194,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function malformed(result: ToolResult, what: string): CliError {
-  const error = new CliError("mcp.response", `The MCP endpoint sent ${what} in an unexpected shape.`);
-  error.requestId = result.requestId;
-  return error;
+  return withRequestId(new CliError("mcp.response", `The MCP endpoint sent ${what} in an unexpected shape.`), result.requestId);
 }
 
 function asActionSummary(value: unknown, result: ToolResult): ActionSummary {
@@ -407,9 +401,7 @@ async function send(client: AppClient, call: RunCall): Promise<ToolResult> {
     return await client.call(call.tool, call.arguments, { retryable: !write });
   } catch (error) {
     if (write && error instanceof CliError && sentWithoutAnswer(error)) {
-      const unknown = outcomeUnknown(error.message);
-      unknown.requestId = error.requestId;
-      throw unknown;
+      throw withRequestId(outcomeUnknown(error.message), error.requestId);
     }
     throw error;
   }

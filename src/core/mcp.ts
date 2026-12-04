@@ -2,7 +2,7 @@
 // stateless, so no `initialize` handshake is needed. A tool failure comes back as HTTP 200 with `isError`
 // and a JSON text payload; this module returns it as data and leaves its meaning to the caller.
 
-import { CliError } from "./errors.ts";
+import { CliError, withRequestId } from "./errors.ts";
 import { HEADER, MCP_ACCEPT } from "./constants.ts";
 import type { Transport } from "./http.ts";
 
@@ -143,9 +143,4 @@ export function toolFailure(result: ToolResult): ToolFailure {
   const statusCode = typeof payload.statusCode === "number" ? payload.statusCode : undefined;
   const message = printable(payload.message ?? result.texts[0], "The tool call failed.");
   return { ...(statusCode !== undefined ? { statusCode } : {}), ...(code ? { code } : {}), message, ...(payload.details !== undefined ? { details: payload.details } : {}) };
-}
-
-function withRequestId(error: CliError, requestId: string): CliError {
-  error.requestId = requestId;
-  return error;
 }
