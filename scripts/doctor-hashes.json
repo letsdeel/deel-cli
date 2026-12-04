@@ -29,7 +29,7 @@
   "scripts/check-lockfile.ts": "6380853a3755ea8296622c1aa85030da2e3de4da91102441f1f6a2296b4681d6",
   "scripts/check-macho-signature.ts": "1b953a3d74b7442ed4bc268dbb72217e464588854bbc81ab44431505fe4fa4a6",
   "scripts/check-manifest.ts": "063bdb892fd3e5fc43a363ace56823e47a5eaaa9bf0e279ef325814cf1a12a08",
-  "scripts/check-pr.ts": "eed7bbe1e4b1058104c4de4d670789e50e0045bb8c0bbbf4dc807a2162516ba9",
+  "scripts/check-pr.ts": "2baeb64ce26c770a2bce56d66c21ea0017338d4f22537b3c7de9d52db20ffcc5",
   "scripts/check-shell.sh": "f9f50c617f7f2825bdf1e8ec9362aeacc17c4c0ad5b81db1cef2f842474e09d6",
   "scripts/check-version.ts": "a3320ca02a6975bbd870a53efa8be434228b1f09eacca58de0f9e1194cef4127",
   "scripts/generate-public-api.ts": "a3c36fbed5700e4b3845a11e555fa65738f50b78640c9d06a9533a298040b9f2",
