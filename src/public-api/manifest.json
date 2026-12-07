@@ -9984,7 +9984,8 @@
      "required": false,
      "enum": [
       "JOB_CLOSED",
-      "APPLICATION_COMPLETED"
+      "APPLICATION_COMPLETED",
+      "CANDIDATE_MOVED_STAGE"
      ],
      "description": "Why the system revoked the feedback request."
     },
@@ -43712,7 +43713,7 @@
    ],
    "method": "POST",
    "path": "/workers/contracts/{contract_id}/signatures",
-   "summary": "Sign worker contract",
+   "summary": "Submit worker contract signature",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "data",
@@ -160161,168 +160162,6 @@
   {
    "command": [
     "offboarding",
-    "terminations",
-    "get"
-   ],
-   "method": "GET",
-   "path": "/eor/{oid}/terminations/{terminationId}",
-   "summary": "Get termination",
-   "version": "2026-01-01",
-   "bodyKind": "none",
-   "bodyWrapper": "none",
-   "params": [
-    {
-     "name": "oid",
-     "in": "path",
-     "type": "string",
-     "required": true,
-     "description": "Public contract oid"
-    },
-    {
-     "name": "terminationId",
-     "in": "path",
-     "type": "string",
-     "required": true,
-     "description": "Termination id"
-    }
-   ],
-   "bodyProps": [],
-   "fileFields": [],
-   "responseKind": "object",
-   "responseFields": [
-    {
-     "name": "id",
-     "type": "number",
-     "required": false
-    },
-    {
-     "name": "end_date",
-     "type": "string",
-     "required": false,
-     "description": "The definitive contract end date"
-    },
-    {
-     "name": "contract_id",
-     "type": "string",
-     "required": false,
-     "description": "Public contract oid"
-    },
-    {
-     "name": "request_data",
-     "type": "object",
-     "required": false,
-     "properties": [
-      {
-       "name": "reason",
-       "type": "string",
-       "required": false
-      },
-      {
-       "name": "end_date",
-       "type": "string",
-       "required": false,
-       "description": "The definitive contract end date"
-      },
-      {
-       "name": "reason_detail",
-       "type": "string",
-       "required": false,
-       "description": "Optional field to describe the reason behind the resignation request"
-      },
-      {
-       "name": "desired_end_date",
-       "type": "string",
-       "required": false,
-       "description": "The desired end date. If the date is not provided, it will be selected by HRX the closest date possible"
-      },
-      {
-       "name": "termination_impact",
-       "type": "object",
-       "required": false,
-       "description": "Custom termination impact data if there is some configured on HR module",
-       "properties": [
-        {
-         "name": "id",
-         "type": "string",
-         "required": false
-        },
-        {
-         "name": "title",
-         "type": "string",
-         "required": false,
-         "description": "Termination impact title"
-        },
-        {
-         "name": "description",
-         "type": "string",
-         "required": false,
-         "description": "Termination impact description"
-        }
-       ]
-      },
-      {
-       "name": "eligible_for_rehire",
-       "type": "string",
-       "required": false,
-       "enum": [
-        "YES",
-        "NO",
-        "DONT_KNOW"
-       ],
-       "description": "Parameter to inform whether it would be possible for the client to hire the employee again"
-      },
-      {
-       "name": "eligible_for_rehire_reason",
-       "type": "string",
-       "required": false,
-       "description": "Describe if the option DONT_KNOW was selected on eligibleForRehire"
-      },
-      {
-       "name": "custom_termination_reason_id",
-       "type": "number",
-       "required": false,
-       "description": "Custom termination reason ID. A custom termination reason can be added on Client HR module"
-      }
-     ]
-    },
-    {
-     "name": "desired_end_date",
-     "type": "string",
-     "required": false,
-     "description": "The desired end date. If the date is not provided, it will be selected by HRX the closest date possible"
-    }
-   ],
-   "versions": [
-    {
-     "version": "2026-01-01",
-     "beta_until": null,
-     "sunset_at": null
-    }
-   ],
-   "form": {
-    "positionals": [
-     {
-      "label": "oid",
-      "param": "oid"
-     },
-     {
-      "label": "terminationId",
-      "param": "terminationId"
-     }
-    ],
-    "scopes": [],
-    "selectors": [
-     {
-      "flag": "worker-type",
-      "value": "eor",
-      "optional": true
-     }
-    ]
-   }
-  },
-  {
-   "command": [
-    "offboarding",
     "time-offs",
     "list"
    ],
@@ -161379,7 +161218,7 @@
        "name": "is_action_required_from_client",
        "type": "boolean",
        "required": false,
-       "description": "Indicates if action is required from the client"
+       "description": "True when an EOR worker has an open client task: the employee agreement waits for the client review, a deposit invoice is pending, or health and safety documents wait for the client. This can also apply after the onboarding is complete. False for the other worker types, and for the other steps that the client owns, such as a quote to accept or a worker invitation to send. To know which party has the next step, read `progress.waiting_on` of the item in the List onboarding employees response"
       }
      ]
     },
@@ -162476,7 +162315,7 @@
        "name": "is_action_required_from_client",
        "type": "boolean",
        "required": false,
-       "description": "Indicates if action is required from the client"
+       "description": "True when an EOR worker has an open client task: the employee agreement waits for the client review, a deposit invoice is pending, or health and safety documents wait for the client. This can also apply after the onboarding is complete. False for the other worker types, and for the other steps that the client owns, such as a quote to accept or a worker invitation to send. To know which party has the next step, read `progress.waiting_on` of the item in the List onboarding employees response"
       }
      ]
     },
@@ -163009,7 +162848,7 @@
      "in": "query",
      "type": "array",
      "required": false,
-     "description": "Filter by whether the onboarding is waiting on an action from the client"
+     "description": "Filter by `progress.is_action_required_from_client`: CLIENT_ACTION_REQUIRED returns the items where it is true, CLIENT_ACTION_NOT_REQUIRED the items where it is false, except draft quotes, which it never returns. To filter by the party that has the next step, use `waitingOnParties`"
     },
     {
      "name": "lifecycleStatuses",
@@ -163899,7 +163738,7 @@
          "name": "is_action_required_from_client",
          "type": "boolean",
          "required": false,
-         "description": "Indicates if action is required from the client"
+         "description": "True when an EOR worker has an open client task: the employee agreement waits for the client review, a deposit invoice is pending, or health and safety documents wait for the client. This can also apply after the onboarding is complete. False for the other worker types, and for the other steps that the client owns, such as a quote to accept or a worker invitation to send. To know which party has the next step, read `progress.waiting_on` of the item in the List onboarding employees response"
         }
        ]
       },
@@ -164467,7 +164306,7 @@
        "name": "is_action_required_from_client",
        "type": "boolean",
        "required": false,
-       "description": "Whether action is required from the client"
+       "description": "True when an EOR worker has an open client task: the employee agreement waits for the client review, a deposit invoice is pending, or health and safety documents wait for the client. This can also apply after the onboarding is complete. False for the other worker types, and for the other steps that the client owns, such as a quote to accept or a worker invitation to send. When it is true, `waiting_on` is CLIENT. To know which party has the next step, read `waiting_on`"
       }
      ]
     },
@@ -167416,7 +167255,7 @@
    ],
    "method": "POST",
    "path": "/hris/organization_structures",
-   "summary": "Create a new HRIS Organization Structure.",
+   "summary": "Create a new HRIS Organization Structure",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "data",
