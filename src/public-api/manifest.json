@@ -20014,7 +20014,7 @@
              "name": "url",
              "type": "string",
              "required": true,
-             "description": "Direct URL to download or view the attachment. Typically a PDF. Use as the href for a download link."
+             "description": "Direct URL to download or view the attachment. Typically a PDF. Use as the href for a download link. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
             },
             {
              "name": "label",
@@ -20066,7 +20066,7 @@
              "name": "url",
              "type": "string",
              "required": true,
-             "description": "Direct URL to download or view the attachment. Use as the href for a download link."
+             "description": "Direct URL to download or view the attachment. Use as the href for a download link. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
             },
             {
              "name": "label",
@@ -20220,7 +20220,7 @@
              "name": "url",
              "type": "string",
              "required": true,
-             "description": "Direct URL to download or view the attachment."
+             "description": "Direct URL to download or view the attachment. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
             },
             {
              "name": "label",
@@ -20272,7 +20272,7 @@
              "name": "url",
              "type": "string",
              "required": true,
-             "description": "Direct URL to download or view the attachment."
+             "description": "Direct URL to download or view the attachment. The URL is a short-lived pre-signed link that can expire within minutes, so don't store it: call this endpoint again for a fresh URL each time the document is opened."
             },
             {
              "name": "label",
@@ -57735,7 +57735,8 @@
               "REVIEW_CUSTOM_REQUEST",
               "UPLOAD_GOVERNMENT_FEE_RECEIPT",
               "REVIEW_CALL_REQUEST",
-              "BOOK_CALL"
+              "BOOK_CALL",
+              "REVIEW_CASE_STRATEGY"
              ],
              "description": "The kind of action expected from the assigned party."
             },
@@ -59862,7 +59863,8 @@
             "REVIEW_CUSTOM_REQUEST",
             "UPLOAD_GOVERNMENT_FEE_RECEIPT",
             "REVIEW_CALL_REQUEST",
-            "BOOK_CALL"
+            "BOOK_CALL",
+            "REVIEW_CASE_STRATEGY"
            ],
            "description": "The kind of action expected from the assigned party."
           },
@@ -159531,471 +159533,6 @@
     "create"
    ],
    "method": "POST",
-   "path": "/eor/{oid}/terminations/regular",
-   "summary": "Termination Request",
-   "version": "2026-01-01",
-   "bodyKind": "json",
-   "bodyWrapper": "data",
-   "params": [
-    {
-     "name": "oid",
-     "in": "path",
-     "type": "string",
-     "required": true,
-     "description": "Public contract id"
-    }
-   ],
-   "bodyProps": [
-    {
-     "name": "reason",
-     "type": "string",
-     "required": true,
-     "enum": [
-      "DEEL_COLLECTIONS",
-      "STATUS_CHANGE",
-      "RELOCATION",
-      "COMPENSATION",
-      "RETIREMENT",
-      "JOB_ABANDONMENT",
-      "WORK_RELATED",
-      "PERSONAL",
-      "OTHER_OPPORTUNITY",
-      "NON_RENEWAL",
-      "PROBATION",
-      "ASSIGNMENT_ENDED",
-      "POSITION_ELIMINATION",
-      "FORCE_REDUCTION",
-      "DEATH",
-      "FOR_CAUSE",
-      "PERFORMANCE",
-      "MEDICAL",
-      "PERFORMANCE_ISSUES",
-      "ATTENDANCE_ISSUES",
-      "REORGANIZATION_DOWNSIZING_BUDGET_OR_REDUCTION_OF_WORKFORCE",
-      "ROLE_BECAME_REDUNDANT_OR_ROLE_CHANGED",
-      "OFFER_WAS_REVOKED",
-      "EXITING_THE_MARKET",
-      "NO_LONGER_WISH_TO_WORK_WITH_DEEL",
-      "COMPANY_ACQUIRED",
-      "STEALING",
-      "MISCONDUCT",
-      "FALSIFYING",
-      "HARASSMENT",
-      "VIOLENCE",
-      "REORGANIZATION_DOWNSIZING_BUDGET_OR_REDUCTION_OF_WORKFORCE_OR_ROLE_BECAME_REDUNDANT_OR_ROLE_CHANGED",
-      "UNAUTHORIZED_ABSENCES_OR_LACK_OF_ATTENDANCE",
-      "STANDARD_RESELLER_PRACTICE",
-      "MOVING_EMPLOYEE_TO_INTERNAL_ENTITY",
-      "MOVING_EMPLOYEE_TO_DEEL_PEO",
-      "OTHER"
-     ],
-     "description": "Reason why the contract is being terminated"
-    },
-    {
-     "name": "attachments",
-     "type": "array",
-     "required": false,
-     "description": "Any document that is important for the request to terminate the contract",
-     "properties": [
-      {
-       "name": "key",
-       "type": "string",
-       "required": true
-      },
-      {
-       "name": "file_name",
-       "type": "string",
-       "required": false
-      }
-     ]
-    },
-    {
-     "name": "is_sensitive",
-     "type": "boolean",
-     "required": false,
-     "description": "Defines whether the termination is sensitive. In this case, only the person requesting the termination will be able to view the termination, receive emails or notifications."
-    },
-    {
-     "name": "reason_detail",
-     "type": "string",
-     "required": true,
-     "description": "Field to better explain how communication with the employee will be and/or their reaction to the communication, or other necessary information"
-    },
-    {
-     "name": "used_time_off",
-     "type": "object",
-     "required": true,
-     "properties": [
-      {
-       "name": "time_offs",
-       "type": "array",
-       "required": false,
-       "description": "All time-off used by the employee during contract period",
-       "properties": [
-        {
-         "name": "unit",
-         "type": "string",
-         "required": true,
-         "enum": [
-          "BUSINESS_DAY",
-          "CALENDAR_DAY",
-          "HOUR",
-          "WEEK",
-          "MONTH",
-          "YEAR"
-         ],
-         "description": "Time off unit"
-        },
-        {
-         "name": "policy_type",
-         "type": "string",
-         "required": false,
-         "enum": [
-          "Vacation",
-          "Sick leave",
-          "Maternity leave",
-          "Paternity leave",
-          "Parental leave",
-          "Bereavement leave",
-          "Childcare leave",
-          "Civic/public duty leave",
-          "Personal leave",
-          "Adoption leave",
-          "Blood donation leave",
-          "Childbirth leave",
-          "Disability leave",
-          "Doctor's appointment leave",
-          "Family & domestic violence leave",
-          "Hajj leave",
-          "Marriage/wedding leave",
-          "Military leave",
-          "Moving leave",
-          "Pregnancy leave",
-          "Study leave",
-          "Volunteer leave",
-          "Unpaid leave",
-          "Paid leave",
-          "Other leave",
-          "RTT",
-          "Regional holiday",
-          "Breastfeeding leave",
-          "Advanced vacation",
-          "Supplementary Leave",
-          "Floating Holiday Allowance"
-         ],
-         "description": "Time off policy type"
-        },
-        {
-         "name": "tracking_periods",
-         "type": "array",
-         "required": false,
-         "properties": [
-          {
-           "name": "used",
-           "type": "number",
-           "required": true,
-           "description": "Time off used in the period"
-          },
-          {
-           "name": "end_date",
-           "type": "string",
-           "required": false,
-           "description": "Time off start period"
-          },
-          {
-           "name": "start_date",
-           "type": "string",
-           "required": false,
-           "description": "Time off end period"
-          }
-         ]
-        },
-        {
-         "name": "scheduled_until_end_date",
-         "type": "number",
-         "required": false,
-         "description": "Time off escheduled until contract end date"
-        }
-       ]
-      },
-      {
-       "name": "additional_details",
-       "type": "string",
-       "required": false,
-       "nullable": true,
-       "description": "Any additional details regarding time off that HRX should know"
-      },
-      {
-       "name": "is_deel_pto_confirmed",
-       "type": "boolean",
-       "required": false,
-       "description": "Defines whether the client agrees with the time off values ​​that are registered in Deel. If false, it means that the client changed the values."
-      }
-     ]
-    },
-    {
-     "name": "severance_type",
-     "type": "string",
-     "required": false,
-     "enum": [
-      "DAYS",
-      "WEEKS",
-      "MONTHS",
-      "CASH"
-     ],
-     "description": "The type of severance selected by the client. It's an optional field"
-    },
-    {
-     "name": "desired_end_date",
-     "type": "string",
-     "required": false,
-     "description": "The desired end date. If the date is not provided, it will be selected by HRX the closest date possible"
-    },
-    {
-     "name": "severance_amount",
-     "type": "number",
-     "required": false,
-     "description": "The amount of severance needed"
-    },
-    {
-     "name": "additional_reason",
-     "type": "string",
-     "required": false,
-     "nullable": true,
-     "enum": [
-      "DISSATISFIED_WITH_DEEL_SERVICE",
-      "DISSATISFIED_WITH_DEEL_PRICING",
-      "DISSATISFIED_WITH_DEEL_PRODUCT"
-     ],
-     "description": "An additional reason can be provided in case the reason selected is NO_LONGER_WISH_TO_WORK_WITH_DEEL"
-    },
-    {
-     "name": "termination_notes",
-     "type": "array",
-     "required": false,
-     "description": "Additional notes can be provided regarding the termination for Deel, like questions and doubts"
-    },
-    {
-     "name": "eligible_for_rehire",
-     "type": "string",
-     "required": false,
-     "nullable": true,
-     "enum": [
-      "YES",
-      "NO",
-      "DONT_KNOW"
-     ],
-     "description": "Parameter to inform whether it would be possible for the client to hire the employee again"
-    },
-    {
-     "name": "eor_country_data_id",
-     "type": "number",
-     "required": false,
-     "description": "The current country data id"
-    },
-    {
-     "name": "is_employee_notified",
-     "type": "boolean",
-     "required": true,
-     "description": "Defines if employee was informed by client or not before the termination"
-    },
-    {
-     "name": "termination_impact_id",
-     "type": "string",
-     "required": false,
-     "description": "Termination impact data if there is some configured on HR module"
-    },
-    {
-     "name": "additional_country_data",
-     "type": "array",
-     "required": false,
-     "description": "For some countries some data is needed to help Deel to process the termination. The questions comes from another endpoint to get the additional country data",
-     "properties": [
-      {
-       "name": "answer",
-       "type": "boolean",
-       "required": true,
-       "nullable": true
-      },
-      {
-       "name": "question",
-       "type": "string",
-       "required": true
-      }
-     ]
-    },
-    {
-     "name": "custom_termination_reason_id",
-     "type": "string",
-     "required": false,
-     "description": "Custom termination reason ID. A custom termination reason can be added on Client HR module"
-    },
-    {
-     "name": "employee_notification_detail",
-     "type": "string",
-     "required": false,
-     "nullable": true,
-     "description": "If it's an termination contract ending and employee was already informed, the employee notification details should be provided"
-    },
-    {
-     "name": "additional_supporting_documents",
-     "type": "array",
-     "required": false,
-     "description": "Any proof such as correspondence, documentation of previous warnings or attendance records for the reason select above.",
-     "properties": [
-      {
-       "name": "key",
-       "type": "string",
-       "required": true
-      },
-      {
-       "name": "file_name",
-       "type": "string",
-       "required": false
-      }
-     ]
-    }
-   ],
-   "fileFields": [],
-   "responseKind": "object",
-   "responseFields": [
-    {
-     "name": "id",
-     "type": "number",
-     "required": false
-    },
-    {
-     "name": "end_date",
-     "type": "string",
-     "required": false,
-     "description": "The definitive contract end date"
-    },
-    {
-     "name": "contract_id",
-     "type": "string",
-     "required": false,
-     "description": "Public contract oid"
-    },
-    {
-     "name": "request_data",
-     "type": "object",
-     "required": false,
-     "properties": [
-      {
-       "name": "reason",
-       "type": "string",
-       "required": false
-      },
-      {
-       "name": "end_date",
-       "type": "string",
-       "required": false,
-       "description": "The definitive contract end date"
-      },
-      {
-       "name": "reason_detail",
-       "type": "string",
-       "required": false,
-       "description": "Optional field to describe the reason behind the resignation request"
-      },
-      {
-       "name": "desired_end_date",
-       "type": "string",
-       "required": false,
-       "description": "The desired end date. If the date is not provided, it will be selected by HRX the closest date possible"
-      },
-      {
-       "name": "termination_impact",
-       "type": "object",
-       "required": false,
-       "description": "Custom termination impact data if there is some configured on HR module",
-       "properties": [
-        {
-         "name": "id",
-         "type": "string",
-         "required": false
-        },
-        {
-         "name": "title",
-         "type": "string",
-         "required": false,
-         "description": "Termination impact title"
-        },
-        {
-         "name": "description",
-         "type": "string",
-         "required": false,
-         "description": "Termination impact description"
-        }
-       ]
-      },
-      {
-       "name": "eligible_for_rehire",
-       "type": "string",
-       "required": false,
-       "enum": [
-        "YES",
-        "NO",
-        "DONT_KNOW"
-       ],
-       "description": "Parameter to inform whether it would be possible for the client to hire the employee again"
-      },
-      {
-       "name": "eligible_for_rehire_reason",
-       "type": "string",
-       "required": false,
-       "description": "Describe if the option DONT_KNOW was selected on eligibleForRehire"
-      },
-      {
-       "name": "custom_termination_reason_id",
-       "type": "number",
-       "required": false,
-       "description": "Custom termination reason ID. A custom termination reason can be added on Client HR module"
-      }
-     ]
-    },
-    {
-     "name": "desired_end_date",
-     "type": "string",
-     "required": false,
-     "description": "The desired end date. If the date is not provided, it will be selected by HRX the closest date possible"
-    }
-   ],
-   "versions": [
-    {
-     "version": "2026-01-01",
-     "beta_until": null,
-     "sunset_at": null
-    }
-   ],
-   "form": {
-    "positionals": [
-     {
-      "label": "oid",
-      "param": "oid"
-     }
-    ],
-    "scopes": [],
-    "selectors": [
-     {
-      "flag": "type",
-      "value": "regular"
-     },
-     {
-      "flag": "worker-type",
-      "value": "eor",
-      "optional": true
-     }
-    ]
-   }
-  },
-  {
-   "command": [
-    "offboarding",
-    "terminations",
-    "create"
-   ],
-   "method": "POST",
    "path": "/gp/workers/{worker_id}/terminations",
    "summary": "Submit termination request",
    "version": "2026-01-01",
@@ -186861,7 +186398,7 @@
        "name": "expiration_date",
        "type": "string",
        "required": false,
-       "description": "Expiry date of the document (YYYY-MM-DD)"
+       "description": "Expiry date of the document (YYYY-MM-DD). When `screening_status` is `approved` and this date is within 60 days from today, or in the past, the request fails with 400."
       },
       {
        "name": "issuance_country",
@@ -191424,6 +190961,12 @@
      "description": "Policy type codes whose approved requests interrupt requests of this policy. Set only when overlap_request_type is ALLOWED_WITH_INTERRUPTION, otherwise null."
     },
     {
+     "name": "attachment_document_description",
+     "type": "string",
+     "required": true,
+     "description": "Description of the document that a time off request of this policy must attach. Null when the policy has no document description."
+    },
+    {
      "name": "auto_approval_inactivity_time_unit",
      "type": "string",
      "required": false,
@@ -192258,6 +191801,12 @@
        "type": "array",
        "required": true,
        "description": "Policy type codes whose approved requests interrupt requests of this policy. Set only when overlap_request_type is ALLOWED_WITH_INTERRUPTION, otherwise null."
+      },
+      {
+       "name": "attachment_document_description",
+       "type": "string",
+       "required": true,
+       "description": "Description of the document that a time off request of this policy must attach. Null when the policy has no document description."
       },
       {
        "name": "auto_approval_inactivity_time_unit",
