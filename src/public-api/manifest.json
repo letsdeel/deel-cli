@@ -57736,6 +57736,7 @@
               "UPLOAD_GOVERNMENT_FEE_RECEIPT",
               "REVIEW_CALL_REQUEST",
               "BOOK_CALL",
+              "MOVE_CASE_TO_NEXT_STEP",
               "REVIEW_CASE_STRATEGY"
              ],
              "description": "The kind of action expected from the assigned party."
@@ -59864,6 +59865,7 @@
             "UPLOAD_GOVERNMENT_FEE_RECEIPT",
             "REVIEW_CALL_REQUEST",
             "BOOK_CALL",
+            "MOVE_CASE_TO_NEXT_STEP",
             "REVIEW_CASE_STRATEGY"
            ],
            "description": "The kind of action expected from the assigned party."
@@ -151029,7 +151031,7 @@
    ],
    "method": "GET",
    "path": "/lookups",
-   "summary": "Retrieve lookup information for currencies, countries, entity types, etc",
+   "summary": "Retrieve lookup information",
    "version": "2026-01-01",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -164954,9 +164956,6 @@
      "name": "type",
      "type": "string",
      "required": true,
-     "enum": [
-      "ACH"
-     ],
      "description": "Payment rail of the method. Only ACH in this version."
     },
     {
@@ -164969,13 +164968,6 @@
      "name": "status",
      "type": "string",
      "required": true,
-     "enum": [
-      "PENDING_VERIFICATION",
-      "VERIFIED",
-      "ON_HOLD",
-      "VERIFICATION_FAILED",
-      "REMOVED"
-     ],
      "description": "PENDING_VERIFICATION until the two micro-deposit amounts are confirmed; VERIFIED once they are; ON_HOLD when the account is verified but the child organization has not completed its own verification yet; VERIFICATION_FAILED after three wrong attempts (it stays so while Deel reviews a bank statement, and becomes VERIFIED on approval); REMOVED after deletion."
     },
     {
@@ -165000,10 +164992,6 @@
      "name": "account_type",
      "type": "string",
      "required": true,
-     "enum": [
-      "CHECKING",
-      "SAVINGS"
-     ],
      "description": "Checking or savings."
     },
     {
@@ -165039,9 +165027,6 @@
      "name": "verification_method",
      "type": "string",
      "required": true,
-     "enum": [
-      "MICRO_DEPOSITS"
-     ],
      "description": "How the account is verified. Only micro-deposits in this version."
     },
     {
@@ -165128,9 +165113,6 @@
      "name": "type",
      "type": "string",
      "required": true,
-     "enum": [
-      "ACH"
-     ],
      "description": "Payment rail of the method. Only ACH in this version."
     },
     {
@@ -165143,13 +165125,6 @@
      "name": "status",
      "type": "string",
      "required": true,
-     "enum": [
-      "PENDING_VERIFICATION",
-      "VERIFIED",
-      "ON_HOLD",
-      "VERIFICATION_FAILED",
-      "REMOVED"
-     ],
      "description": "PENDING_VERIFICATION until the two micro-deposit amounts are confirmed; VERIFIED once they are; ON_HOLD when the account is verified but the child organization has not completed its own verification yet; VERIFICATION_FAILED after three wrong attempts (it stays so while Deel reviews a bank statement, and becomes VERIFIED on approval); REMOVED after deletion."
     },
     {
@@ -165174,10 +165149,6 @@
      "name": "account_type",
      "type": "string",
      "required": true,
-     "enum": [
-      "CHECKING",
-      "SAVINGS"
-     ],
      "description": "Checking or savings."
     },
     {
@@ -165213,9 +165184,6 @@
      "name": "verification_method",
      "type": "string",
      "required": true,
-     "enum": [
-      "MICRO_DEPOSITS"
-     ],
      "description": "How the account is verified. Only micro-deposits in this version."
     },
     {
@@ -170065,7 +170033,7 @@
    ],
    "method": "PATCH",
    "path": "/gp/workers/{worker_id}/banks/{bank_id}",
-   "summary": "Modify bank account",
+   "summary": "Update bank account",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "none",
@@ -174936,7 +174904,7 @@
    ],
    "method": "GET",
    "path": "/reports/payroll/cycles/{cycle_id}/gross-to-net",
-   "summary": "Gets G2N report data for a given payroll cycle by it's ID.",
+   "summary": "Retrieve gross-to-net report data for a payroll cycle",
    "version": "2026-01-01",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -177237,6 +177205,12 @@
      "type": "string",
      "required": true,
      "description": "Identifier of the Global Payroll legal entity the worker is employed by. It must belong to your organization."
+    },
+    {
+     "name": "seniority_level",
+     "type": "string",
+     "required": false,
+     "description": "Seniority level of the worker, by name. It is matched against the organization's seniority levels and added to them when no level has that name, as in the Deel app."
     },
     {
      "name": "payroll_group_id",
@@ -179673,8 +179647,7 @@
          "description": "HRIS organization user ID",
          "sensitive": true
         }
-       ],
-       "sensitive": true
+       ]
       },
       {
        "name": "updated_by_hris_organization_user_profile",
@@ -179770,8 +179743,7 @@
          "description": "HRIS organization user ID",
          "sensitive": true
         }
-       ],
-       "sensitive": true
+       ]
       }
      ]
     },
@@ -179887,8 +179859,7 @@
          "description": "HRIS organization user ID of the assignee",
          "sensitive": true
         }
-       ],
-       "sensitive": true
+       ]
       }
      ]
     },
@@ -180000,8 +179971,7 @@
        "description": "HRIS organization user ID of the recipient",
        "sensitive": true
       }
-     ],
-     "sensitive": true
+     ]
     },
     {
      "name": "actionable_path",
