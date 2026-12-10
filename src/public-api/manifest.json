@@ -6208,7 +6208,10 @@
       "COMPENSATION",
       "CANDIDATE_EMAIL_BLOCKLIST_ENTRY",
       "ORGANIZATION_SETTINGS",
-      "CANDIDATE_FOLLOW_UP_REMINDER"
+      "CANDIDATE_FOLLOW_UP_REMINDER",
+      "NOTE",
+      "ATTACHMENT",
+      "EMAIL_MESSAGE"
      ],
      "description": "Kind of record that changed"
     },
@@ -6307,6 +6310,7 @@
       "OFFER_EXPIRED",
       "OFFER_PENDING_CREATION",
       "OPENING_CREATED",
+      "OPENINGS_BULK_CREATED",
       "OPENING_UPDATED",
       "OPENING_DELETED",
       "OPENING_SUBMITTED_FOR_APPROVAL",
@@ -6329,7 +6333,15 @@
       "CANDIDATE_FOLLOW_UP_REMINDER_DELETED",
       "SCREENING_VERDICT_OVERRIDE_CREATED",
       "SCREENING_VERDICT_OVERRIDE_UPDATED",
-      "SCREENING_VERDICT_OVERRIDE_DELETED"
+      "SCREENING_VERDICT_OVERRIDE_DELETED",
+      "SCREENING_EVALUATION_COMPLETED",
+      "CANDIDATE_NOTE_ADDED",
+      "CANDIDATE_NOTE_UPDATED",
+      "CANDIDATE_NOTE_DELETED",
+      "CANDIDATE_MANUALLY_TAGGED",
+      "CANDIDATE_FILE_UPLOADED",
+      "CANDIDATE_FILE_DELETED",
+      "CANDIDATE_EMAIL_RECEIVED"
      ],
      "description": "What happened to the record"
     },
@@ -7359,7 +7371,7 @@
      "in": "query",
      "type": "array",
      "required": false,
-     "description": "Return only candidates with at least one application from one of these sources (slugs from the application sources endpoint)."
+     "description": "Return only candidates with an application from one of these sources, or with no application and an origin source among them (slugs from the application sources endpoint)."
     },
     {
      "name": "team_ids",
@@ -177553,6 +177565,7 @@
      "name": "type",
      "type": "object",
      "required": false,
+     "description": "Type configuration of the custom field including its data type and type-specific properties",
      "properties": [
       {
        "name": "name",
@@ -177563,6 +177576,7 @@
         "number",
         "date",
         "percentage",
+        "hyperlink",
         "currency",
         "list",
         "multiselect"
@@ -177602,9 +177616,13 @@
        "properties": [
         {
          "name": "provided_by",
-         "type": "array",
+         "type": "string",
          "required": false,
-         "description": "Entities providing access to the custom field"
+         "enum": [
+          "organization",
+          "worker"
+         ],
+         "description": "Entity providing access to the custom field"
         },
         {
          "name": "is_sensitive",
@@ -178537,6 +178555,12 @@
        "description": "Country code."
       },
       {
+       "name": "lineTwo",
+       "type": "string",
+       "required": false,
+       "description": "Second address line."
+      },
+      {
        "name": "locality",
        "type": "string",
        "required": false,
@@ -178801,6 +178825,12 @@
        "description": "The status of the employment contract."
       },
       {
+       "name": "employee_number",
+       "type": "string",
+       "required": false,
+       "description": "The employee number set for this employment. Null when the employment has no employee number."
+      },
+      {
        "name": "voluntarily_left",
        "type": "boolean",
        "required": false,
@@ -178919,6 +178949,13 @@
      "description": "The type of hiring of the employee."
     },
     {
+     "name": "middle_name",
+     "type": "string",
+     "required": false,
+     "description": "The middle name of the employee.",
+     "sensitive": true
+    },
+    {
      "name": "hiring_status",
      "type": "string",
      "required": false,
@@ -178930,6 +178967,17 @@
      "required": false,
      "description": "The nationality of the employee.",
      "sensitive": true
+    },
+    {
+     "name": "person_status",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "ACTIVE",
+      "NOT_STARTED",
+      "INACTIVE"
+     ],
+     "description": "Lifecycle status of the person (worker profile). Null without people_person_status.view."
     },
     {
      "name": "work_location",
@@ -179029,7 +179077,7 @@
        "name": "type",
        "type": "string",
        "required": false,
-       "description": "Field name (the JSONB key from hris_employment_eligibility.eligibility_data, e.g. socialSecurity, idNumber, taxIdentificationNumber)."
+       "description": "Field name (the JSONB key from hris_employment_eligibility.eligibility_data, e.g. socialSecurity, idNumber, taxIdentificationNumber). For PEO workers, socialSecurity comes from the PEO contract."
       },
       {
        "name": "value",
@@ -194234,6 +194282,187 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "time-tracking",
+    "interpreted-hours",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/time_tracking/interpreted_hours",
+   "summary": "List Interpreted Approved Hours of a Payroll Cycle",
+   "version": "2026-12-09",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "contract_ids",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Cycle form: contract IDs, at most 50. Repeat the parameter for each ID; a comma-separated value is also read. All must belong to the caller organization. Use with payroll_event_id."
+    },
+    {
+     "name": "payroll_event_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Cycle form: payroll cycle ID the interpreted hours belong to. Use with contract_ids."
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Cycle form: shifts per page, 1 to 100. Defaults to 100."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Cycle form: next_cursor from the previous page; omit for the first page."
+    },
+    {
+     "name": "contract_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Shift form: the one contract the shifts belong to. Must belong to the caller organization. Use with shift_ids."
+    },
+    {
+     "name": "shift_ids",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Shift form: time-tracking shift IDs of contract_id, at most 50. Repeat the parameter for each ID; a comma-separated value is also read. IDs that do not belong to contract_id are left out of the response."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "lines",
+     "type": "array",
+     "required": true,
+     "description": "Pay lines of the shift. Empty when none of its rows is priced.",
+     "properties": [
+      {
+       "name": "rate",
+       "type": "number",
+       "required": true,
+       "description": "Rate the line is paid at, or null when the line has none."
+      },
+      {
+       "name": "rate_type",
+       "type": "string",
+       "required": true,
+       "description": "How rate applies, such as a multiplier."
+      },
+      {
+       "name": "time_unit",
+       "type": "string",
+       "required": true,
+       "description": "Unit of time_amount."
+      },
+      {
+       "name": "time_amount",
+       "type": "number",
+       "required": true,
+       "description": "Amount of time on the line, in time_unit."
+      },
+      {
+       "name": "time_windows",
+       "type": "array",
+       "required": true,
+       "description": "Clock intervals the line was earned in. Empty when the line has none.",
+       "properties": [
+        {
+         "name": "end",
+         "type": "string",
+         "required": true,
+         "description": "End of the clock interval, ISO 8601."
+        },
+        {
+         "name": "start",
+         "type": "string",
+         "required": true,
+         "description": "Start of the clock interval, ISO 8601."
+        }
+       ]
+      },
+      {
+       "name": "time_category",
+       "type": "string",
+       "required": true,
+       "description": "Pay category of the line, as the payroll policy names it."
+      }
+     ]
+    },
+    {
+     "name": "errors",
+     "type": "array",
+     "required": true,
+     "description": "Distinct errors recorded on the shift rows, sorted. Empty when the shift has none. Errored rows are not pay lines.",
+     "properties": [
+      {
+       "name": "error_code",
+       "type": "string",
+       "required": true,
+       "description": "Error code the interpreter recorded on one of the shift rows."
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the shift in the approved timesheet."
+    },
+    {
+     "name": "approval",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "TIMELY",
+      "LATE_APPROVED"
+     ],
+     "description": "Whether the shift was approved on time or late."
+    },
+    {
+     "name": "shift_id",
+     "type": "string",
+     "required": true,
+     "description": "Time-tracking shift ID."
+    },
+    {
+     "name": "contract_id",
+     "type": "string",
+     "required": true,
+     "description": "Contract the shift belongs to."
+    },
+    {
+     "name": "payroll_cycle_id",
+     "type": "string",
+     "required": true,
+     "description": "Payroll cycle the hours belong to."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-09",
+     "beta_until": "2027-03-09T00:00:00.000Z",
      "sunset_at": null
     }
    ],
