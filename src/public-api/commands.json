@@ -562,6 +562,7 @@
  {"method": "POST", "path": "/time_offs/review", "command": "deel time-off reviews create"},
  {"method": "PATCH", "path": "/time_offs/{time_off_id}", "command": "deel time-off update <time_off_id>"},
  {"method": "POST", "path": "/time_offs/validate", "command": "deel time-off validations create"},
+ {"method": "GET", "path": "/time_tracking/interpreted_hours", "command": "deel time-tracking interpreted-hours list"},
  {"method": "POST", "path": "/time-tracking/projects/{project_id}/contracts", "command": "deel time-tracking projects contracts create <project_id>"},
  {"method": "DELETE", "path": "/time-tracking/projects/{project_id}/contracts/{contract_id}", "command": "deel time-tracking projects contracts delete <project_id> <contract_id>"},
  {"method": "GET", "path": "/time-tracking/projects/{project_id}/contracts", "command": "deel time-tracking projects contracts list <project_id>"},
