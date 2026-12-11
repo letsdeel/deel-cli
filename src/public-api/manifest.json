@@ -419,14 +419,14 @@
     "update"
    ],
    "method": "PATCH",
-   "path": "/roles/{roleId}",
+   "path": "/roles/{role_id}",
    "summary": "Update organization custom role",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "data",
    "params": [
     {
-     "name": "roleId",
+     "name": "role_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -496,7 +496,7 @@
     "positionals": [
      {
       "label": "roleId",
-      "param": "roleId"
+      "param": "role_id"
      }
     ],
     "scopes": [],
@@ -11182,6 +11182,113 @@
    "command": [
     "ats",
     "interviews",
+    "cancellations",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-cancellations",
+   "summary": "Cancel an interview of an application",
+   "version": "2026-12-10",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": false,
+     "description": "Free-text reason for the cancellation, also shown to the calendar booking attendees"
+    },
+    {
+     "name": "expected_status_enum",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "SCHEDULE_NEEDED",
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT",
+      "SLOTS_SUBMITTED",
+      "SCHEDULED",
+      "RESCHEDULE_REQUESTED",
+      "CANCELLED",
+      "COMPLETED"
+     ],
+     "description": "The interview's status_enum as last read. If it changed since, nothing is cancelled and a 409 precondition_failed is returned."
+    },
+    {
+     "name": "cancellation_reason_id",
+     "type": "string",
+     "required": false,
+     "description": "ID of a cancellation reason from ats_reasons_list with reason_group_slug=INTERVIEW_CANCELLATION"
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the interview"
+    },
+    {
+     "name": "status_enum",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "CANCELLED"
+     ],
+     "description": "Status of the interview after the cancellation"
+    },
+    {
+     "name": "application_activity_id",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-10",
+     "beta_until": "2027-03-10T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
     "list"
    ],
    "method": "GET",
@@ -11843,6 +11950,125 @@
    "command": [
     "ats",
     "interviews",
+    "reschedule-requests",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/reschedule-requests",
+   "summary": "Send a reschedule request for an interview",
+   "version": "2026-12-10",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "reason",
+     "type": "string",
+     "required": false,
+     "description": "Free-text note on why the interview is being rescheduled, stored on the interview"
+    },
+    {
+     "name": "email_template_id",
+     "type": "string",
+     "required": false,
+     "description": "ID of a published email template from ats_email_templates_list that contains the interview.time and interview.bookingLink placeholders. Defaults to the organization's reschedule request email template."
+    },
+    {
+     "name": "expected_starts_at",
+     "type": "string",
+     "required": false,
+     "description": "The interview's starts_at as last read. If it changed since, nothing is cancelled or sent and a 409 precondition_failed is returned."
+    },
+    {
+     "name": "expected_status_enum",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "SCHEDULE_NEEDED",
+      "LINK_SENT",
+      "SLOT_REQUEST_SENT",
+      "SLOTS_SUBMITTED",
+      "SCHEDULED",
+      "RESCHEDULE_REQUESTED",
+      "CANCELLED",
+      "COMPLETED"
+     ],
+     "description": "The interview's status_enum as last read. If it changed since, nothing is cancelled or sent and a 409 precondition_failed is returned."
+    },
+    {
+     "name": "cancellation_reason_id",
+     "type": "string",
+     "required": false,
+     "description": "ID of a cancellation reason from ats_reasons_list with reason_group_slug=INTERVIEW_CANCELLATION, stored on the interview"
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the interview"
+    },
+    {
+     "name": "status_enum",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "RESCHEDULE_REQUESTED"
+     ],
+     "description": "Status of the interview after the reschedule request"
+    },
+    {
+     "name": "application_activity_id",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-10",
+     "beta_until": "2027-03-10T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
     "schedules",
     "update"
    ],
@@ -11928,6 +12154,312 @@
      {
       "label": "application_activity_id",
       "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
+    "slot-requests",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-slot-requests",
+   "summary": "List the slot requests of an interview",
+   "version": "2026-12-10",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the slot request, used to confirm one of its proposed times"
+    },
+    {
+     "name": "timeslots",
+     "type": "array",
+     "required": true,
+     "description": "Times the candidate proposed, in the order they proposed them",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the proposed time"
+      },
+      {
+       "name": "ends_at",
+       "type": "string",
+       "required": true,
+       "description": "End of the proposed time"
+      },
+      {
+       "name": "starts_at",
+       "type": "string",
+       "required": true,
+       "description": "Start of the proposed time, to send as starts_at when confirming it"
+      },
+      {
+       "name": "is_available",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether the interviewers are still free at this time. Null when the request is not SUBMITTED or availability could not be checked."
+      },
+      {
+       "name": "is_confirmed",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether this proposed time was the one confirmed"
+      }
+     ]
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the request expires. After that its times can no longer be confirmed."
+    },
+    {
+     "name": "status_enum",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "PENDING",
+      "SUBMITTED",
+      "CONFIRMED",
+      "DISMISSED",
+      "EXPIRED"
+     ],
+     "description": "Status of the slot request. Only a SUBMITTED request can be confirmed."
+    },
+    {
+     "name": "confirmed_at",
+     "type": "string",
+     "required": true,
+     "description": "When one of the proposed times was confirmed, null until then"
+    },
+    {
+     "name": "submitted_at",
+     "type": "string",
+     "required": true,
+     "description": "When the candidate submitted their times, null until they do"
+    },
+    {
+     "name": "candidate_timezone",
+     "type": "string",
+     "required": true,
+     "description": "IANA timezone the candidate proposed their times in, null until they submit"
+    },
+    {
+     "name": "requested_slot_count",
+     "type": "integer",
+     "required": true,
+     "description": "Number of times the candidate was asked to propose"
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-10",
+     "beta_until": "2027-03-10T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "interviews",
+    "slot-requests",
+    "update"
+   ],
+   "method": "PATCH",
+   "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-slot-requests/{interview_slot_request_id}",
+   "summary": "Update a slot request with a confirmed time",
+   "version": "2026-12-10",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "application_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the application the interview belongs to"
+    },
+    {
+     "name": "application_activity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the interview scheduling activity of the application"
+    },
+    {
+     "name": "interview_slot_request_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the slot request, from ats_interview_slot_requests_list"
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "starts_at",
+     "type": "string",
+     "required": true,
+     "description": "Start of the proposed time to book, exactly as returned in the starts_at of one of its timeslots"
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the slot request, used to confirm one of its proposed times"
+    },
+    {
+     "name": "timeslots",
+     "type": "array",
+     "required": true,
+     "description": "Times the candidate proposed, in the order they proposed them",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier of the proposed time"
+      },
+      {
+       "name": "ends_at",
+       "type": "string",
+       "required": true,
+       "description": "End of the proposed time"
+      },
+      {
+       "name": "starts_at",
+       "type": "string",
+       "required": true,
+       "description": "Start of the proposed time, to send as starts_at when confirming it"
+      },
+      {
+       "name": "is_available",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether the interviewers are still free at this time. Null when the request is not SUBMITTED or availability could not be checked."
+      },
+      {
+       "name": "is_confirmed",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether this proposed time was the one confirmed"
+      }
+     ]
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the request expires. After that its times can no longer be confirmed."
+    },
+    {
+     "name": "status_enum",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "PENDING",
+      "SUBMITTED",
+      "CONFIRMED",
+      "DISMISSED",
+      "EXPIRED"
+     ],
+     "description": "Status of the slot request. Only a SUBMITTED request can be confirmed."
+    },
+    {
+     "name": "confirmed_at",
+     "type": "string",
+     "required": true,
+     "description": "When one of the proposed times was confirmed, null until then"
+    },
+    {
+     "name": "submitted_at",
+     "type": "string",
+     "required": true,
+     "description": "When the candidate submitted their times, null until they do"
+    },
+    {
+     "name": "candidate_timezone",
+     "type": "string",
+     "required": true,
+     "description": "IANA timezone the candidate proposed their times in, null until they submit"
+    },
+    {
+     "name": "requested_slot_count",
+     "type": "integer",
+     "required": true,
+     "description": "Number of times the candidate was asked to propose"
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-10",
+     "beta_until": "2027-03-10T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "application_id",
+      "param": "application_id"
+     },
+     {
+      "label": "application_activity_id",
+      "param": "application_activity_id"
+     },
+     {
+      "label": "interview_slot_request_id",
+      "param": "interview_slot_request_id"
      }
     ],
     "scopes": [],
@@ -16878,7 +17410,7 @@
    "method": "GET",
    "path": "/ats/job-postings",
    "summary": "Retrieve ATS job postings",
-   "version": "2026-01-01",
+   "version": "2026-12-10",
    "bodyKind": "none",
    "bodyWrapper": "none",
    "params": [
@@ -17304,6 +17836,11 @@
    "versions": [
     {
      "version": "2026-01-01",
+     "beta_until": null,
+     "sunset_at": null
+    },
+    {
+     "version": "2026-12-10",
      "beta_until": null,
      "sunset_at": null
     }
@@ -17743,6 +18280,11 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
+     "sunset_at": null
+    },
+    {
+     "version": "2026-12-10",
+     "beta_until": "2027-03-10T00:00:00.000Z",
      "sunset_at": null
     }
    ],
@@ -24074,13 +24616,13 @@
      "name": "is_payslip_access_allowed",
      "type": "boolean",
      "required": true,
-     "description": "Worker access to payslips"
+     "description": "Whether the worker allows the organization (the employer) to see their payslips. The worker can always see their own payslips. When false or not set, an organization token gets 403 on GET /eor/workers/{worker_id}/payslips."
     },
     {
      "name": "is_compliance_access_allowed",
      "type": "boolean",
      "required": true,
-     "description": "Worker access to compliance documents"
+     "description": "Whether the worker allows the organization (the employer) to see their compliance documents. When false or not set, the organization cannot see them."
     }
    ],
    "fileFields": [],
@@ -24662,13 +25204,13 @@
      "name": "is_payslip_access_allowed",
      "type": "boolean",
      "required": false,
-     "description": "Worker access to payslips"
+     "description": "Whether the worker allows the organization (the employer) to see their payslips. The worker can always see their own payslips. When false or not set, an organization token gets 403 on GET /eor/workers/{worker_id}/payslips."
     },
     {
      "name": "is_compliance_access_allowed",
      "type": "boolean",
      "required": false,
-     "description": "Worker access to compliance documents"
+     "description": "Whether the worker allows the organization (the employer) to see their compliance documents. When false or not set, the organization cannot see them."
     }
    ],
    "beta": true,
@@ -24768,13 +25310,13 @@
      "name": "is_payslip_access_allowed",
      "type": "boolean",
      "required": false,
-     "description": "Worker access to payslips"
+     "description": "Whether the worker allows the organization (the employer) to see their payslips. The worker can always see their own payslips. When false or not set, an organization token gets 403 on GET /eor/workers/{worker_id}/payslips."
     },
     {
      "name": "is_compliance_access_allowed",
      "type": "boolean",
      "required": false,
-     "description": "Worker access to compliance documents"
+     "description": "Whether the worker allows the organization (the employer) to see their compliance documents. When false or not set, the organization cannot see them."
     }
    ],
    "fileFields": [],
@@ -34201,7 +34743,7 @@
        "name": "cover_all",
        "type": "boolean",
        "required": false,
-       "description": "Flag indicating if benefit will fully cover the employee."
+       "description": "Flag indicating if benefit will fully cover the employee. In France, cover_all set to true is only supported for the Unisure provider; for other providers in France, set it to false and send a contribution."
       },
       {
        "name": "provider_id",
@@ -39452,6 +39994,48 @@
      "description": "Include additional fields in the response. Multiple values can be passed as comma-separated list."
     },
     {
+     "name": "return_worker_options",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `return_worker_options`; the response is the same with or without it."
+    },
+    {
+     "name": "include_custom_fields",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `include_custom_fields`; the response is the same with or without it."
+    },
+    {
+     "name": "display_mode",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `display_mode`; the response is the same with or without it."
+    },
+    {
+     "name": "return_nesting_level",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `return_nesting_level`; the response is the same with or without it."
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `limit`; the response is the same with or without it."
+    },
+    {
+     "name": "offset",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Ignored. This endpoint returns one contract and does not read `offset`; the response is the same with or without it."
+    },
+    {
      "name": "contract_id",
      "in": "path",
      "type": "string",
@@ -39474,21 +40058,87 @@
      "type": "string",
      "required": true,
      "enum": [
-      "ongoing_time_based",
-      "milestones",
-      "time_based",
-      "pay_as_you_go_time_based",
+      "akai",
+      "anon_report_fee",
+      "ats_subscription_fee",
+      "background_check_standalone_payment",
+      "benefits_admin_monthly_platform_fee",
+      "bundle_commitment_fee",
       "commission",
-      "payg_milestones",
-      "payg_tasks",
       "contractor_outside_deel",
-      "eor",
-      "unknown",
+      "contractor_provisional_credit",
+      "contractor_subscription_fee",
+      "contractor_withdrawal_refund",
+      "crypto_payout",
+      "debt_authorization",
+      "deel_ai_workforce",
+      "deel_card_fee",
+      "deel_compensation",
+      "deel_hris",
+      "deel_it_order_statement",
+      "deel_percentage_fee",
+      "deel_talent_fee",
+      "deel_workforce_planning_fee",
+      "dlusd_offramp",
+      "EAG",
       "employee",
+      "engage_monthly_subscription_fee",
+      "entity_management",
+      "entity_setup_service",
+      "eor",
+      "eor_management_fee",
+      "eor_msa",
+      "eor_one_off_management_fee",
+      "ep_client_agreement",
+      "expense_card",
+      "expense_management_fee",
+      "fee_merge",
       "global_payroll",
-      "shield_msa",
+      "gp_client_agreement",
+      "health_insurance_standalone_payment",
+      "hofy_standalone_payment",
+      "hris_direct_contractor",
       "hris_direct_employee",
-      "peo"
+      "hris_service_agreement",
+      "ic_contract_fees",
+      "ic_maintenance_platform_fee",
+      "implementation_delay",
+      "IMPLEMENTATION_PROJECT_MANAGEMENT_FEE",
+      "integration_services_fee",
+      "intercompany",
+      "late_payment_fee",
+      "managed_hr_monthly_subscription_fee",
+      "milestones",
+      "missing_saas_fees",
+      "netx_fee",
+      "office_solutions",
+      "one_off_mobility_service_fee",
+      "one_off_service_fee",
+      "ongoing_time_based",
+      "on_platform_refund",
+      "pay_as_you_go_time_based",
+      "payg_milestones",
+      "PAYGROUP",
+      "payg_tasks",
+      "payment_processing_fee",
+      "payroll_merge",
+      "peo",
+      "peo_csa",
+      "peo_service_fee",
+      "power_of_attorney",
+      "prepaid_billing",
+      "prepaid_billing_expired_credits",
+      "prepaid_funding_statement",
+      "SAFEGUARD",
+      "shield_msa",
+      "time_based",
+      "travel_insurance_standalone_payment",
+      "unknown",
+      "usp_service_fee",
+      "wallet_chargeback_recovery_funding_statement",
+      "wework_standalone_payment",
+      "withdrawal_refund_cancellation",
+      "mobility_subscription_service_fee"
      ],
      "description": "Type of a contract."
     },
@@ -39578,7 +40228,7 @@
        "name": "team",
        "type": "object",
        "required": true,
-       "description": "Team information for the client organization.",
+       "description": "Team information for the client organization, or null when the contract has no team.",
        "properties": [
         {
          "name": "id",
@@ -40077,7 +40727,7 @@
       },
       {
        "name": "work_hours_per_week",
-       "type": "integer",
+       "type": "number",
        "required": true,
        "description": "Total number of working hours per week"
       }
@@ -40184,6 +40834,26 @@
        "type": "boolean",
        "required": false,
        "description": "Non-solicitation clause state on the active EOR SOW. Null when not yet populated."
+      },
+      {
+       "name": "probation_period_metadata",
+       "type": "object",
+       "required": false,
+       "description": "How the probation period of an EOR contract was entered. Null when the contract has no probation period.",
+       "properties": [
+        {
+         "name": "time_unit",
+         "type": "string",
+         "required": false,
+         "description": "Unit the probation period was set in: DAY, WEEK or MONTH. Defaults to DAY."
+        },
+        {
+         "name": "display_value",
+         "type": "number",
+         "required": false,
+         "description": "Probation period expressed in time_unit."
+        }
+       ]
       }
      ],
      "sensitive": true
@@ -40264,6 +40934,50 @@
        "type": "string",
        "required": false,
        "description": "Gross variable bonus."
+      },
+      {
+       "name": "variable_compensations",
+       "type": "array",
+       "required": false,
+       "description": "Variable compensations of the contract. Empty when the contract has none or the caller may not view compensation.",
+       "properties": [
+        {
+         "name": "rate",
+         "type": "string",
+         "required": false,
+         "description": "Rate of the variable compensation."
+        },
+        {
+         "name": "scale",
+         "type": "string",
+         "required": false,
+         "description": "How often the variable compensation is paid."
+        },
+        {
+         "name": "title",
+         "type": "string",
+         "required": false,
+         "description": "Title of the variable compensation."
+        },
+        {
+         "name": "currency",
+         "type": "string",
+         "required": false,
+         "description": "Currency code of the variable compensation."
+        },
+        {
+         "name": "effective_date",
+         "type": "string",
+         "required": false,
+         "description": "Date the variable compensation takes effect. For older compensations with no recorded effective date, the payment cycle day number."
+        },
+        {
+         "name": "variable_compensation_type",
+         "type": "string",
+         "required": false,
+         "description": "Type of the variable compensation, for example FIXED or PERCENTAGE."
+        }
+       ]
       }
      ],
      "sensitive": true
@@ -40277,6 +40991,12 @@
       "OFF_PLATFORM"
      ],
      "description": "Whether the contract is paid through Deel (`STANDARD`) or outside Deel (`OFF_PLATFORM`). Applies to IC contracts only."
+    },
+    {
+     "name": "block_contract_countersign_until_deposit_paid",
+     "type": "boolean",
+     "required": false,
+     "description": "Whether countersigning an EOR contract is blocked until its deposit invoice is paid. This endpoint does not load the flag, so it currently always returns false."
     }
    ],
    "versions": [
@@ -42959,7 +43679,7 @@
    ],
    "method": "GET",
    "path": "/eor/workers/contracts/{contract_id}/offer-letter",
-   "summary": "Preview job offer letter",
+   "summary": "Get job offer letter",
    "version": "2026-01-01",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -43804,7 +44524,7 @@
    ],
    "method": "POST",
    "path": "/eor/workers/contracts/{contract_id}/signatures",
-   "summary": "Sign a contract ",
+   "summary": "Submit employee contract signature",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "data",
@@ -43814,7 +44534,7 @@
      "in": "path",
      "type": "string",
      "required": true,
-     "description": "The unique identifier of the employee contract."
+     "description": "The id of the EOR contract, the same id the client uses. The id of the Employment Agreement is not accepted."
     }
    ],
    "bodyProps": [
@@ -43837,7 +44557,8 @@
     {
      "name": "created",
      "type": "boolean",
-     "required": true
+     "required": true,
+     "description": "Whether the signature was recorded."
     }
    ],
    "versions": [
@@ -44807,7 +45528,7 @@
        "name": "team",
        "type": "object",
        "required": true,
-       "description": "Team information for the client organization.",
+       "description": "Team information for the client organization, or null when the contract has no team.",
        "properties": [
         {
          "name": "id",
@@ -57749,7 +58470,10 @@
               "REVIEW_CALL_REQUEST",
               "BOOK_CALL",
               "MOVE_CASE_TO_NEXT_STEP",
-              "REVIEW_CASE_STRATEGY"
+              "REVIEW_CASE_STRATEGY",
+              "REVIEW_CANCELLATION_REQUEST",
+              "REVIEW_PETITION",
+              "NATIONALITY_REVIEW"
              ],
              "description": "The kind of action expected from the assigned party."
             },
@@ -59878,7 +60602,10 @@
             "REVIEW_CALL_REQUEST",
             "BOOK_CALL",
             "MOVE_CASE_TO_NEXT_STEP",
-            "REVIEW_CASE_STRATEGY"
+            "REVIEW_CASE_STRATEGY",
+            "REVIEW_CANCELLATION_REQUEST",
+            "REVIEW_PETITION",
+            "NATIONALITY_REVIEW"
            ],
            "description": "The kind of action expected from the assigned party."
           },
@@ -174595,7 +175322,7 @@
      "in": "path",
      "type": "string",
      "required": true,
-     "description": "The ID of the worker whose payslip download link is being requested."
+     "description": "The HRIS profile ID (UUID) of the worker, the same ID that GET /people returns. The worker must belong to the organization of the token."
     },
     {
      "name": "payslip_id",
@@ -174613,7 +175340,7 @@
      "name": "url",
      "type": "string",
      "required": true,
-     "description": "The URL to download the payslip PDF."
+     "description": "The URL to download the payslip PDF. It expires after 5 minutes; do not store it."
     }
    ],
    "versions": [
@@ -174852,7 +175579,7 @@
      "in": "path",
      "type": "string",
      "required": true,
-     "description": "The ID of the worker whose payslips are being retrieved."
+     "description": "The HRIS profile ID (UUID) of the worker, the same ID that GET /people returns. The worker must belong to the organization of the token."
     }
    ],
    "bodyProps": [],
@@ -179337,13 +180064,13 @@
      "name": "cal_com_url",
      "type": "string",
      "required": false,
-     "description": "A link to schedule call with HRX Manager"
+     "description": "Same value as `cal_com_link`. Null when the HRX manager has no scheduling link set up."
     },
     {
      "name": "cal_com_link",
      "type": "string",
      "required": true,
-     "description": "A link to schedule a call with the HRX manager"
+     "description": "A link to schedule a call with the HRX manager. Null when the HRX manager has no scheduling link set up; the worker can contact support@deel.com instead."
     }
    ],
    "versions": [
