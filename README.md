@@ -325,6 +325,8 @@ Only `y` or `yes` (any case) goes on. `n`, an empty line, Ctrl-D, or no answer w
 
 Every mutating request (`POST`/`PUT`/`PATCH`/`DELETE`) to the REST API carries an `Idempotency-Key` (`deel app run` is not one: it calls the MCP endpoint and sends none). By default each run of a command gets a **new random key** (UUIDv4), and the CLI's own retries of that request (on `429` or `5xx`) reuse it, so a retried request runs at most once. Running the same command again is a new operation: `disable`, `enable`, `disable` ends disabled, and two identical `create` runs create two resources.
 
+For retryable `429` and `5xx` responses, the CLI waits for the number of seconds or the HTTP date in `Retry-After`. If the wait exceeds the timer limit (about 25 days), the CLI returns the error instead of retrying early.
+
 To make a re-run a safe retry of an earlier run, for example after a timeout left you unsure whether it went through, pass the same key both times with `--idempotency-key <value>` (see the key with `--debug`). Within 24 hours the API then answers a repeated `POST`, `PUT` or `PATCH` with the first response instead of running it again. A key reused for a different request (another method, path or body) is rejected with `409 IDEMPOTENCY_KEY_REUSED`. The exception is a call that must act every time it runs, such as `deel webhooks test`: it is sent once, with no retry and no automatic key (an explicit `--idempotency-key` is still sent).
 
 ## Webhooks
