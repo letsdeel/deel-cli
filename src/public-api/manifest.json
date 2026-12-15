@@ -6211,7 +6211,8 @@
       "CANDIDATE_FOLLOW_UP_REMINDER",
       "NOTE",
       "ATTACHMENT",
-      "EMAIL_MESSAGE"
+      "EMAIL_MESSAGE",
+      "APPLICATION_FORM"
      ],
      "description": "Kind of record that changed"
     },
@@ -6341,7 +6342,9 @@
       "CANDIDATE_MANUALLY_TAGGED",
       "CANDIDATE_FILE_UPLOADED",
       "CANDIDATE_FILE_DELETED",
-      "CANDIDATE_EMAIL_RECEIVED"
+      "CANDIDATE_EMAIL_RECEIVED",
+      "APPLICATION_FORM_CREATED",
+      "APPLICATION_FORM_UPDATED"
      ],
      "description": "What happened to the record"
     },
@@ -12074,7 +12077,7 @@
    ],
    "method": "PATCH",
    "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/scheduled-interviews",
-   "summary": "Set the time of an interview",
+   "summary": "Set the time or interviewers of an interview",
    "version": "2026-11-02",
    "bodyKind": "json",
    "bodyWrapper": "data",
@@ -12098,14 +12101,14 @@
     {
      "name": "timezone",
      "type": "string",
-     "required": true,
-     "description": "IANA timezone of the interview, used in the invitations"
+     "required": false,
+     "description": "IANA timezone of the interview, used in the invitations. Must be sent together with starts_at"
     },
     {
      "name": "starts_at",
      "type": "string",
-     "required": true,
-     "description": "Start of the interview, normally the start_time of an available slot"
+     "required": false,
+     "description": "Start of the interview, normally the start_time of an available slot. Must be sent together with timezone"
     },
     {
      "name": "expected_starts_at",
@@ -12113,6 +12116,35 @@
      "required": false,
      "nullable": true,
      "description": "Optional precondition: the interview's starts_at as last read, or null when it was not scheduled. If it changed since, nothing is booked and a 409 precondition_failed is returned."
+    },
+    {
+     "name": "interviewer_pool_id",
+     "type": "string",
+     "required": false,
+     "description": "ID of an interviewer pool to assign the interview to. Cannot be combined with participant_hris_organization_user_ids; to leave a pool, send participant_hris_organization_user_ids with interviewer_assignment_type FIXED. Requires expected_participant_hris_organization_user_ids"
+    },
+    {
+     "name": "interviewer_assignment_type",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "FIXED",
+      "ROUND_ROBIN",
+      "POOL"
+     ],
+     "description": "How the interview is assigned to interviewers. Only valid together with participant_hris_organization_user_ids or interviewer_pool_id: FIXED needs at least one interviewer, ROUND_ROBIN at least two, POOL needs interviewer_pool_id"
+    },
+    {
+     "name": "participant_hris_organization_user_ids",
+     "type": "array",
+     "required": false,
+     "description": "The complete new list of interviewers, replacing the current ones. Cannot be combined with interviewer_pool_id. Requires expected_participant_hris_organization_user_ids"
+    },
+    {
+     "name": "expected_participant_hris_organization_user_ids",
+     "type": "array",
+     "required": false,
+     "description": "Precondition: the participant_hris_organization_user_id of every application_activity_participations entry of the interview as last read from ats_interviews_list, empty when it has none. Required when any interviewer field is sent; optional on a time-only call. Whenever sent it is compared as a set, and if it changed since, nothing is changed and a 409 precondition_failed is returned."
     }
    ],
    "fileFields": [],
@@ -22053,7 +22085,7 @@
      "in": "path",
      "type": "string",
      "required": true,
-     "description": "Public invoice identifier (UUID) for the invoice whose PDF URL is returned."
+     "description": "Public invoice identifier (21-character id) for the invoice whose PDF URL is returned."
     }
    ],
    "bodyProps": [],
@@ -32745,7 +32777,7 @@
    ],
    "method": "POST",
    "path": "/eor/workers/contracts/{contract_id}/project-assignment/acknowledge",
-   "summary": "Acknowledge assignment agreement",
+   "summary": "Submit assignment agreement acknowledgment",
    "version": "2026-06-12",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -35236,7 +35268,7 @@
        "name": "dob",
        "type": "string",
        "required": false,
-       "description": "Employee's date of birth in YYYY-MM-DD format. The employee must be at least 18 years old."
+       "description": "Employee's date of birth in YYYY-MM-DD format, before today (UTC). Worker cannot be under 18 years old."
       },
       {
        "name": "gender",
@@ -46590,7 +46622,7 @@
        "name": "dob",
        "type": "string",
        "required": false,
-       "description": "Employee's date of birth in YYYY-MM-DD format. The employee must be at least 18 years old."
+       "description": "Employee's date of birth in YYYY-MM-DD format, before today (UTC). Worker cannot be under 18 years old."
       },
       {
        "name": "employee_type",
@@ -69775,11 +69807,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -71035,11 +71066,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -83284,11 +83314,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -89328,11 +89357,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -95542,11 +95570,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -115145,11 +115172,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -132803,11 +132829,10 @@
      "description": "Reason the clearance request was canceled, absent unless the status is CANCELED"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -133597,11 +133622,10 @@
      "description": "Reason the clearance request was canceled, absent unless the status is CANCELED"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -135650,11 +135674,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -135705,7 +135728,7 @@
          "name": "addons",
          "type": "array",
          "required": true,
-         "description": "Addon bundles attached to this contract. At most one service and one warranty; a device takes both or neither, and an accessory takes none (empty array). Server derives the type from each `bundle`.",
+         "description": "Addon bundles attached to this contract. At most one service and one warranty; a device requires both unless `acquisition_type` is `REUSE` (a device without both is rejected with 422), and an accessory takes none (empty array). Server derives the type from each `bundle`.",
          "properties": [
           {
            "name": "bundle",
@@ -147079,11 +147102,10 @@
      "description": "Warehouse type. Always ORGANIZATION for this endpoint."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -147584,11 +147606,10 @@
      "description": "Warehouse type. Always ORGANIZATION for this endpoint."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-15",
-     "beta_until": "2026-12-15T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -202091,14 +202112,14 @@
     "update"
    ],
    "method": "PATCH",
-   "path": "/timesheets/presets/{id}",
+   "path": "/timesheets/presets/{preset_id}",
    "summary": "Update Hourly Report Preset",
    "version": "2026-01-01",
    "bodyKind": "json",
    "bodyWrapper": "data",
    "params": [
     {
-     "name": "id",
+     "name": "preset_id",
      "in": "path",
      "type": "string",
      "required": true,
@@ -202147,7 +202168,7 @@
     "positionals": [
      {
       "label": "id",
-      "param": "id"
+      "param": "preset_id"
      }
     ],
     "scopes": [],
