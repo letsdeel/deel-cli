@@ -341,5 +341,20 @@ export function errorFromResponse(status: number, json: unknown, requestId: stri
     next = payload.next;
   }
 
+  if (status === 403 && code === GATEWAY_INSUFFICIENT_SCOPES) return withRequestId(insufficientScope(message, next), requestId);
+
   return withRequestId(new CliError(code, message, next), requestId);
+}
+
+// The gateway's 403 for a token that holds none of the scopes the endpoint accepts. Its message ends with
+// "... the following scopes: a, b", and holding any one of them is enough.
+const GATEWAY_INSUFFICIENT_SCOPES = "INSUFFICIENT_SCOPES";
+
+function insufficientScope(message: string, next: string | undefined): CliError {
+  const named = /scopes?:\s*([\w:.,\s-]+?)\.?$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean) ?? [];
+  const hint =
+    named.length > 0
+      ? `This login lacks ${named.length > 1 ? `any of the scopes ${named.join(", ")}` : `the scope ${named[0]}`}. Run 'deel auth login --scopes ${named[0]}' to sign in with it; list the scopes you already have too, since a login only gets the scopes it asks for ('deel auth status' shows them). For a personal access token, add the scope to the token.`
+      : "This login lacks a scope the command needs. Run 'deel auth login --scopes <scope>' with it, listing the scopes you already have too ('deel auth status' shows them). For a personal access token, add the scope to the token.";
+  return new CliError("auth.insufficient_scope", message, next ?? hint);
 }

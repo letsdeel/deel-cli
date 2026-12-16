@@ -456,7 +456,7 @@ test("execute() does not split page out of a response that has no data envelope"
   assert.deepEqual(parsed.data, { items: [], page: { cursor: "x", has_next_page: false } });
 });
 
-test("execute() maps the public API error envelope of the logs endpoints unchanged", async () => {
+test("execute() maps the public API error envelope of the logs endpoints, a missing scope included", async () => {
   const { ctx, io } = ctxWith(() => ({
     status: 403,
     headers: {},
@@ -470,8 +470,9 @@ test("execute() maps the public API error envelope of the logs endpoints unchang
   await assert.rejects(
     () => execute(logsListDescriptor, { flags: {}, files: {} }, ctx, JSON_OUT),
     (error: any) => {
-      assert.equal(error.code, "INSUFFICIENT_SCOPES");
+      assert.equal(error.code, "auth.insufficient_scope");
       assert.equal(error.message, "Missing required scope: api-logs:read");
+      assert.match(error.next, /deel auth login --scopes api-logs:read/);
       assert.equal(error.requestId, "req-fixed-id");
       return true;
     },
@@ -642,6 +643,27 @@ test("errorFromResponse reads the message from a nested error list and from resp
   assert.equal(nested.message, "SCIM job profiles could not be resolved");
   const wrapped = errorFromResponse(400, { statusCode: 400, responseMessage: { message: "Missing a user header" } }, "req-2");
   assert.deepEqual([wrapped.code, wrapped.message], ["http.400", "Missing a user header"]);
+});
+
+test("errorFromResponse maps the gateway's missing-scope 403 to auth.insufficient_scope with a next step", () => {
+  const body = (message: string) => ({ request: { status: 403 }, errors: [{ code: "INSUFFICIENT_SCOPES", message }] });
+  const one = errorFromResponse(403, body("Invalid token scopes for this endpoint. Please use a token with the following scopes: contracts:read"), "req-1");
+  assert.equal(one.code, "auth.insufficient_scope");
+  assert.match(one.message, /Invalid token scopes/);
+  assert.match(one.next ?? "", /deel auth login --scopes contracts:read/);
+  const several = errorFromResponse(403, body("Invalid token scopes for this endpoint. Please use a token with the following scopes: people:read, contracts:read"), "req-2");
+  assert.match(several.next ?? "", /any of the scopes people:read, contracts:read/);
+  assert.match(several.next ?? "", /deel auth login --scopes people:read'/);
+  assert.equal(several.requestId, "req-2");
+  // The message names no scope (an MCP-mode endpoint): the hint stays generic.
+  const unnamed = errorFromResponse(403, body("Invalid token scopes for this endpoint"), "req-3");
+  assert.equal(unnamed.code, "auth.insufficient_scope");
+  assert.match(unnamed.next ?? "", /--scopes <scope>/);
+});
+
+test("errorFromResponse leaves other 403s and other statuses with INSUFFICIENT_SCOPES alone", () => {
+  assert.equal(errorFromResponse(403, { errors: [{ code: "FORBIDDEN", message: "No access" }] }, "r").code, "FORBIDDEN");
+  assert.equal(errorFromResponse(400, { errors: [{ code: "INSUFFICIENT_SCOPES", message: "x" }] }, "r").code, "INSUFFICIENT_SCOPES");
 });
 
 // ---------------- top-level next-page cursor ----------------
