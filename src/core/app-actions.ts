@@ -5,7 +5,7 @@
 // the CLI's envelope with a next step.
 
 import { CliError, markNotSent, wasNotSent, withRequestId } from "./errors.ts";
-import { accessTokenClaims } from "./auth.ts";
+import { accessTokenClaims, addScopesCommand } from "./auth.ts";
 import type { ResolvedToken } from "./auth.ts";
 import { RETRY_BASE_DELAY_MS, RETRY_MAX_ATTEMPTS } from "./constants.ts";
 import { callTool, toolFailure } from "./mcp.ts";
@@ -159,8 +159,8 @@ function mapFailure(failure: ToolFailure, context: FailureContext): CliError {
     case "INSUFFICIENT_SCOPES": {
       // Without get_action's scopes (describe of an action the login can't use), take the ones the server names.
       const named = /needs one of these scopes: ([\w:.,\s-]+)$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean);
-      const scopes = context.scopes?.length ? context.scopes.join(",") : (named ?? []).join(",");
-      return new CliError("auth.insufficient_scope", message, scopes ? `Run 'deel auth login --scopes ${scopes}' to add a scope it needs.` : "Run 'deel auth login --scopes <scope>' with the scope it needs.");
+      const scopes = context.scopes?.length ? context.scopes : (named ?? []);
+      return new CliError("auth.insufficient_scope", message, `Run '${addScopesCommand(scopes)}' to add a scope it needs; your other scopes stay.`);
     }
     case "INVALID_ARGUMENTS":
       return new CliError("app.invalid_input", message, context.action ? `See the input with 'deel app describe ${context.action}'.` : undefined);

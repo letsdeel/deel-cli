@@ -8,6 +8,7 @@ import { platform } from "node:os";
 import { CliError } from "./errors.ts";
 import { discover, entryFromTokenResponse, lockPath, postForm, printable, readOAuthEntry, removeOAuthEntry, withLock, writeOAuthEntry } from "./oauth.ts";
 import type { OAuthEntry, ServerMetadata } from "./oauth.ts";
+import { accessTokenScope } from "./auth.ts";
 import { assertIssuerOverride, ownsLegacyPat, requireIssuer } from "./config.ts";
 import type { Config } from "./config.ts";
 import type { Transport } from "./http.ts";
@@ -155,6 +156,21 @@ export function chooseScopes(supported: string[], requested: string | undefined,
   return scopes;
 }
 
+// The scopes the stored login holds plus `--add-scopes`. A login only gets the scopes it asks for, so a sign-in
+// that asked for the new ones alone would drop the rest.
+function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: string[]): string[] {
+  if (opts.scopes !== undefined || opts.readOnly) {
+    throw new CliError("usage.scopes", "--add-scopes cannot be combined with --scopes or --read-only.", "--add-scopes keeps the current scopes; --scopes replaces them.");
+  }
+  const entry = readOAuthEntry(opts.store, issuer);
+  const held = entry ? (accessTokenScope(entry.access_token)?.split(/\s+/).filter(Boolean) ?? []) : [];
+  if (held.length === 0) {
+    throw new CliError("usage.add_scopes", "There is no stored login with known scopes to add to.", "Run 'deel auth login --scopes <scopes>' to sign in with the scopes you need.");
+  }
+  const added = chooseScopes(supported, opts.addScopes, false);
+  return [...new Set([...held, ...added])];
+}
+
 export function authorizationUrl(
   metadata: ServerMetadata,
   p: { clientId: string; redirectUri: string; scopes: string[]; state: string; challenge: string },
@@ -178,6 +194,7 @@ export type BrowserLoginOpts = {
   open?: boolean;
   openUrl?: (url: string) => void;
   scopes?: string;
+  addScopes?: string; // keep the scopes the stored login holds and add these
   readOnly?: boolean;
   timeoutMs?: number;
   now?: () => number;
@@ -187,7 +204,7 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
   const { config } = opts;
   const issuer = requireIssuer(config);
   const metadata = await discover(issuer, opts.transport);
-  const scopes = chooseScopes(metadata.scopes_supported, opts.scopes, Boolean(opts.readOnly));
+  const scopes = opts.addScopes === undefined ? chooseScopes(metadata.scopes_supported, opts.scopes, Boolean(opts.readOnly)) : scopesWithAdded(opts, issuer, metadata.scopes_supported);
   const verifier = newVerifier();
   const state = newState();
   const loopback = await startLoopback({

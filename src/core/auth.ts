@@ -149,3 +149,8 @@ export function accessTokenScope(token: string): string | null {
   if (Array.isArray(scope) && scope.every((item) => typeof item === "string")) return scope.join(" ");
   return null;
 }
+
+// The command that signs in again with `scopes` added to the ones the login holds, for an error's next step.
+export function addScopesCommand(scopes: string[]): string {
+  return scopes.length > 0 ? `deel auth login --add-scopes ${scopes.join(",")}` : "deel auth login --add-scopes <scope>";
+}
