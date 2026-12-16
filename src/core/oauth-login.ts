@@ -8,6 +8,7 @@ import { platform } from "node:os";
 import { CliError } from "./errors.ts";
 import { discover, entryFromTokenResponse, lockPath, postForm, printable, readOAuthEntry, removeOAuthEntry, withLock, writeOAuthEntry } from "./oauth.ts";
 import type { OAuthEntry, ServerMetadata } from "./oauth.ts";
+import { accessTokenScope } from "./auth.ts";
 import { assertIssuerOverride, ownsLegacyPat, requireIssuer } from "./config.ts";
 import type { Config } from "./config.ts";
 import type { Transport } from "./http.ts";
@@ -155,6 +156,18 @@ export function chooseScopes(supported: string[], requested: string | undefined,
   return scopes;
 }
 
+// The requested scopes the login does not hold. The consent page lets the user untick scopes, so a login can be
+// narrower than the request. The token response's `scope` says what was granted (RFC 6749 section 5.1), else the
+// access token's claim; where neither says, nothing is reported. A request with no scopes took the server's default.
+export function scopesNotGranted(requested: string[], tokenResponse: unknown, entry: OAuthEntry): string[] {
+  if (requested.length === 0) return [];
+  const fromResponse = (tokenResponse as { scope?: unknown } | null)?.scope;
+  const granted = typeof fromResponse === "string" ? fromResponse : accessTokenScope(entry.access_token);
+  if (granted === null) return [];
+  const held = new Set(granted.split(/[\s,]+/).filter(Boolean));
+  return requested.filter((scope) => !held.has(scope));
+}
+
 export function authorizationUrl(
   metadata: ServerMetadata,
   p: { clientId: string; redirectUri: string; scopes: string[]; state: string; challenge: string },
@@ -179,6 +192,7 @@ export type BrowserLoginOpts = {
   openUrl?: (url: string) => void;
   scopes?: string;
   readOnly?: boolean;
+  onNotGranted?: (scopes: string[]) => void; // called after the login is stored, with the requested scopes the server left out
   timeoutMs?: number;
   now?: () => number;
 };
@@ -219,6 +233,8 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
       const stored = entryFromTokenResponse(response.json, (opts.now ?? Date.now)());
       if (!writeOAuthEntry(opts.store, issuer, stored)) throw new CliError("auth.keychain", "Failed to store the login in the keychain.");
       if (ownsLegacyPat(config)) opts.store.remove(config.env); // drop a PAT saved by an earlier release
+      const notGranted = scopesNotGranted(scopes, response.json, stored);
+      if (notGranted.length > 0) opts.onNotGranted?.(notGranted);
       return stored;
     });
   } finally {

@@ -143,6 +143,7 @@ deel auth login                  # opens your browser, asks for consent, stores 
 deel auth login --no-browser     # print the sign-in URL without opening a browser (open it in a browser on this machine)
 deel auth login --read-only      # request read-only (*:read) scopes only
 deel auth login --scopes people:read,contracts:read   # request specific scopes (default: the server's default set)
+                                 # after a sign-in, requested scopes the consent page left out are listed on stderr (and as `not_granted` in the output)
 deel auth status                 # validates; reports the auth type (oauth / pat), source, scope and expiry
 deel auth logout                 # revokes the login on the server (best effort) and removes it from the keychain
 ```

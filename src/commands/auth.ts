@@ -74,6 +74,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
   assertIssuerOverride(config);
   if (!config.oauthBaseUrlOk) throw baseUrlRefused(config);
   const ctx = createContext({ config, token: null, io: deps.io, baseTransport: deps.transport });
+  let notGranted: string[] = [];
   const entry = await browserLogin({
     config,
     store,
@@ -83,7 +84,11 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     openUrl: deps.openUrl,
     scopes: args.scopes as string | undefined,
     readOnly: Boolean(args["read-only"]),
+    onNotGranted: (scopes) => (notGranted = scopes),
   });
+  if (notGranted.length > 0) {
+    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.join(", ")}.\nRun 'deel auth login' again and keep them ticked on the consent page to get them.\n`);
+  }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");
   if (response.status >= 400) throw new CliError("auth.invalid", `Signed in, but the identity check failed (${response.status}).`, "Run 'deel auth status' to retry.");
@@ -96,6 +101,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
       token: maskToken(entry.access_token),
       identity: extractIdentity(response.json),
       scope: accessTokenScope(entry.access_token),
+      ...(notGranted.length > 0 ? { not_granted: notGranted } : {}),
       expires_at: entry.expires_at,
     }),
     outputOpts(args),

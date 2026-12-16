@@ -41,13 +41,13 @@ function captureIO() {
 }
 
 // The Deel API and OAuth server: discovery, the token and revocation endpoints and /people/me.
-function server(over: { metadata?: object; revoke?: number; me?: number } = {}) {
+function server(over: { metadata?: object; revoke?: number; me?: number; granted?: string } = {}) {
   const requests: HttpRequest[] = [];
   const respond = (status: number, json: unknown): HttpResponse => ({ status, headers: {}, text: "", json });
   const transport: Transport = async (request) => {
     requests.push(request);
     if (request.url.endsWith("/.well-known/oauth-authorization-server")) return respond(200, over.metadata ?? METADATA);
-    if (request.url === METADATA.token_endpoint) return respond(200, { access_token: "at_from_login", refresh_token: "rt", expires_in: 3600 });
+    if (request.url === METADATA.token_endpoint) return respond(200, { access_token: "at_from_login", refresh_token: "rt", expires_in: 3600, ...(over.granted === undefined ? {} : { scope: over.granted }) });
     if (request.url === METADATA.revocation_endpoint) return respond(over.revoke ?? 200, undefined);
     if (request.url.endsWith("/people/me")) return respond(over.me ?? 200, over.me ? { errors: ["Unauthorized"] } : ME);
     return respond(404, {});
@@ -81,6 +81,24 @@ test("auth login signs in, stores the login and reports the identity", async (t)
     scope: null,
     expires_at: readOAuthEntry(store, ISSUER)?.expires_at,
   });
+});
+
+test("auth login lists the requested scopes the consent left out, and says nothing when all were granted", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const login = async (granted: string) => {
+    const { store } = memoryStore();
+    const { transport } = server({ metadata, granted });
+    const captured = captureIO();
+    await authLogin({ ...ARGS, scopes: "people:read,contracts:read" }, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser });
+    return captured;
+  };
+  const narrowed = await login("people:read");
+  assert.match(narrowed.err(), /not granted: contracts:read/);
+  assert.deepEqual(narrowed.data().not_granted, ["contracts:read"]);
+  const full = await login("people:read contracts:read");
+  assert.doesNotMatch(full.err(), /not granted/);
+  assert.equal("not_granted" in full.data(), false);
 });
 
 test("auth login reports a sign-in whose token the API rejects, instead of a successful login", async (t) => {
