@@ -10,6 +10,8 @@ import type { OutputOpts } from "./output.ts";
 import { CliError, withRequestId } from "./errors.ts";
 import { flagOf, headerEnvName } from "./flags.ts";
 import { apiBaseUrl } from "./config.ts";
+import { missingScopeNext } from "./auth.ts";
+import type { LoginKind } from "./auth.ts";
 import { maskUrlQuery } from "./logging.ts";
 import { envelope, render } from "./output.ts";
 import { HEADER, OUTCOME_ROUTES, SEND_ONCE_ROUTES, WITHHELD_RESPONSE_FIELDS, withheldFieldFor } from "./constants.ts";
@@ -23,7 +25,7 @@ export type ParsedCall = {
   idempotencyKey?: string; // explicit override
 };
 
-export type ExecOpts = { output: OutputOpts; debug: boolean; form: boolean; version?: VersionFlags };
+export type ExecOpts = { output: OutputOpts; debug: boolean; form: boolean; version?: VersionFlags; login?: LoginKind };
 
 // Wrap the user's body under `data` when the operation expects that envelope,
 // unless they already provided it.
@@ -236,7 +238,7 @@ export async function execute(descriptor: Descriptor, call: ParsedCall, ctx: Ctx
   }
 
   if (response.status >= 400) {
-    const error = errorFromResponse(response.status, response.json, requestId);
+    const error = errorFromResponse(response.status, response.json, requestId, opts.login);
     if (error.code === BETA_ERROR.required && !choice.beta) error.next ??= opts.version?.apiVersion?.trim() === API_VERSION_NONE ? BETA_ACCESS_HINT_NONE : BETA_ACCESS_HINT;
     throw error;
   }
@@ -317,7 +319,7 @@ function errorCode(json: unknown): string | undefined {
 // `{ errors: [{ code, message, field }] }` array (per the API style guide). We
 // surface the field-level messages from the array so validation failures are
 // actionable instead of a generic "Request failed with status 400".
-export function errorFromResponse(status: number, json: unknown, requestId: string): CliError {
+export function errorFromResponse(status: number, json: unknown, requestId: string, login?: LoginKind): CliError {
   const body = json as any;
   // Most services answer { errors: [...] } or { error: {...} }; some nest the list ({ errors: { errors: [...] } })
   // or the message ({ responseMessage: { message } }), and those messages are still the user's best hint.
@@ -341,5 +343,16 @@ export function errorFromResponse(status: number, json: unknown, requestId: stri
     next = payload.next;
   }
 
+  if (status === 403 && code === GATEWAY_INSUFFICIENT_SCOPES) return withRequestId(insufficientScope(message, next, login), requestId);
+
   return withRequestId(new CliError(code, message, next), requestId);
+}
+
+// The gateway's 403 for a token that holds none of the scopes the endpoint accepts. Its message ends with
+// "... the following scopes: a, b", and holding any one of them is enough.
+const GATEWAY_INSUFFICIENT_SCOPES = "INSUFFICIENT_SCOPES";
+
+function insufficientScope(message: string, next: string | undefined, login: LoginKind | undefined): CliError {
+  const named = /scopes?:\s*([\w:.,\s-]+?)\.?$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean) ?? [];
+  return new CliError("auth.insufficient_scope", message, next ?? missingScopeNext(named, login));
 }

@@ -8,7 +8,8 @@ import { resolveConfig } from "../core/config.ts";
 import type { Config } from "../core/config.ts";
 import { CliError } from "../core/errors.ts";
 import { acceptsFlag, flagMissingValue, flagRepeated, unknownFlag } from "../core/flags.ts";
-import { authFor, resolveToken } from "../core/auth.ts";
+import { authFor, loginKind, resolveToken } from "../core/auth.ts";
+import type { LoginKind } from "../core/auth.ts";
 import type { TokenProvider } from "../core/http.ts";
 import type { CredentialStore } from "../core/keychain.ts";
 
@@ -138,7 +139,13 @@ export function configFrom(args: Args, rawArgs: string[]): Config {
 // The credential an API command sends: --token-stdin, then DEEL_TOKEN, then the stored login, which is refused
 // for a --base-url outside its own environment. `store` is for tests; commands use the OS keychain.
 export function commandToken(args: Args, config: Config, store?: CredentialStore): string | TokenProvider {
-  return authFor(resolveToken({ tokenStdin: Boolean(args["token-stdin"]), config, store }));
+  return commandCredential(args, config, store).token;
+}
+
+// The same, with what the credential means for a missing-scope error (a stored login can be extended by --add-scopes).
+export function commandCredential(args: Args, config: Config, store?: CredentialStore): { token: string | TokenProvider; login: LoginKind } {
+  const resolved = resolveToken({ tokenStdin: Boolean(args["token-stdin"]), config, store });
+  return { token: authFor(resolved), login: loginKind(resolved) };
 }
 
 // Collect every occurrence of a repeatable flag (`--name v1 --name v2` or `--name=v`), in any spelling the parser

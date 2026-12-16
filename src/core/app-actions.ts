@@ -5,9 +5,8 @@
 // the CLI's envelope with a next step.
 
 import { CliError, markNotSent, wasNotSent, withRequestId } from "./errors.ts";
-import { accessTokenClaims, addScopesCommand } from "./auth.ts";
+import { accessTokenClaims, missingScopeNext } from "./auth.ts";
 import type { ResolvedToken } from "./auth.ts";
-import { printable } from "./oauth.ts";
 import { shellQuote } from "./shell.ts";
 import { RETRY_BASE_DELAY_MS, RETRY_MAX_ATTEMPTS } from "./constants.ts";
 import { callTool, toolFailure } from "./mcp.ts";
@@ -171,11 +170,7 @@ function mapFailure(failure: ToolFailure, context: FailureContext): CliError {
       // Without get_action's scopes (describe of an action the login can't use), take the ones the server names.
       const named = /needs one of these scopes: ([\w:.,\s-]+)$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean);
       const scopes = context.scopes?.length ? context.scopes : (named ?? []);
-      const next = context.keepsScopes
-        ? context.scopesKnown
-          ? `To add a scope it needs (your other scopes stay), run: ${addScopesCommand(scopes)}`
-          : `This login's scopes can't be read here, so check afterwards that the others you use are still there. To add a scope it needs, run: ${addScopesCommand(scopes)}`
-        : `Use a login or token that holds ${scopes.length > 0 ? scopes.map((scope) => printable(scope)).join(" or ") : "the scope it needs"}: 'deel auth login --scopes <scopes>' signs in with exactly the scopes you list, so include the ones you already use.`;
+      const next = missingScopeNext(scopes, context);
       return new CliError("auth.insufficient_scope", message, next);
     }
     case "INVALID_ARGUMENTS":

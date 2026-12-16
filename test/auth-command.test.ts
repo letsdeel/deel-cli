@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authLogin, authLogout, authStatus } from "../src/commands/auth.ts";
-import { commandToken } from "../src/commands/shared.ts";
+import { commandCredential, commandToken } from "../src/commands/shared.ts";
 import type { AuthDeps } from "../src/commands/auth.ts";
 import { resolveConfig } from "../src/core/config.ts";
 import type { CliError } from "../src/core/errors.ts";
@@ -327,6 +327,21 @@ test("API commands send a stored login to its own environment, and DEEL_TOKEN as
   assert.equal(await (provider as () => Promise<string>)(), "at_stored");
   process.env.DEEL_TOKEN = "pat_from_env";
   assert.equal(commandToken({}, resolveConfig({ env: "prod", baseUrl: "https://other.example.test/rest" }), store), "pat_from_env");
+});
+
+test("API commands tell a stored login (readable or not) from a DEEL_TOKEN, for the missing-scope next step", (t) => {
+  isolated(t);
+  const withScope = (access_token: string) => {
+    const { store } = memoryStore();
+    writeOAuthEntry(store, ISSUER, { ...stored, access_token });
+    return store;
+  };
+  const readable = `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s`;
+  const config = resolveConfig({ env: "prod" });
+  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: true, scopesKnown: true });
+  assert.deepEqual(commandCredential({}, config, withScope("at_opaque")).login, { keepsScopes: true, scopesKnown: false });
+  process.env.DEEL_TOKEN = "pat_from_env";
+  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: false, scopesKnown: false });
 });
 
 test("auth login --add-scopes repeats --add-scopes with the missing scopes, and never lists carried-over scopes as not granted", async (t) => {

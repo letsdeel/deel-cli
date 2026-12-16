@@ -19,7 +19,7 @@ import { versionListing, versionTable } from "./core/versions.ts";
 import { setLoggingEnabled, setLogBodiesEnabled } from "./core/logging.ts";
 import { CliError, EXIT } from "./core/errors.ts";
 import { CLI_VERSION } from "./version.ts";
-import { commandToken, commonArgs, configFrom, gatherFiles, gatherFlagValues, outputOpts, refuseMissingValues, refuseRepeatedValues, valuedFlags } from "./commands/shared.ts";
+import { commandCredential, commonArgs, configFrom, gatherFiles, gatherFlagValues, outputOpts, refuseMissingValues, refuseRepeatedValues, valuedFlags } from "./commands/shared.ts";
 import type { Args } from "./commands/shared.ts";
 import { staticCommands } from "./commands/index.ts";
 import {
@@ -121,13 +121,14 @@ async function runDescriptor(descriptor: Descriptor, cittyCtx: { args: Record<st
   };
   // execute() sends X-Beta itself so it can drop the header on a retry; the transport must not add it back.
   const config = configFrom({ ...args, beta: false }, cittyCtx.rawArgs);
-  const token = commandToken(args, config);
+  const { token, login } = commandCredential(args, config);
   const ctx = createContext({ config, token });
   await execute(descriptor, call, ctx, {
     output: outputOpts(args),
     debug: Boolean(args.debug),
     form: Boolean(args.form),
     version: { apiVersion: args.version as string | undefined, beta: args.beta === true },
+    login,
   });
 }
 
