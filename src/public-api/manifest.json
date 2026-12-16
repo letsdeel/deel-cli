@@ -6300,6 +6300,7 @@
       "APPLICATION_EVALUATION_FEEDBACK_SUBMITTED",
       "APPLICATION_ACTIVITY_FEEDBACK_DISMISSED",
       "APPLICATION_ACTIVITY_FEEDBACK_DISMISSAL_REVERTED",
+      "APPLICATION_ACTIVITY_FEEDBACK_SUBMISSION_DELETED",
       "APPLICATION_ACTIVITY_CREATED",
       "APPLICATION_ACTIVITY_DELETED",
       "APPLICATION_ACTIVITY_UPDATED",
@@ -61658,6 +61659,26 @@
        "type": "string",
        "required": true,
        "description": "Description of the quoted fee."
+      },
+      {
+       "name": "dependant_name",
+       "type": "string",
+       "required": false,
+       "description": "Full name of the dependant the fee is quoted for. Absent for main applicant fees.",
+       "sensitive": true
+      },
+      {
+       "name": "dependant_relationship",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "SPOUSE",
+        "PARTNER",
+        "CHILD",
+        "PARENT",
+        "OTHER"
+       ],
+       "description": "Relationship of the dependant to the main applicant. Absent for main applicant fees."
       }
      ]
     },
@@ -61787,6 +61808,26 @@
        "type": "string",
        "required": true,
        "description": "Description of the quoted fee."
+      },
+      {
+       "name": "dependant_name",
+       "type": "string",
+       "required": false,
+       "description": "Full name of the dependant the fee is quoted for. Absent for main applicant fees.",
+       "sensitive": true
+      },
+      {
+       "name": "dependant_relationship",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "SPOUSE",
+        "PARTNER",
+        "CHILD",
+        "PARENT",
+        "OTHER"
+       ],
+       "description": "Relationship of the dependant to the main applicant. Absent for main applicant fees."
       }
      ]
     },
@@ -133736,11 +133777,10 @@
      "description": "Reason the clearance request was canceled, absent unless the status is CANCELED"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-16",
-     "beta_until": "2026-12-16T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -160415,6 +160455,12 @@
      ]
     },
     {
+     "name": "contract_id",
+     "type": "string",
+     "required": false,
+     "description": "Public identifier of the worker's Global Payroll contract to act on. Use it when the worker has more than one Global Payroll contract. When omitted, the worker's in-progress contract is used, then an onboarding one, then the most recent. A contract that is not a Global Payroll contract of this worker returns 404."
+    },
+    {
      "name": "is_voluntary",
      "type": "boolean",
      "required": true,
@@ -176634,6 +176680,12 @@
      "description": "Compensation salary."
     },
     {
+     "name": "contract_id",
+     "type": "string",
+     "required": false,
+     "description": "Public identifier of the worker's Global Payroll contract to act on. Use it when the worker has more than one Global Payroll contract. When omitted, the worker's in-progress contract is used, then an onboarding one, then the most recent. A contract that is not a Global Payroll contract of this worker returns 404."
+    },
+    {
      "name": "effective_date",
      "type": "string",
      "required": true,
@@ -179068,6 +179120,12 @@
     }
    ],
    "bodyProps": [
+    {
+     "name": "contract_id",
+     "type": "string",
+     "required": false,
+     "description": "Public identifier of the worker's Global Payroll contract to act on. Use it when the worker has more than one Global Payroll contract. When omitted, the worker's in-progress contract is used, then an onboarding one, then the most recent. A contract that is not a Global Payroll contract of this worker returns 404."
+    },
     {
      "name": "employee_number",
      "type": "string",
@@ -190735,6 +190793,7 @@
         "Study leave",
         "Supplementary Leave",
         "Unpaid leave",
+        "Unpaid Parental Leave",
         "Vacation",
         "Vacation - public holidays replacement",
         "Volunteer leave",
@@ -190959,6 +191018,12 @@
     }
    ],
    "bodyProps": [
+    {
+     "name": "contract_id",
+     "type": "string",
+     "required": false,
+     "description": "Public identifier of the worker's Global Payroll contract to act on. Use it when the worker has more than one Global Payroll contract. When omitted, the worker's in-progress contract is used, then an onboarding one, then the most recent. A contract that is not a Global Payroll contract of this worker returns 404."
+    },
     {
      "name": "yearly_allowance",
      "type": "string",
@@ -191434,6 +191499,62 @@
         "FLEXIBLE_UP_TO_YEARLY_ALLOWANCE"
        ],
        "description": "Defines if the balance tracking is flexible or inflexible. INFLEXIBLE means the worker cannot go below zero. The FLEXIBLE_* values allow the worker to request more time off than their allowance and go negative, either without limit (FLEXIBLE_NO_LIMIT), up to a custom amount (FLEXIBLE_CUSTOM_AMOUNT), or up to the yearly allowance (FLEXIBLE_UP_TO_YEARLY_ALLOWANCE)"
+      },
+      {
+       "name": "eligibility_allowances",
+       "type": "array",
+       "required": false,
+       "description": "Extra allowance granted by a worker condition (age, disability, veteran status or number of dependents), one entry per eligibility type. Present only when eligibility allowances are enabled for the organization.",
+       "properties": [
+        {
+         "name": "rules",
+         "type": "array",
+         "required": true,
+         "description": "The rules of the condition. A rule matches when the worker value (age or number of children) is at least its threshold.",
+         "properties": [
+          {
+           "name": "threshold",
+           "type": "integer",
+           "required": true,
+           "description": "Age in whole years for AGE, number of children for DEPENDENTS, null for DISABILITY and VETERAN."
+          },
+          {
+           "name": "additional_amount",
+           "type": "number",
+           "required": true,
+           "description": "Extra allowance granted by the rule, in the entitlement unit of the policy allowance."
+          }
+         ]
+        },
+        {
+         "name": "strategy",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "HIGHEST",
+          "ACCUMULATE"
+         ],
+         "description": "How matched rules combine. HIGHEST: the matched rule with the highest threshold applies. ACCUMULATE: the amounts of all matched rules are added up."
+        },
+        {
+         "name": "child_age_limit",
+         "type": "integer",
+         "required": false,
+         "description": "For DEPENDENTS only: children count until they reach this age."
+        },
+        {
+         "name": "eligibility_type",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "AGE",
+          "DISABILITY",
+          "VETERAN",
+          "DEPENDENTS"
+         ],
+         "description": "The worker condition that grants the extra allowance."
+        }
+       ]
       },
       {
        "name": "entitlement_start_date",
