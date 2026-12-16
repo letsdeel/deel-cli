@@ -130,8 +130,23 @@ export function withRequestId(newRequestId: () => string): Middleware {
   };
 }
 
+// Retry-After can be a delay in seconds or an HTTP date. Avoid treating a malformed number as a date.
+function retryAfterMs(header: string | undefined, clock: () => number): number | undefined {
+  const value = header?.trim();
+  if (!value) return undefined;
+  if (/^\d+(?:\.\d+)?$/.test(value)) return Number(value) * 1000;
+
+  // HTTP dates are always GMT, including the obsolete asctime form that omits the zone.
+  const asctime = /^[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/.test(value);
+  const imf = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value);
+  const rfc850 = /^[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT$/.test(value);
+  if (!imf && !rfc850 && !asctime) return undefined;
+  const date = Date.parse(asctime ? `${value} GMT` : value);
+  return Number.isFinite(date) ? Math.max(0, date - clock()) : undefined;
+}
+
 // Retry idempotent requests on 429/5xx, honoring Retry-After.
-export function withRetry(maxAttempts = RETRY_MAX_ATTEMPTS): Middleware {
+export function withRetry(maxAttempts = RETRY_MAX_ATTEMPTS, clock: () => number = Date.now): Middleware {
   return (next) => async (request) => {
     const attempts = request.retryable ? maxAttempts : 1;
     let lastResponse: HttpResponse | null = null;
@@ -140,8 +155,9 @@ export function withRetry(maxAttempts = RETRY_MAX_ATTEMPTS): Middleware {
       lastResponse = response;
       const retriable = response.status === 429 || response.status >= 500;
       if (!retriable || attempt >= attempts) return response;
-      const retryAfter = Number(response.headers[HEADER.retryAfter]);
-      const backoffMs = Number.isFinite(retryAfter) ? retryAfter * 1000 : RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
+      const backoffMs = retryAfterMs(response.headers[HEADER.retryAfter], clock) ?? RETRY_BASE_DELAY_MS * 2 ** (attempt - 1);
+      // Node turns delays above the signed 32-bit limit into a 1 ms timer. Do not retry early.
+      if (backoffMs > 2_147_483_647) return response;
       await new Promise((resolve) => setTimeout(resolve, backoffMs));
     }
     return lastResponse as HttpResponse;

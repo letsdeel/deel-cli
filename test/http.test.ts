@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { setImmediate } from "node:timers/promises";
+import { ctxWith } from "./helpers.ts";
 import { fetchTransport, withAuth, withVersion, withRequestId, withRetry, withBeta } from "../src/core/http.ts";
 import { wasNotSent } from "../src/core/errors.ts";
 import type { HttpRequest, HttpResponse, Transport } from "../src/core/http.ts";
@@ -86,6 +88,45 @@ test("withRetry honors Retry-After and retries a 429", async () => {
   const response = await withRetry(3)(next)(req({ retryable: true }));
   assert.equal(response.status, 200);
   assert.equal(call, 2);
+});
+
+for (const [header, delay] of [
+  ["Thu, 01 Jan 1970 00:00:06 GMT", 5000],
+  ["Thursday, 01-Jan-70 00:00:06 GMT", 5000],
+  ["Thu Jan  1 00:00:06 1970", 5000],
+  ["2", 2000],
+  ["retry 10", 200],
+  ["-1", 200],
+] as const) {
+  test(`withRetry waits ${delay} ms for Retry-After: ${header}`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const { ctx, seen } = ctxWith(() => seen.length === 1 ? res(429, { "retry-after": header }) : res(200));
+    // The context clock reads one second after the epoch.
+    const pending = ctx.http(req({ retryable: true }));
+    await setImmediate();
+    t.mock.timers.tick(delay - 1);
+    await setImmediate();
+    assert.equal(seen.length, 1);
+    t.mock.timers.tick(1);
+    assert.equal((await pending).status, 200);
+    assert.equal(seen.length, 2);
+  });
+}
+
+test("withRetry does not wait for a past date", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { ctx, seen } = ctxWith(() => seen.length === 1 ? res(503, { "retry-after": "Thu, 01 Jan 1970 00:00:00 GMT" }) : res(200));
+  const pending = ctx.http(req({ retryable: true }));
+  await setImmediate();
+  t.mock.timers.tick(1);
+  assert.equal((await pending).status, 200);
+});
+
+test("withRetry returns the rate limit response when the delay would overflow a timer", async () => {
+  const limited = res(429, { "retry-after": "2147484" });
+  const { next, seen } = capturing(limited);
+  assert.equal(await withRetry()(next)(req({ retryable: true })), limited);
+  assert.equal(seen.length, 1);
 });
 
 test("withRetry does not retry a non-retryable request", async () => {
