@@ -211,6 +211,25 @@ test("run of a write calls run_write_action without asking, and is sent once", a
   assert.equal(requests[1].retryable, false);
 });
 
+test("a missing scope names --add-scopes only when the stored login's scopes are readable", async (t) => {
+  const scopeError = (tool: string) => (tool === "get_action" ? { texts: [JSON.stringify(APPROVE)] } : { texts: [failure(403, "INSUFFICIENT_SCOPES", "no scope")], isError: true });
+  const run = async (env: Record<string, string>, store: CredentialStore) => {
+    isolated(t, env);
+    const { transport } = server(scopeError);
+    return runRun({ ...ARGS, _: ["approve_widget"], input: "path_params={widget_id=123}" }, [], deps(transport, store, captureIO().io)).then(
+      () => assert.fail("expected a failure"),
+      (error: CliError) => error,
+    );
+  };
+  const stored = await run({}, loggedIn());
+  assert.equal(stored.code, "auth.insufficient_scope");
+  assert.match(stored.next ?? "", /--add-scopes/);
+  // The stored login's access token is opaque: --add-scopes could not read what to keep.
+  assert.doesNotMatch((await run({}, loggedIn("opaque-token"))).next ?? "", /--add-scopes/);
+  // A token from DEEL_TOKEN is not the stored login that --add-scopes extends.
+  assert.doesNotMatch((await run({ DEEL_TOKEN: ACCESS }, loggedIn())).next ?? "", /--add-scopes/);
+});
+
 test("run --dry-run prints the call and runs nothing", async (t) => {
   isolated(t);
   const { transport, tools } = server(() => ({ texts: [JSON.stringify(APPROVE)] }));
