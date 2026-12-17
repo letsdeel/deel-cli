@@ -8,6 +8,7 @@ import type { ArgsDef } from "citty";
 import { resolveToken, authFor, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
 import { credentialStore } from "../core/keychain.ts";
 import type { CredentialStore } from "../core/keychain.ts";
+import { printable } from "../core/oauth.ts";
 import { browserLogin, logout } from "../core/oauth-login.ts";
 import { fetchTransport } from "../core/http.ts";
 import type { Transport } from "../core/http.ts";
@@ -87,7 +88,10 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     onNotGranted: (scopes) => (notGranted = scopes),
   });
   if (notGranted.length > 0) {
-    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.join(", ")}.\nRun 'deel auth login' again and keep them ticked on the consent page to get them.\n`);
+    // The scope names come from the server's metadata: show them as printable text only. The command repeats the
+    // flags of this login, because a bare `deel auth login` asks for the server's default set instead.
+    const again = ["deel auth login", ...(args.scopes ? [`--scopes ${printable(String(args.scopes))}`] : []), ...(args["read-only"] ? ["--read-only"] : [])].join(" ");
+    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun '${again}' again and keep them ticked on the consent page to get them.\n`);
   }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");

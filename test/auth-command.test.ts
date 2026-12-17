@@ -95,10 +95,23 @@ test("auth login lists the requested scopes the consent left out, and says nothi
   };
   const narrowed = await login("people:read");
   assert.match(narrowed.err(), /not granted: contracts:read/);
+  // The next step repeats the flags of this login: a bare `deel auth login` would ask for the default set.
+  assert.match(narrowed.err(), /Run 'deel auth login --scopes people:read,contracts:read' again/);
   assert.deepEqual(narrowed.data().not_granted, ["contracts:read"]);
   const full = await login("people:read contracts:read");
   assert.doesNotMatch(full.err(), /not granted/);
   assert.equal("not_granted" in full.data(), false);
+});
+
+test("auth login prints server-supplied scope names without control characters", async (t) => {
+  isolated(t);
+  const hostile = "evil\u001b]0;pwned\u0007:read";
+  const { store } = memoryStore();
+  const { transport } = server({ metadata: { ...METADATA, scopes_supported: ["people:read", hostile] }, granted: "people:read" });
+  const captured = captureIO();
+  await authLogin({ ...ARGS, scopes: `people:read,${hostile}` }, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser });
+  assert.match(captured.err(), /not granted: evil\]0;pwned:read/);
+  assert.doesNotMatch(captured.err(), /[\u0000-\u0008\u000b-\u001f]/);
 });
 
 test("auth login reports a sign-in whose token the API rejects, instead of a successful login", async (t) => {
