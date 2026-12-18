@@ -8,6 +8,7 @@ import type { ArgsDef } from "citty";
 import { resolveToken, authFor, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
 import { credentialStore } from "../core/keychain.ts";
 import type { CredentialStore } from "../core/keychain.ts";
+import { printable } from "../core/oauth.ts";
 import { browserLogin, logout } from "../core/oauth-login.ts";
 import { fetchTransport } from "../core/http.ts";
 import type { Transport } from "../core/http.ts";
@@ -16,7 +17,7 @@ import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled, setLogBodiesEnabled } from "../core/logging.ts";
 import { CliError } from "../core/errors.ts";
 import { HEADER } from "../core/constants.ts";
-import { commonArgs, configFrom, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
+import { commonArgs, configFrom, gatherFlagValues, readHidden, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
 import type { Args } from "./shared.ts";
 import { assertIssuerOverride } from "../core/config.ts";
 import type { Config } from "../core/config.ts";
@@ -63,7 +64,14 @@ export async function authStatus(args: Args, config: Config, deps: AuthDeps): Pr
   );
 }
 
-export async function authLogin(args: Args, config: Config, deps: AuthDeps): Promise<void> {
+// A value pasted back into a shell: single-quoted so spaces and shell syntax stay literal, control characters
+// (which could rewrite the terminal) dropped, everything else kept whole. Plain values stay unquoted.
+function shellQuote(value: string): string {
+  if (/^[\w@%+=:,./-]+$/.test(value)) return value;
+  return `'${value.replace(/[\x00-\x1f\x7f-\x9f]/g, "").replace(/'/g, `'\\''`)}'`;
+}
+
+export async function authLogin(args: Args, config: Config, deps: AuthDeps, where: { caCerts?: string[]; baseUrl?: string } = {}): Promise<void> {
   if (args["token-stdin"]) {
     throw new CliError("usage.token_stdin", "deel auth login signs in through the browser and does not take a PAT.", "Pass a PAT to each command with --token-stdin or DEEL_TOKEN instead.");
   }
@@ -74,6 +82,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
   assertIssuerOverride(config);
   if (!config.oauthBaseUrlOk) throw baseUrlRefused(config);
   const ctx = createContext({ config, token: null, io: deps.io, baseTransport: deps.transport });
+  let notGranted: string[] = [];
   const entry = await browserLogin({
     config,
     store,
@@ -83,7 +92,24 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     openUrl: deps.openUrl,
     scopes: args.scopes as string | undefined,
     readOnly: Boolean(args["read-only"]),
+    onNotGranted: (scopes) => (notGranted = scopes),
   });
+  if (notGranted.length > 0) {
+    // The scope names come from the server's metadata: show them as printable text only. The command repeats the
+    // flags of this login, because a bare `deel auth login` asks for the server's default set instead.
+    // Every flag that changes where or what this login asks for is repeated, or the pasted command would sign in
+    // elsewhere. The scopes are the normalised list, so a list typed with spaces is not split by the shell.
+    const requested = args.scopes ? String(args.scopes).split(/[,\s]+/).filter(Boolean).map((scope) => printable(scope)).join(",") : "";
+    const again = [
+      "deel auth login",
+      ...(typeof args.env === "string" ? [`--env ${shellQuote(args.env)}`] : []),
+      ...(where.baseUrl !== undefined ? [`--base-url ${shellQuote(where.baseUrl)}`] : []),
+      ...(where.caCerts ?? []).map((path) => `--ca-cert ${shellQuote(path)}`),
+      ...(requested ? [`--scopes ${requested}`] : []),
+      ...(args["read-only"] ? ["--read-only"] : []),
+    ].join(" ");
+    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun this again and keep them ticked on the consent page to get them:\n  ${again}\n`);
+  }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");
   if (response.status >= 400) throw new CliError("auth.invalid", `Signed in, but the identity check failed (${response.status}).`, "Run 'deel auth status' to retry.");
@@ -96,6 +122,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
       token: maskToken(entry.access_token),
       identity: extractIdentity(response.json),
       scope: accessTokenScope(entry.access_token),
+      ...(notGranted.length > 0 ? { not_granted: notGranted } : {}),
       expires_at: entry.expires_at,
     }),
     outputOpts(args),
@@ -144,7 +171,7 @@ export const authCommand = defineCommand({
         refuseMissingValues(cittyCtx.rawArgs, loginArgs); // a bare --scopes would otherwise be read as `true`
         refuseRepeatedValues(cittyCtx.rawArgs, loginArgs);
         setLoggingEnabled(args.log !== false);
-        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps());
+        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps(), { caCerts: gatherFlagValues(cittyCtx.rawArgs, "ca-cert"), baseUrl: readHidden(cittyCtx.rawArgs, "base-url") });
       },
     }),
     logout: defineCommand({

@@ -41,13 +41,13 @@ function captureIO() {
 }
 
 // The Deel API and OAuth server: discovery, the token and revocation endpoints and /people/me.
-function server(over: { metadata?: object; revoke?: number; me?: number } = {}) {
+function server(over: { metadata?: object; revoke?: number; me?: number; granted?: string } = {}) {
   const requests: HttpRequest[] = [];
   const respond = (status: number, json: unknown): HttpResponse => ({ status, headers: {}, text: "", json });
   const transport: Transport = async (request) => {
     requests.push(request);
     if (request.url.endsWith("/.well-known/oauth-authorization-server")) return respond(200, over.metadata ?? METADATA);
-    if (request.url === METADATA.token_endpoint) return respond(200, { access_token: "at_from_login", refresh_token: "rt", expires_in: 3600 });
+    if (request.url === METADATA.token_endpoint) return respond(200, { access_token: "at_from_login", refresh_token: "rt", expires_in: 3600, ...(over.granted === undefined ? {} : { scope: over.granted }) });
     if (request.url === METADATA.revocation_endpoint) return respond(over.revoke ?? 200, undefined);
     if (request.url.endsWith("/people/me")) return respond(over.me ?? 200, over.me ? { errors: ["Unauthorized"] } : ME);
     return respond(404, {});
@@ -81,6 +81,51 @@ test("auth login signs in, stores the login and reports the identity", async (t)
     scope: null,
     expires_at: readOAuthEntry(store, ISSUER)?.expires_at,
   });
+});
+
+test("auth login's re-run hint repeats --env and --ca-cert and writes the scopes as one comma list", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const { store } = memoryStore();
+  const { transport } = server({ metadata, granted: "people:read" });
+  const captured = captureIO();
+  const args = { ...ARGS, scopes: "people:read, contracts:read", env: "prod" };
+  await authLogin(args, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser }, { caCerts: ["/Users/Ana López/dev-root.pem", "/it's;$x/ca.pem"], baseUrl: "https://api.example.test/rest" });
+  assert.ok(
+    captured.err().includes("\n  deel auth login --env prod --base-url https://api.example.test/rest --ca-cert '/Users/Ana López/dev-root.pem' --ca-cert '/it'\\''s;$x/ca.pem' --scopes people:read,contracts:read\n"),
+    captured.err(),
+  );
+});
+
+test("auth login lists the requested scopes the consent left out, and says nothing when all were granted", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const login = async (granted: string) => {
+    const { store } = memoryStore();
+    const { transport } = server({ metadata, granted });
+    const captured = captureIO();
+    await authLogin({ ...ARGS, scopes: "people:read,contracts:read" }, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser });
+    return captured;
+  };
+  const narrowed = await login("people:read");
+  assert.match(narrowed.err(), /not granted: contracts:read/);
+  // The next step repeats the flags of this login: a bare `deel auth login` would ask for the default set.
+  assert.ok(narrowed.err().includes("\n  deel auth login --scopes people:read,contracts:read\n"), narrowed.err());
+  assert.deepEqual(narrowed.data().not_granted, ["contracts:read"]);
+  const full = await login("people:read contracts:read");
+  assert.doesNotMatch(full.err(), /not granted/);
+  assert.equal("not_granted" in full.data(), false);
+});
+
+test("auth login prints server-supplied scope names without control characters", async (t) => {
+  isolated(t);
+  const hostile = "evil\u001b]0;pwned\u0007:read";
+  const { store } = memoryStore();
+  const { transport } = server({ metadata: { ...METADATA, scopes_supported: ["people:read", hostile] }, granted: "people:read" });
+  const captured = captureIO();
+  await authLogin({ ...ARGS, scopes: `people:read,${hostile}` }, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser });
+  assert.match(captured.err(), /not granted: evil\]0;pwned:read/);
+  assert.doesNotMatch(captured.err(), /[\u0000-\u0008\u000b-\u001f]/);
 });
 
 test("auth login reports a sign-in whose token the API rejects, instead of a successful login", async (t) => {

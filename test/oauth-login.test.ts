@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { lockPath, readOAuthEntry, withLock, writeOAuthEntry } from "../src/core/oauth.ts";
 import type { HttpResponse, Transport } from "../src/core/http.ts";
 import type { CliError } from "../src/core/errors.ts";
-import { authorizationUrl, browserLogin, logout, removeStoredLogin, challengeFor, chooseScopes, newState, newVerifier, revokeLogin, startLoopback } from "../src/core/oauth-login.ts";
+import { authorizationUrl, browserLogin, logout, removeStoredLogin, challengeFor, chooseScopes, scopesNotGranted, newState, newVerifier, revokeLogin, startLoopback } from "../src/core/oauth-login.ts";
 import { ownsLegacyPat, resolveConfig } from "../src/core/config.ts";
 import type { CredentialStore } from "../src/core/keychain.ts";
 import type { OAuthEntry } from "../src/core/oauth.ts";
@@ -252,6 +252,47 @@ test("browserLogin runs the whole flow, stores the login and drops a legacy PAT"
   assert.equal(readOAuthEntry(store, ISSUER)?.access_token, "at");
   assert.equal(items.has("prod"), false);
   assert.match(said.join(""), /Open this URL/);
+});
+
+const entryOf = (access_token: string): OAuthEntry => ({ v: 2, access_token, refresh_token: "rt", expires_at: "2099-01-01T00:00:00.000Z" });
+const jwtWithScope = (scope: string) => `h.${Buffer.from(JSON.stringify({ scope })).toString("base64url")}.s`;
+
+test("scopesNotGranted lists the requested scopes the token response left out, and is silent when all were granted", () => {
+  const entry = entryOf("opaque");
+  assert.deepEqual(scopesNotGranted(["people:read", "contracts:read"], { scope: "people:read" }, entry), ["contracts:read"]);
+  assert.deepEqual(scopesNotGranted(["people:read", "contracts:read"], { scope: "contracts:read people:read extra:read" }, entry), []);
+  assert.deepEqual(scopesNotGranted(["people:read"], { scope: "" }, entry), ["people:read"]); // nothing granted
+  assert.deepEqual(scopesNotGranted([], { scope: "people:read" }, entry), []); // the default set was requested: nothing to compare
+});
+
+test("scopesNotGranted falls back to the access token's scope, and says nothing when neither names the granted scopes", () => {
+  assert.deepEqual(scopesNotGranted(["a:read", "b:read"], {}, entryOf(jwtWithScope("a:read"))), ["b:read"]);
+  assert.deepEqual(scopesNotGranted(["a:read", "b:read"], undefined, entryOf("opaque")), []);
+});
+
+async function loginGranting(requested: string | undefined, scope: string | undefined) {
+  const { store } = memoryStore();
+  const { transport } = loginTransport(() => ({ status: 200, headers: {}, text: "", json: { access_token: "at", refresh_token: "rt", expires_in: 60, ...(scope === undefined ? {} : { scope }) } }));
+  const reported: string[][] = [];
+  await browserLogin({
+    config,
+    store,
+    transport,
+    say: () => {},
+    scopes: requested,
+    onNotGranted: (scopes) => reported.push(scopes),
+    openUrl: (url) => {
+      const parsed = new URL(url);
+      void get(`${parsed.searchParams.get("redirect_uri")}?code=c&state=${parsed.searchParams.get("state")}&iss=${encodeURIComponent(ISSUER)}`);
+    },
+  });
+  return reported;
+}
+
+test("browserLogin reports the requested scopes that were not granted, and stays silent otherwise", async () => {
+  assert.deepEqual(await loginGranting("people:read,contracts:read", "people:read"), [["contracts:read"]]);
+  assert.deepEqual(await loginGranting("people:read,contracts:read", "people:read contracts:read"), []);
+  assert.deepEqual(await loginGranting(undefined, "people:read"), []);
 });
 
 test("browserLogin with --no-browser only prints the URL", async () => {
