@@ -143,9 +143,19 @@ export function accessTokenClaims(token: string): Record<string, unknown> | null
 }
 
 // The scope claim of an access token, for display only (`deel auth status`).
+// The scopes a stored access token holds, one name each; empty where the claim is missing, blank or unreadable.
+export function heldScopes(token: string): string[] {
+  return (accessTokenScope(token) ?? "").split(/[\s,]+/).filter(Boolean);
+}
+
 export function accessTokenScope(token: string): string | null {
   const scope = accessTokenClaims(token)?.scope;
   if (typeof scope === "string") return scope;
   if (Array.isArray(scope) && scope.every((item) => typeof item === "string")) return scope.join(" ");
   return null;
+}
+
+// The command that signs in again with `scopes` added to the ones the login holds, for an error's next step.
+export function addScopesCommand(scopes: string[]): string {
+  return scopes.length > 0 ? `deel auth login --add-scopes ${scopes.join(",")}` : "deel auth login --add-scopes <scope>";
 }

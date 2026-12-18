@@ -83,6 +83,25 @@ test("auth login signs in, stores the login and reports the identity", async (t)
   });
 });
 
+test("auth login --add-scopes asks the server for the held scopes plus the new one", async (t) => {
+  isolated(t);
+  const { store } = memoryStore();
+  writeOAuthEntry(store, ISSUER, { ...stored, access_token: `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s` });
+  const { transport } = server({ metadata: { ...METADATA, scopes_supported: ["people:read", "contracts:read"] } });
+  const { io } = captureIO();
+  let asked: string | null = null;
+  await authLogin({ ...ARGS, "add-scopes": "contracts:read" }, resolveConfig({ env: "prod" }), {
+    store,
+    transport,
+    io,
+    openUrl: (url) => {
+      asked = new URL(url).searchParams.get("scope");
+      browser(url);
+    },
+  });
+  assert.equal(asked, "people:read contracts:read");
+});
+
 test("auth login reports a sign-in whose token the API rejects, instead of a successful login", async (t) => {
   isolated(t);
   const { store } = memoryStore();

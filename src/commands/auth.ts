@@ -82,6 +82,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     open: args.browser !== false,
     openUrl: deps.openUrl,
     scopes: args.scopes as string | undefined,
+    addScopes: args["add-scopes"] as string | undefined,
     readOnly: Boolean(args["read-only"]),
   });
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
@@ -118,6 +119,7 @@ const loginArgs: ArgsDef = {
   ...commonArgs,
   browser: { type: "boolean", default: true, description: "Open the browser (--no-browser to only print the sign-in URL)" },
   scopes: { type: "string", description: "Comma-separated scopes to request (default: the server's default set)" },
+  "add-scopes": { type: "string", description: "Comma-separated scopes to add to the ones the current login holds (--scopes replaces them)" },
   "read-only": { type: "boolean", description: "Request read-only (*:read) scopes only" },
 };
 

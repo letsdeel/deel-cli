@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveToken, requireToken, authFor, accessTokenClaims, accessTokenScope, maskToken, redactHeaders, baseUrlRefused } from "../src/core/auth.ts";
+import { resolveToken, requireToken, authFor, accessTokenClaims, accessTokenScope, heldScopes, maskToken, redactHeaders, baseUrlRefused } from "../src/core/auth.ts";
 import { resolveConfig } from "../src/core/config.ts";
 import { CliError } from "../src/core/errors.ts";
 import type { HttpResponse, Transport } from "../src/core/http.ts";
@@ -249,6 +249,16 @@ test("accessTokenClaims decodes a JWT payload object, and gives null otherwise",
   assert.equal(accessTokenClaims("opaque-token"), null);
   assert.equal(accessTokenClaims(`h.${Buffer.from("[1]").toString("base64url")}.s`), null);
   assert.equal(accessTokenClaims(`h.${Buffer.from("null").toString("base64url")}.s`), null);
+});
+
+test("heldScopes splits the claim on spaces and commas and drops empty items", () => {
+  assert.deepEqual(heldScopes(jwt({ scope: "people:read contracts:read" })), ["people:read", "contracts:read"]);
+  assert.deepEqual(heldScopes(jwt({ scope: "people:read,contracts:read" })), ["people:read", "contracts:read"]);
+  assert.deepEqual(heldScopes(jwt({ scope: "people:read, contracts:read ,," })), ["people:read", "contracts:read"]);
+  assert.deepEqual(heldScopes(jwt({ scope: ["a", "b"] })), ["a", "b"]);
+  assert.deepEqual(heldScopes(jwt({ scope: "  " })), []);
+  assert.deepEqual(heldScopes(jwt({ sub: "1" })), []);
+  assert.deepEqual(heldScopes("opaque-token"), []);
 });
 
 test("accessTokenScope gives null when the token cannot be decoded or has no scope", () => {

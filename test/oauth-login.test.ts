@@ -254,6 +254,46 @@ test("browserLogin runs the whole flow, stores the login and drops a legacy PAT"
   assert.match(said.join(""), /Open this URL/);
 });
 
+const jwtWithScope = (scope: string) => `h.${Buffer.from(JSON.stringify({ scope })).toString("base64url")}.s`;
+
+async function loginWith(opts: { held?: string; addScopes?: string; scopes?: string; readOnly?: boolean }) {
+  const { store } = memoryStore();
+  if (opts.held !== undefined) writeOAuthEntry(store, ISSUER, { v: 2, access_token: jwtWithScope(opts.held), refresh_token: "rt0", expires_at: "2099-01-01T00:00:00.000Z" });
+  const { transport } = loginTransport(() => ({ status: 200, headers: {}, text: "", json: { access_token: "at", refresh_token: "rt", expires_in: 60 } }));
+  let authorizeUrl = "";
+  await browserLogin({
+    config,
+    store,
+    transport,
+    say: () => {},
+    addScopes: opts.addScopes,
+    scopes: opts.scopes,
+    readOnly: opts.readOnly,
+    openUrl: (url) => {
+      authorizeUrl = url;
+      const parsed = new URL(url);
+      void get(`${parsed.searchParams.get("redirect_uri")}?code=c&state=${parsed.searchParams.get("state")}&iss=${encodeURIComponent(ISSUER)}`);
+    },
+  });
+  return new URL(authorizeUrl).searchParams.get("scope");
+}
+
+test("browserLogin with addScopes asks for the scopes the stored login holds plus the new ones", async () => {
+  assert.equal(await loginWith({ held: "people:read", addScopes: "contracts:read" }), "people:read contracts:read");
+  // A scope already held is not repeated.
+  assert.equal(await loginWith({ held: "people:read contracts:read", addScopes: "people:read" }), "people:read contracts:read");
+});
+
+test("browserLogin with addScopes refuses before opening anything when it cannot keep the current scopes", async () => {
+  const refused = (opts: Parameters<typeof loginWith>[0], code: string, pattern: RegExp) =>
+    assert.rejects(() => loginWith(opts), (error: CliError) => error.code === code && pattern.test(error.message));
+  await refused({ addScopes: "people:read" }, "usage.add_scopes", /no stored login/); // nothing to add to
+  await refused({ held: "", addScopes: "people:read" }, "usage.add_scopes", /no stored login/); // a login whose scopes are unknown
+  await refused({ held: "people:read", addScopes: "nope:read" }, "usage.scopes", /Unknown scope/);
+  await refused({ held: "people:read", addScopes: "contracts:read", scopes: "contracts:read" }, "usage.scopes", /cannot be combined/);
+  await refused({ held: "people:read", addScopes: "contracts:read", readOnly: true }, "usage.scopes", /cannot be combined/);
+});
+
 test("browserLogin with --no-browser only prints the URL", async () => {
   const { store } = memoryStore();
   const { transport } = loginTransport(() => ({ status: 200, headers: {}, text: "", json: { access_token: "at", refresh_token: "rt", expires_in: 60 } }));
