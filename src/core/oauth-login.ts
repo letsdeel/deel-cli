@@ -8,7 +8,7 @@ import { platform } from "node:os";
 import { CliError } from "./errors.ts";
 import { discover, entryFromTokenResponse, lockPath, postForm, printable, readOAuthEntry, removeOAuthEntry, withLock, writeOAuthEntry } from "./oauth.ts";
 import type { OAuthEntry, ServerMetadata } from "./oauth.ts";
-import { accessTokenScope } from "./auth.ts";
+import { heldScopes } from "./auth.ts";
 import { assertIssuerOverride, ownsLegacyPat, requireIssuer } from "./config.ts";
 import type { Config } from "./config.ts";
 import type { Transport } from "./http.ts";
@@ -163,7 +163,7 @@ function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: stri
     throw new CliError("usage.scopes", "--add-scopes cannot be combined with --scopes or --read-only.", "--add-scopes keeps the current scopes; --scopes replaces them.");
   }
   const entry = readOAuthEntry(opts.store, issuer);
-  const held = entry ? (accessTokenScope(entry.access_token)?.split(/\s+/).filter(Boolean) ?? []) : [];
+  const held = entry ? heldScopes(entry.access_token) : [];
   if (held.length === 0) {
     throw new CliError("usage.add_scopes", "There is no stored login with known scopes to add to.", "Run 'deel auth login --scopes <scopes>' to sign in with the scopes you need.");
   }

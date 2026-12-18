@@ -143,6 +143,11 @@ export function accessTokenClaims(token: string): Record<string, unknown> | null
 }
 
 // The scope claim of an access token, for display only (`deel auth status`).
+// The scopes a stored access token holds, one name each; empty where the claim is missing, blank or unreadable.
+export function heldScopes(token: string): string[] {
+  return (accessTokenScope(token) ?? "").split(/[\s,]+/).filter(Boolean);
+}
+
 export function accessTokenScope(token: string): string | null {
   const scope = accessTokenClaims(token)?.scope;
   if (typeof scope === "string") return scope;

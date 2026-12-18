@@ -8,7 +8,7 @@ import type { Ctx } from "../core/context.ts";
 import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled } from "../core/logging.ts";
 import { resolveMcpUrl } from "../core/config.ts";
-import { accessTokenScope, authFor, resolveToken } from "../core/auth.ts";
+import { authFor, heldScopes, resolveToken } from "../core/auth.ts";
 import type { ResolvedToken } from "../core/auth.ts";
 import { parseInput, typeShorthandBySchema } from "../core/input.ts";
 import { CliError } from "../core/errors.ts";
@@ -53,7 +53,7 @@ function prepare(args: Args, rawArgs: string[], deps: AppDeps = {}): Session {
     url,
     newRequestId: ctx.newRequestId,
     sleep: deps.sleep,
-    keepsScopes: oauth !== undefined && accessTokenScope(oauth.current().access_token) !== null,
+    keepsScopes: oauth !== undefined && heldScopes(oauth.current().access_token).length > 0,
     renew: oauth
       ? async () => {
           await oauth.renew(oauth.current().access_token);

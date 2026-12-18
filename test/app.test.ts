@@ -226,6 +226,8 @@ test("a missing scope names --add-scopes only when the stored login's scopes are
   assert.match(stored.next ?? "", /--add-scopes/);
   // The stored login's access token is opaque: --add-scopes could not read what to keep.
   assert.doesNotMatch((await run({}, loggedIn("opaque-token"))).next ?? "", /--add-scopes/);
+  // An empty scope claim holds no scopes to keep: `--add-scopes` refuses it, so the hint must not name it.
+  assert.doesNotMatch((await run({}, loggedIn(jwt({ client_id: "cli", scope: " " })))).next ?? "", /--add-scopes/);
   // A token from DEEL_TOKEN is not the stored login that --add-scopes extends.
   assert.doesNotMatch((await run({ DEEL_TOKEN: ACCESS }, loggedIn())).next ?? "", /--add-scopes/);
 });
