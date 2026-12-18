@@ -1647,7 +1647,7 @@
    ],
    "method": "GET",
    "path": "/contracts/{contract_id}/invoice-adjustments",
-   "summary": "Invoice line items by contract",
+   "summary": "List invoice adjustments by contract",
    "version": "2026-01-01",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -1786,6 +1786,7 @@
      "enum": [
       "approved",
       "declined",
+      "new",
       "not_payable",
       "paid",
       "pending",
@@ -1821,6 +1822,7 @@
         "unknown",
         "employee",
         "global_payroll",
+        "gp_client_agreement",
         "shield_msa",
         "hris_direct_employee",
         "peo"
@@ -1883,13 +1885,19 @@
        "name": "key",
        "type": "string",
        "required": true,
-       "description": "You can call attachments end-point, get key and URL to upload your file."
+       "description": "Deprecated. Legacy storage key; empty when the attachment is held by the file service. Use download_url to retrieve the file."
       },
       {
        "name": "filename",
        "type": "string",
        "required": true,
        "description": "Original filename you used to upload using attachments end-point."
+      },
+      {
+       "name": "download_url",
+       "type": "string",
+       "required": false,
+       "description": "Time-limited URL used to download the attachment."
       }
      ]
     },
@@ -11077,6 +11085,196 @@
   {
    "command": [
     "ats",
+    "interviewer-pools",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/ats/interviewer-pools",
+   "summary": "List ATS interviewer pools with their members",
+   "version": "2026-12-16",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "The next_cursor of the previous page"
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of interviewer pools returned in one response"
+    },
+    {
+     "name": "is_archived",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": "If true, only archived interviewer pools are returned. By default only active interviewer pools are returned."
+    },
+    {
+     "name": "interviewer_pool_ids",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Return only these interviewer pools, for example the interviewer_pool_id of an interview. Applied together with is_archived, so an archived pool is returned only when is_archived is true."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of the interviewer pool."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Name of the interviewer pool."
+    },
+    {
+     "name": "members",
+     "type": "array",
+     "required": true,
+     "description": "Members of the interviewer pool, deactivated users included.",
+     "properties": [
+      {
+       "name": "weekly_interview_limit",
+       "type": "integer",
+       "required": true,
+       "description": "Maximum number of interviews from this pool the member takes per week, as stored. Null when not set."
+      },
+      {
+       "name": "hris_organization_user_id",
+       "type": "string",
+       "required": true,
+       "description": "HRIS organization user ID of the member."
+      },
+      {
+       "name": "hris_organization_user_profile",
+       "type": "object",
+       "required": true,
+       "description": "Profile of the member. Null for a deactivated user, who must not be suggested as an interviewer.",
+       "properties": [
+        {
+         "name": "type",
+         "type": "string",
+         "required": false,
+         "enum": [
+          "CLIENT",
+          "WORKER"
+         ],
+         "description": "Participant type within the organization."
+        },
+        {
+         "name": "country",
+         "type": "string",
+         "required": false,
+         "description": "ISO 3166-1 alpha-2 country code.",
+         "sensitive": true
+        },
+        {
+         "name": "pic_url",
+         "type": "string",
+         "required": false,
+         "description": "Profile picture URL.",
+         "sensitive": true
+        },
+        {
+         "name": "full_name",
+         "type": "string",
+         "required": false,
+         "description": "Full name.",
+         "sensitive": true
+        },
+        {
+         "name": "job_title",
+         "type": "string",
+         "required": false,
+         "description": "Job title.",
+         "sensitive": true
+        },
+        {
+         "name": "last_name",
+         "type": "string",
+         "required": false,
+         "description": "Last name.",
+         "sensitive": true
+        },
+        {
+         "name": "first_name",
+         "type": "string",
+         "required": false,
+         "description": "First name.",
+         "sensitive": true
+        },
+        {
+         "name": "work_email",
+         "type": "string",
+         "required": false,
+         "description": "Work email.",
+         "sensitive": true
+        },
+        {
+         "name": "hris_organization_user_id",
+         "type": "string",
+         "required": false,
+         "description": "HRIS organization user ID."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the interviewer pool was created."
+    },
+    {
+     "name": "archived_at",
+     "type": "string",
+     "required": true,
+     "description": "When the interviewer pool was archived. Null for an active pool."
+    },
+    {
+     "name": "description",
+     "type": "string",
+     "required": true,
+     "description": "Description of the interviewer pool."
+    },
+    {
+     "name": "weekly_interview_limit",
+     "type": "integer",
+     "required": true,
+     "description": "Default maximum number of interviews from this pool a member takes per week, as stored. Null when not set."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-16",
+     "beta_until": "2027-03-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
     "interviews",
     "booking-links",
     "create"
@@ -11108,7 +11306,7 @@
      "name": "email_template_id",
      "type": "string",
      "required": false,
-     "description": "Published email template to send, containing the booking link placeholder. Defaults to the interview's booking_link_email_template_id."
+     "description": "Published email template to send instead of the interview's own booking link email, containing the booking link placeholder. Omit it to send the interview's email, including a subject and body edited for that interview."
     },
     {
      "name": "expected_status_enum",
@@ -11613,6 +11811,92 @@
        "type": "string",
        "required": false,
        "description": "Interviewer pool the interviewer is picked from when the assignment type is POOL; null otherwise."
+      },
+      {
+       "name": "round_robin_interviewers",
+       "type": "array",
+       "required": true,
+       "description": "People in the round-robin set the interview is assigned from; empty unless interviewer_assignment_type is ROUND_ROBIN. The profile is null for a deactivated user.",
+       "properties": [
+        {
+         "name": "hris_organization_user_id",
+         "type": "string",
+         "required": true,
+         "description": "HRIS organization user ID of the round-robin interviewer."
+        },
+        {
+         "name": "hris_organization_user_profile",
+         "type": "object",
+         "required": true,
+         "properties": [
+          {
+           "name": "type",
+           "type": "string",
+           "required": false,
+           "enum": [
+            "CLIENT",
+            "WORKER"
+           ],
+           "description": "Participant type within the organization."
+          },
+          {
+           "name": "country",
+           "type": "string",
+           "required": false,
+           "description": "ISO 3166-1 alpha-2 country code.",
+           "sensitive": true
+          },
+          {
+           "name": "pic_url",
+           "type": "string",
+           "required": false,
+           "description": "Profile picture URL.",
+           "sensitive": true
+          },
+          {
+           "name": "full_name",
+           "type": "string",
+           "required": false,
+           "description": "Full name.",
+           "sensitive": true
+          },
+          {
+           "name": "job_title",
+           "type": "string",
+           "required": false,
+           "description": "Job title.",
+           "sensitive": true
+          },
+          {
+           "name": "last_name",
+           "type": "string",
+           "required": false,
+           "description": "Last name.",
+           "sensitive": true
+          },
+          {
+           "name": "first_name",
+           "type": "string",
+           "required": false,
+           "description": "First name.",
+           "sensitive": true
+          },
+          {
+           "name": "work_email",
+           "type": "string",
+           "required": false,
+           "description": "Work email.",
+           "sensitive": true
+          },
+          {
+           "name": "hris_organization_user_id",
+           "type": "string",
+           "required": false,
+           "description": "HRIS organization user ID."
+          }
+         ]
+        }
+       ]
       },
       {
        "name": "interviewer_assignment_type",
@@ -12547,6 +12831,20 @@
      "type": "string",
      "required": true,
      "description": "IANA timezone the slots are computed in"
+    },
+    {
+     "name": "participant_hris_organization_user_ids",
+     "in": "query",
+     "type": "array",
+     "required": false,
+     "description": "Return only slots in which these interviewers are free, checked against their calendars, instead of the interview settings availability. Repeat the parameter for each interviewer. Interviewers must be active users of the organization with a work email."
+    },
+    {
+     "name": "should_require_all_participants",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": "If true (default) every listed interviewer must be free for a slot; if false one is enough. Only valid together with participant_hris_organization_user_ids."
     }
    ],
    "bodyProps": [],
@@ -12564,6 +12862,12 @@
      "type": "string",
      "required": true,
      "description": "Start of the available slot"
+    },
+    {
+     "name": "available_participant_hris_organization_user_ids",
+     "type": "array",
+     "required": true,
+     "description": "Listed interviewers who are free for this slot. Null when participant_hris_organization_user_ids was not sent."
     }
    ],
    "beta": true,
@@ -12879,6 +13183,92 @@
          "type": "string",
          "required": true,
          "description": "Organization user of the participant."
+        }
+       ]
+      },
+      {
+       "name": "round_robin_interviewers",
+       "type": "array",
+       "required": true,
+       "description": "People in the round-robin set the interview is assigned from; empty unless interviewer_assignment_type is ROUND_ROBIN. The profile is null for a deactivated user.",
+       "properties": [
+        {
+         "name": "hris_organization_user_id",
+         "type": "string",
+         "required": true,
+         "description": "HRIS organization user ID of the round-robin interviewer."
+        },
+        {
+         "name": "hris_organization_user_profile",
+         "type": "object",
+         "required": true,
+         "properties": [
+          {
+           "name": "type",
+           "type": "string",
+           "required": false,
+           "enum": [
+            "CLIENT",
+            "WORKER"
+           ],
+           "description": "Participant type within the organization."
+          },
+          {
+           "name": "country",
+           "type": "string",
+           "required": false,
+           "description": "ISO 3166-1 alpha-2 country code.",
+           "sensitive": true
+          },
+          {
+           "name": "pic_url",
+           "type": "string",
+           "required": false,
+           "description": "Profile picture URL.",
+           "sensitive": true
+          },
+          {
+           "name": "full_name",
+           "type": "string",
+           "required": false,
+           "description": "Full name.",
+           "sensitive": true
+          },
+          {
+           "name": "job_title",
+           "type": "string",
+           "required": false,
+           "description": "Job title.",
+           "sensitive": true
+          },
+          {
+           "name": "last_name",
+           "type": "string",
+           "required": false,
+           "description": "Last name.",
+           "sensitive": true
+          },
+          {
+           "name": "first_name",
+           "type": "string",
+           "required": false,
+           "description": "First name.",
+           "sensitive": true
+          },
+          {
+           "name": "work_email",
+           "type": "string",
+           "required": false,
+           "description": "Work email.",
+           "sensitive": true
+          },
+          {
+           "name": "hris_organization_user_id",
+           "type": "string",
+           "required": false,
+           "description": "HRIS organization user ID."
+          }
+         ]
         }
        ]
       },
@@ -15737,7 +16127,8 @@
         "DATE",
         "NUMBER",
         "CURRENCY",
-        "HYPERLINK"
+        "HYPERLINK",
+        "CHECKBOX"
        ],
        "description": "Type of custom field"
       },
@@ -16172,7 +16563,8 @@
         "DATE",
         "NUMBER",
         "CURRENCY",
-        "HYPERLINK"
+        "HYPERLINK",
+        "CHECKBOX"
        ],
        "description": "Type of custom field"
       },
@@ -16643,7 +17035,7 @@
      "in": "query",
      "type": "array",
      "required": false,
-     "description": "Filter openings by team IDs. Matches only openings filed directly under these teams unless include_sub_teams is true."
+     "description": "Filter openings by team IDs. Matches openings that belong to any of these teams, filed directly under them unless include_sub_teams is true."
     },
     {
      "name": "include_sub_teams",
@@ -16713,7 +17105,27 @@
      "name": "team",
      "type": "object",
      "required": false,
-     "description": "Team details.",
+     "description": "Deprecated, use teams. Team details when the opening belongs to exactly one team; null otherwise.",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": false,
+       "description": "Unique identifier of the team."
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "required": false,
+       "description": "Name of the team."
+      }
+     ]
+    },
+    {
+     "name": "teams",
+     "type": "array",
+     "required": false,
+     "description": "Teams this opening belongs to.",
      "properties": [
       {
        "name": "id",
@@ -16762,7 +17174,7 @@
      "name": "team_id",
      "type": "string",
      "required": false,
-     "description": "ID of the team this opening belongs to."
+     "description": "Deprecated, use team_ids. ID of the team when the opening belongs to exactly one team; null otherwise."
     },
     {
      "name": "location",
@@ -16789,6 +17201,12 @@
        "description": "ISO 3166-1 alpha-2 country code of the location."
       }
      ]
+    },
+    {
+     "name": "team_ids",
+     "type": "array",
+     "required": false,
+     "description": "IDs of the teams this opening belongs to. An opening can belong to several teams, none of them primary."
     },
     {
      "name": "filled_at",
@@ -22780,6 +23198,7 @@
       "expense_management_fee",
       "fee_merge",
       "payroll_merge",
+      "sastrify",
       ""
      ],
      "description": "Type of contract this payment relates to. Determines the nature of the work relationship and payment structure."
@@ -29085,6 +29504,49 @@
      "sensitive": true
     },
     {
+     "name": "next_signer",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "CLIENT",
+      "EMPLOYEE",
+      "DEEL"
+     ],
+     "description": "The party the amendment is waiting for now. Null when it is not yet sent for signature, is already fully signed, or has no signing chain."
+    },
+    {
+     "name": "void_reason",
+     "type": "object",
+     "required": false,
+     "description": "Why the amendment ended without being applied. Null while it is open or active.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "PAYROLL_CUTOFF_PASSED",
+        "START_DATE_PASSED",
+        "END_DATE_PASSED",
+        "EXPIRED",
+        "CONTRACT_ENDED",
+        "REJECTED_BY_PROVIDER",
+        "CANCELLED_BY_CLIENT",
+        "CANCELLED_BY_PROVIDER",
+        "CANCELLED_BY_SYSTEM",
+        "OTHER"
+       ],
+       "description": "Machine-readable reason."
+      },
+      {
+       "name": "description",
+       "type": "string",
+       "required": false,
+       "description": "Explanation of the reason for the client. For REJECTED_BY_PROVIDER it is the reason given when one was stored, which can be longer than one sentence."
+      }
+     ]
+    },
+    {
      "name": "custom_items",
      "type": "array",
      "required": false,
@@ -29201,6 +29663,47 @@
        "type": "string",
        "required": false,
        "description": "Timestamp when legal review was requested"
+      }
+     ]
+    },
+    {
+     "name": "signing_chain",
+     "type": "array",
+     "required": false,
+     "description": "Who has to sign this amendment and in which order. Null when no signing chain applies: the amendment was cancelled, rejected or voided, or the chain is not available for it. Before the amendment is sent for signature the steps can all be AWAITING while next_signer is null.",
+     "properties": [
+      {
+       "name": "party",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "CLIENT",
+        "EMPLOYEE",
+        "DEEL"
+       ],
+       "description": "Who signs this step. DEEL is the Deel countersignature."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": false,
+       "enum": [
+        "SIGNED",
+        "AWAITING"
+       ],
+       "description": "SIGNED when done, AWAITING when not signed yet."
+      },
+      {
+       "name": "sequence",
+       "type": "integer",
+       "required": false,
+       "description": "Position, starting at 1. Steps with the same number can be signed at the same time."
+      },
+      {
+       "name": "signed_at",
+       "type": "string",
+       "required": false,
+       "description": "When the step was signed. Null while AWAITING."
       }
      ]
     },
@@ -37235,6 +37738,7 @@
         "date",
         "percentage",
         "hyperlink",
+        "checkbox",
         "currency",
         "list",
         "multiselect"
@@ -37403,6 +37907,7 @@
         "date",
         "percentage",
         "hyperlink",
+        "checkbox",
         "currency",
         "list",
         "multiselect"
@@ -37614,7 +38119,8 @@
       "percentage",
       "list",
       "multiselect",
-      "hyperlink"
+      "hyperlink",
+      "checkbox"
      ],
      "description": "Type of the custom field"
     }
@@ -40163,6 +40669,7 @@
       "prepaid_billing_expired_credits",
       "prepaid_funding_statement",
       "SAFEGUARD",
+      "sastrify",
       "shield_msa",
       "time_based",
       "travel_insurance_standalone_payment",
@@ -40784,7 +41291,8 @@
      "required": false,
      "enum": [
       "FULL_TIME",
-      "PART_TIME"
+      "PART_TIME",
+      "CASUAL"
      ],
      "description": "Type of employment."
     },
@@ -42917,6 +43425,7 @@
       "prepaid_billing_expired_credits",
       "prepaid_funding_statement",
       "SAFEGUARD",
+      "sastrify",
       "shield_msa",
       "time_based",
       "travel_insurance_standalone_payment",
@@ -44844,6 +45353,7 @@
      "enum": [
       "approved",
       "declined",
+      "new",
       "not_payable",
       "paid",
       "pending",
@@ -44860,13 +45370,19 @@
        "name": "key",
        "type": "string",
        "required": false,
-       "description": "(Optional) The key for accessing the attachment."
+       "description": "(Optional) Deprecated legacy storage key; empty when the attachment is held by the file service. Use download_url."
       },
       {
        "name": "filename",
        "type": "string",
        "required": false,
        "description": "(Optional) The name of the file attached to the task."
+      },
+      {
+       "name": "download_url",
+       "type": "string",
+       "required": false,
+       "description": "(Optional) Time-limited URL used to download the attachment."
       }
      ]
     },
@@ -50059,6 +50575,313 @@
    "command": [
     "documents",
     "compliance-documents",
+    "fillable-forms",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/eor/workers/compliance-documents/{document_id}/fillable",
+   "summary": "Get employee fillable compliance document",
+   "version": "2026-12-17",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of a compliance document whose `fillable` is true in GET /eor/workers/compliance-documents."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Display name of the compliance document."
+    },
+    {
+     "name": "fields",
+     "type": "array",
+     "required": true,
+     "description": "The form fields, in display order.",
+     "properties": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "Field key to send back in the submit request."
+      },
+      {
+       "name": "label",
+       "type": "string",
+       "required": true,
+       "description": "Label shown to the employee."
+      },
+      {
+       "name": "value",
+       "type": "string",
+       "required": true,
+       "description": "Current value: a saved or prefilled value, or null."
+      },
+      {
+       "name": "options",
+       "type": "array",
+       "required": false,
+       "description": "Allowed values of a radio field; null for other input types."
+      },
+      {
+       "name": "input_type",
+       "type": "string",
+       "required": true,
+       "description": "Input type of the field, for example text, date, radio or signature."
+      },
+      {
+       "name": "description",
+       "type": "string",
+       "required": false,
+       "description": "Help text of the field."
+      },
+      {
+       "name": "is_optional",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether the field may be left empty."
+      },
+      {
+       "name": "display_order",
+       "type": "integer",
+       "required": false,
+       "description": "Position of the field in the form."
+      },
+      {
+       "name": "validation_rule",
+       "type": "string",
+       "required": false,
+       "description": "Validation rule of the value, when the field has one."
+      },
+      {
+       "name": "validation_error_message",
+       "type": "string",
+       "required": false,
+       "description": "Message shown when the value fails the rule."
+      }
+     ]
+    },
+    {
+     "name": "document_id",
+     "type": "string",
+     "required": true,
+     "description": "The compliance document."
+    },
+    {
+     "name": "is_submitted",
+     "type": "boolean",
+     "required": true,
+     "description": "Whether the form was already submitted."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-17",
+     "beta_until": "2027-03-17T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "document_id",
+      "param": "document_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": [
+     {
+      "flag": "worker-type",
+      "value": "eor",
+      "optional": true
+     },
+     {
+      "flag": "as",
+      "value": "worker"
+     }
+    ]
+   }
+  },
+  {
+   "command": [
+    "documents",
+    "compliance-documents",
+    "fillable-submissions",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/eor/workers/compliance-documents/{document_id}/fillable/submit",
+   "summary": "Submit employee fillable compliance document",
+   "version": "2026-12-17",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of a compliance document whose `fillable` is true in GET /eor/workers/compliance-documents."
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "fields",
+     "type": "array",
+     "required": true,
+     "description": "One item per form field.",
+     "properties": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "Field name, as GET .../fillable returns it."
+      },
+      {
+       "name": "value",
+       "type": "string",
+       "required": true,
+       "nullable": true,
+       "description": "Field value, at most 10,000 characters. A signature field takes a `data:image/png;base64,` data URL of at most 8 MB."
+      }
+     ],
+     "maxItems": 1000
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "is_processing",
+     "type": "boolean",
+     "required": true,
+     "description": "True while the PDF is being built. Poll GET .../fillable/status for the result."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-17",
+     "beta_until": "2027-03-17T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "document_id",
+      "param": "document_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": [
+     {
+      "flag": "worker-type",
+      "value": "eor",
+      "optional": true
+     },
+     {
+      "flag": "as",
+      "value": "worker"
+     }
+    ]
+   }
+  },
+  {
+   "command": [
+    "documents",
+    "compliance-documents",
+    "fillable-submissions",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/eor/workers/compliance-documents/{document_id}/fillable/status",
+   "summary": "Get employee fillable compliance document submission status",
+   "version": "2026-12-17",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier of a compliance document whose `fillable` is true in GET /eor/workers/compliance-documents."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "NOT_STARTED",
+      "PROCESSING",
+      "SUBMITTED",
+      "FAILED"
+     ],
+     "description": "State of the last submission."
+    },
+    {
+     "name": "started_at",
+     "type": "string",
+     "required": true,
+     "description": "When the submission started; null when NOT_STARTED or FAILED."
+    },
+    {
+     "name": "failure_reason",
+     "type": "string",
+     "required": true,
+     "description": "Fixed message set when the status is FAILED; null otherwise."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-17",
+     "beta_until": "2027-03-17T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "document_id",
+      "param": "document_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": [
+     {
+      "flag": "worker-type",
+      "value": "eor",
+      "optional": true
+     },
+     {
+      "flag": "as",
+      "value": "worker"
+     }
+    ]
+   }
+  },
+  {
+   "command": [
+    "documents",
+    "compliance-documents",
     "get"
    ],
    "method": "GET",
@@ -50316,6 +51139,13 @@
        "type": "string",
        "required": true,
        "description": "Plain text message explaining why the document was rejected. Empty string when no rejection message exists."
+      },
+      {
+       "name": "submission_status",
+       "type": "string",
+       "required": false,
+       "description": "Reads `REVIEWING` while an upload of an onboarding employee is not final yet. Null at every other time.",
+       "sensitive": true
       },
       {
        "name": "is_consent_required",
@@ -50620,6 +51450,12 @@
        "type": "string",
        "required": true,
        "description": "Plain text message explaining why the document was rejected. Empty string when no rejection message exists."
+      },
+      {
+       "name": "submission_status",
+       "type": "string",
+       "required": false,
+       "description": "Reads `REVIEWING` while an upload of an onboarding employee is not final yet. Null at every other time."
       },
       {
        "name": "is_consent_required",
@@ -68799,7 +69635,7 @@
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The intent type to list. Required; the only value is `CHILD_ACCOUNT_ONBOARDING`."
+     "description": "The intent type to list. Required: `CHILD_ACCOUNT_ONBOARDING`, or `PAYMENT_METHOD_SETUP` when that type is open to your organization."
     },
     {
      "name": "status",
@@ -69242,6 +70078,2353 @@
     {
      "version": "2026-11-16",
      "beta_until": "2027-02-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
+    "payment-method-setups",
+    "actions",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/intents/payment-method-setup/{intent_id}/actions/{action_key}",
+   "summary": "Execute a payment method setup intent action",
+   "version": "2026-12-17",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "intent_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "action_key",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Key of the step to do, as in next_actions of the intent."
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "amounts",
+     "type": "array",
+     "required": false,
+     "description": "verify_bank_account only, and required there: the two deposit amounts in US dollars, in any order.",
+     "maxItems": 2
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Type of the intent."
+    },
+    {
+     "name": "wait",
+     "type": "object",
+     "required": true,
+     "description": "What the intent waits for, or null."
+    },
+    {
+     "name": "steps",
+     "type": "array",
+     "required": false,
+     "description": "Every step of the intent in definition order. Only with `include=steps`.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the step."
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "required": true,
+       "description": "Group of steps that share one mechanism."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the step for a person."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "description": "Status of the step."
+      },
+      {
+       "name": "completed_at",
+       "type": "string",
+       "required": true,
+       "description": "When the step was done, or null."
+      }
+     ]
+    },
+    {
+     "name": "object",
+     "type": "string",
+     "required": true,
+     "description": "Always `intent`."
+    },
+    {
+     "name": "result",
+     "type": "object",
+     "required": true,
+     "description": "The result of a finished intent, or null."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the intent."
+    },
+    {
+     "name": "details",
+     "type": "object",
+     "required": true,
+     "description": "What the intent sets up.",
+     "properties": [
+      {
+       "name": "kyb",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
+       "name": "payment_method",
+       "type": "object",
+       "required": true,
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
+       "properties": [
+        {
+         "name": "rail",
+         "type": "string",
+         "required": true,
+         "description": "Payment rail."
+        }
+       ]
+      },
+      {
+       "name": "micro_deposits_sent_at",
+       "type": "string",
+       "required": true,
+       "description": "When Deel sent the two micro-deposits (ISO 8601). They usually arrive 1–2 business days later. Null until the signer adds the bank account, and again when the account must be added again."
+      }
+     ]
+    },
+    {
+     "name": "subject",
+     "type": "object",
+     "required": true,
+     "description": "The Child Account and its signer.",
+     "properties": [
+      {
+       "name": "signer_user_id",
+       "type": "string",
+       "required": true,
+       "description": "Id of the signer user."
+      },
+      {
+       "name": "organization_id",
+       "type": "string",
+       "required": true,
+       "description": "UUID of the Child Account."
+      }
+     ]
+    },
+    {
+     "name": "summary",
+     "type": "string",
+     "required": true,
+     "description": "One sentence on where the intent stands."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent was opened."
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent expires, or null for no expiry."
+    },
+    {
+     "name": "last_error",
+     "type": "object",
+     "required": true,
+     "description": "The last error of the intent, or null."
+    },
+    {
+     "name": "updated_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent last changed."
+    },
+    {
+     "name": "cancellation",
+     "type": "object",
+     "required": true,
+     "description": "The cancellation of a canceled intent, or null.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Why the intent was canceled."
+      },
+      {
+       "name": "reason",
+       "type": "string",
+       "required": true,
+       "description": "The free text the partner sent when canceling, or null."
+      },
+      {
+       "name": "canceled_at",
+       "type": "string",
+       "required": true,
+       "description": "When the intent was canceled (ISO 8601)."
+      }
+     ]
+    },
+    {
+     "name": "next_actions",
+     "type": "array",
+     "required": true,
+     "description": "The actions for the steps that are due, in step order.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step the action does."
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "required": true,
+       "description": "Why the action is needed."
+      },
+      {
+       "name": "call",
+       "type": "object",
+       "required": true,
+       "description": "The call that does the action.",
+       "properties": [
+        {
+         "name": "auth",
+         "type": "string",
+         "required": true,
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
+        },
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path of the call."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the call."
+        }
+       ]
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "description": "How the action is done."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the action."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the action for a person."
+      },
+      {
+       "name": "confirm",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HUMAN"
+       ],
+       "description": "Who must confirm the action. `HUMAN` means a person must do it. Null means no confirmation."
+      },
+      {
+       "name": "redirect",
+       "type": "object",
+       "required": false,
+       "description": "Only on a `REDIRECT` action: who the returned link is for, and what the call returns.",
+       "properties": [
+        {
+         "name": "note",
+         "type": "string",
+         "required": true,
+         "description": "What the call returns."
+        },
+        {
+         "name": "opens_for",
+         "type": "string",
+         "required": true,
+         "description": "Who the link the call returns is for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "requirements",
+     "type": "object",
+     "required": true,
+     "description": "The steps by status.",
+     "properties": [
+      {
+       "name": "errors",
+       "type": "array",
+       "required": true,
+       "description": "Errors of the steps.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "description": "Stable code of the error."
+        },
+        {
+         "name": "reason",
+         "type": "string",
+         "required": true,
+         "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
+         "name": "requirement",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step the error applies to."
+        }
+       ]
+      },
+      {
+       "name": "currently_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that are due now."
+      },
+      {
+       "name": "eventually_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that wait for another step."
+      },
+      {
+       "name": "current_deadline",
+       "type": "string",
+       "required": true,
+       "description": "When the due steps must be done, or null for no deadline."
+      },
+      {
+       "name": "pending_verification",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps under review."
+      }
+     ]
+    },
+    {
+     "name": "type_version",
+     "type": "string",
+     "required": true,
+     "description": "Version of the type the intent was opened with, as a date."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-17",
+     "beta_until": "2027-03-17T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "intent_id",
+      "param": "intent_id"
+     },
+     {
+      "label": "action_key",
+      "param": "action_key"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
+    "payment-method-setups",
+    "cancel"
+   ],
+   "method": "POST",
+   "path": "/intents/payment-method-setup/{intent_id}/cancel",
+   "summary": "Cancel a payment method setup intent",
+   "version": "2026-12-16",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "intent_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "code",
+     "type": "string",
+     "required": false,
+     "description": "Why the intent is canceled. Only `REQUESTED` is accepted, and it is the default."
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": false,
+     "description": "Free text for your records. It is returned in `cancellation.reason`."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Type of the intent."
+    },
+    {
+     "name": "wait",
+     "type": "object",
+     "required": true,
+     "description": "What the intent waits for, or null."
+    },
+    {
+     "name": "steps",
+     "type": "array",
+     "required": false,
+     "description": "Every step of the intent in definition order. Only with `include=steps`.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the step."
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "required": true,
+       "description": "Group of steps that share one mechanism."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the step for a person."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "description": "Status of the step."
+      },
+      {
+       "name": "completed_at",
+       "type": "string",
+       "required": true,
+       "description": "When the step was done, or null."
+      }
+     ]
+    },
+    {
+     "name": "object",
+     "type": "string",
+     "required": true,
+     "description": "Always `intent`."
+    },
+    {
+     "name": "result",
+     "type": "object",
+     "required": true,
+     "description": "The result of a finished intent, or null."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the intent."
+    },
+    {
+     "name": "details",
+     "type": "object",
+     "required": true,
+     "description": "What the intent sets up.",
+     "properties": [
+      {
+       "name": "kyb",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
+       "name": "payment_method",
+       "type": "object",
+       "required": true,
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
+       "properties": [
+        {
+         "name": "rail",
+         "type": "string",
+         "required": true,
+         "description": "Payment rail."
+        }
+       ]
+      },
+      {
+       "name": "micro_deposits_sent_at",
+       "type": "string",
+       "required": true,
+       "description": "When Deel sent the two micro-deposits (ISO 8601). They usually arrive 1–2 business days later. Null until the signer adds the bank account, and again when the account must be added again."
+      }
+     ]
+    },
+    {
+     "name": "subject",
+     "type": "object",
+     "required": true,
+     "description": "The Child Account and its signer.",
+     "properties": [
+      {
+       "name": "signer_user_id",
+       "type": "string",
+       "required": true,
+       "description": "Id of the signer user."
+      },
+      {
+       "name": "organization_id",
+       "type": "string",
+       "required": true,
+       "description": "UUID of the Child Account."
+      }
+     ]
+    },
+    {
+     "name": "summary",
+     "type": "string",
+     "required": true,
+     "description": "One sentence on where the intent stands."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent was opened."
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent expires, or null for no expiry."
+    },
+    {
+     "name": "last_error",
+     "type": "object",
+     "required": true,
+     "description": "The last error of the intent, or null."
+    },
+    {
+     "name": "updated_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent last changed."
+    },
+    {
+     "name": "cancellation",
+     "type": "object",
+     "required": true,
+     "description": "The cancellation of a canceled intent, or null.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Why the intent was canceled."
+      },
+      {
+       "name": "reason",
+       "type": "string",
+       "required": true,
+       "description": "The free text the partner sent when canceling, or null."
+      },
+      {
+       "name": "canceled_at",
+       "type": "string",
+       "required": true,
+       "description": "When the intent was canceled (ISO 8601)."
+      }
+     ]
+    },
+    {
+     "name": "next_actions",
+     "type": "array",
+     "required": true,
+     "description": "The actions for the steps that are due, in step order.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step the action does."
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "required": true,
+       "description": "Why the action is needed."
+      },
+      {
+       "name": "call",
+       "type": "object",
+       "required": true,
+       "description": "The call that does the action.",
+       "properties": [
+        {
+         "name": "auth",
+         "type": "string",
+         "required": true,
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
+        },
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path of the call."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the call."
+        }
+       ]
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "description": "How the action is done."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the action."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the action for a person."
+      },
+      {
+       "name": "confirm",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HUMAN"
+       ],
+       "description": "Who must confirm the action. `HUMAN` means a person must do it. Null means no confirmation."
+      },
+      {
+       "name": "redirect",
+       "type": "object",
+       "required": false,
+       "description": "Only on a `REDIRECT` action: who the returned link is for, and what the call returns.",
+       "properties": [
+        {
+         "name": "note",
+         "type": "string",
+         "required": true,
+         "description": "What the call returns."
+        },
+        {
+         "name": "opens_for",
+         "type": "string",
+         "required": true,
+         "description": "Who the link the call returns is for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "requirements",
+     "type": "object",
+     "required": true,
+     "description": "The steps by status.",
+     "properties": [
+      {
+       "name": "errors",
+       "type": "array",
+       "required": true,
+       "description": "Errors of the steps.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "description": "Stable code of the error."
+        },
+        {
+         "name": "reason",
+         "type": "string",
+         "required": true,
+         "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
+         "name": "requirement",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step the error applies to."
+        }
+       ]
+      },
+      {
+       "name": "currently_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that are due now."
+      },
+      {
+       "name": "eventually_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that wait for another step."
+      },
+      {
+       "name": "current_deadline",
+       "type": "string",
+       "required": true,
+       "description": "When the due steps must be done, or null for no deadline."
+      },
+      {
+       "name": "pending_verification",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps under review."
+      }
+     ]
+    },
+    {
+     "name": "type_version",
+     "type": "string",
+     "required": true,
+     "description": "Version of the type the intent was opened with, as a date."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-16",
+     "beta_until": "2027-03-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "intent_id",
+      "param": "intent_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
+    "payment-method-setups",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/intents/payment-method-setup",
+   "summary": "Create a payment method setup intent",
+   "version": "2026-12-16",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [],
+   "bodyProps": [
+    {
+     "name": "signer",
+     "type": "object",
+     "required": true,
+     "description": "The person who signs for the Child Account.",
+     "properties": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "Full name of the person who signs for the Child Account."
+      },
+      {
+       "name": "email",
+       "type": "string",
+       "required": true,
+       "description": "Email of the signer."
+      }
+     ]
+    },
+    {
+     "name": "payment_method",
+     "type": "object",
+     "required": true,
+     "description": "The payment method to set up.",
+     "properties": [
+      {
+       "name": "rail",
+       "type": "string",
+       "required": true,
+       "description": "Payment rail."
+      }
+     ]
+    },
+    {
+     "name": "organization_id",
+     "type": "string",
+     "required": true,
+     "description": "UUID of the Child Account to onboard, as returned by POST /rest/organizations/children."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Type of the intent."
+    },
+    {
+     "name": "wait",
+     "type": "object",
+     "required": true,
+     "description": "What the intent waits for, or null."
+    },
+    {
+     "name": "steps",
+     "type": "array",
+     "required": false,
+     "description": "Every step of the intent in definition order. Only with `include=steps`.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the step."
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "required": true,
+       "description": "Group of steps that share one mechanism."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the step for a person."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "description": "Status of the step."
+      },
+      {
+       "name": "completed_at",
+       "type": "string",
+       "required": true,
+       "description": "When the step was done, or null."
+      }
+     ]
+    },
+    {
+     "name": "object",
+     "type": "string",
+     "required": true,
+     "description": "Always `intent`."
+    },
+    {
+     "name": "result",
+     "type": "object",
+     "required": true,
+     "description": "The result of a finished intent, or null."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the intent."
+    },
+    {
+     "name": "details",
+     "type": "object",
+     "required": true,
+     "description": "What the intent sets up.",
+     "properties": [
+      {
+       "name": "kyb",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
+       "name": "payment_method",
+       "type": "object",
+       "required": true,
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
+       "properties": [
+        {
+         "name": "rail",
+         "type": "string",
+         "required": true,
+         "description": "Payment rail."
+        }
+       ]
+      },
+      {
+       "name": "micro_deposits_sent_at",
+       "type": "string",
+       "required": true,
+       "description": "When Deel sent the two micro-deposits (ISO 8601). They usually arrive 1–2 business days later. Null until the signer adds the bank account, and again when the account must be added again."
+      }
+     ]
+    },
+    {
+     "name": "subject",
+     "type": "object",
+     "required": true,
+     "description": "The Child Account and its signer.",
+     "properties": [
+      {
+       "name": "signer_user_id",
+       "type": "string",
+       "required": true,
+       "description": "Id of the signer user."
+      },
+      {
+       "name": "organization_id",
+       "type": "string",
+       "required": true,
+       "description": "UUID of the Child Account."
+      }
+     ]
+    },
+    {
+     "name": "summary",
+     "type": "string",
+     "required": true,
+     "description": "One sentence on where the intent stands."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent was opened."
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent expires, or null for no expiry."
+    },
+    {
+     "name": "last_error",
+     "type": "object",
+     "required": true,
+     "description": "The last error of the intent, or null."
+    },
+    {
+     "name": "updated_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent last changed."
+    },
+    {
+     "name": "cancellation",
+     "type": "object",
+     "required": true,
+     "description": "The cancellation of a canceled intent, or null.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Why the intent was canceled."
+      },
+      {
+       "name": "reason",
+       "type": "string",
+       "required": true,
+       "description": "The free text the partner sent when canceling, or null."
+      },
+      {
+       "name": "canceled_at",
+       "type": "string",
+       "required": true,
+       "description": "When the intent was canceled (ISO 8601)."
+      }
+     ]
+    },
+    {
+     "name": "next_actions",
+     "type": "array",
+     "required": true,
+     "description": "The actions for the steps that are due, in step order.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step the action does."
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "required": true,
+       "description": "Why the action is needed."
+      },
+      {
+       "name": "call",
+       "type": "object",
+       "required": true,
+       "description": "The call that does the action.",
+       "properties": [
+        {
+         "name": "auth",
+         "type": "string",
+         "required": true,
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
+        },
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path of the call."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the call."
+        }
+       ]
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "description": "How the action is done."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the action."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the action for a person."
+      },
+      {
+       "name": "confirm",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HUMAN"
+       ],
+       "description": "Who must confirm the action. `HUMAN` means a person must do it. Null means no confirmation."
+      },
+      {
+       "name": "redirect",
+       "type": "object",
+       "required": false,
+       "description": "Only on a `REDIRECT` action: who the returned link is for, and what the call returns.",
+       "properties": [
+        {
+         "name": "note",
+         "type": "string",
+         "required": true,
+         "description": "What the call returns."
+        },
+        {
+         "name": "opens_for",
+         "type": "string",
+         "required": true,
+         "description": "Who the link the call returns is for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "requirements",
+     "type": "object",
+     "required": true,
+     "description": "The steps by status.",
+     "properties": [
+      {
+       "name": "errors",
+       "type": "array",
+       "required": true,
+       "description": "Errors of the steps.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "description": "Stable code of the error."
+        },
+        {
+         "name": "reason",
+         "type": "string",
+         "required": true,
+         "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
+         "name": "requirement",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step the error applies to."
+        }
+       ]
+      },
+      {
+       "name": "currently_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that are due now."
+      },
+      {
+       "name": "eventually_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that wait for another step."
+      },
+      {
+       "name": "current_deadline",
+       "type": "string",
+       "required": true,
+       "description": "When the due steps must be done, or null for no deadline."
+      },
+      {
+       "name": "pending_verification",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps under review."
+      }
+     ]
+    },
+    {
+     "name": "type_version",
+     "type": "string",
+     "required": true,
+     "description": "Version of the type the intent was opened with, as a date."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-16",
+     "beta_until": "2027-03-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
+    "payment-method-setups",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/intents/payment-method-setup/{intent_id}",
+   "summary": "Retrieve a payment method setup intent",
+   "version": "2026-12-16",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "intent_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "include",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only `steps` is accepted: it adds every step of the intent with its status."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Type of the intent."
+    },
+    {
+     "name": "wait",
+     "type": "object",
+     "required": true,
+     "description": "What the intent waits for, or null."
+    },
+    {
+     "name": "steps",
+     "type": "array",
+     "required": false,
+     "description": "Every step of the intent in definition order. Only with `include=steps`.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the step."
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "required": true,
+       "description": "Group of steps that share one mechanism."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the step for a person."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "description": "Status of the step."
+      },
+      {
+       "name": "completed_at",
+       "type": "string",
+       "required": true,
+       "description": "When the step was done, or null."
+      }
+     ]
+    },
+    {
+     "name": "object",
+     "type": "string",
+     "required": true,
+     "description": "Always `intent`."
+    },
+    {
+     "name": "result",
+     "type": "object",
+     "required": true,
+     "description": "The result of a finished intent, or null."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the intent."
+    },
+    {
+     "name": "details",
+     "type": "object",
+     "required": true,
+     "description": "What the intent sets up.",
+     "properties": [
+      {
+       "name": "kyb",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
+       "name": "payment_method",
+       "type": "object",
+       "required": true,
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
+       "properties": [
+        {
+         "name": "rail",
+         "type": "string",
+         "required": true,
+         "description": "Payment rail."
+        }
+       ]
+      },
+      {
+       "name": "micro_deposits_sent_at",
+       "type": "string",
+       "required": true,
+       "description": "When Deel sent the two micro-deposits (ISO 8601). They usually arrive 1–2 business days later. Null until the signer adds the bank account, and again when the account must be added again."
+      }
+     ]
+    },
+    {
+     "name": "subject",
+     "type": "object",
+     "required": true,
+     "description": "The Child Account and its signer.",
+     "properties": [
+      {
+       "name": "signer_user_id",
+       "type": "string",
+       "required": true,
+       "description": "Id of the signer user."
+      },
+      {
+       "name": "organization_id",
+       "type": "string",
+       "required": true,
+       "description": "UUID of the Child Account."
+      }
+     ]
+    },
+    {
+     "name": "summary",
+     "type": "string",
+     "required": true,
+     "description": "One sentence on where the intent stands."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent was opened."
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent expires, or null for no expiry."
+    },
+    {
+     "name": "last_error",
+     "type": "object",
+     "required": true,
+     "description": "The last error of the intent, or null."
+    },
+    {
+     "name": "updated_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent last changed."
+    },
+    {
+     "name": "cancellation",
+     "type": "object",
+     "required": true,
+     "description": "The cancellation of a canceled intent, or null.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Why the intent was canceled."
+      },
+      {
+       "name": "reason",
+       "type": "string",
+       "required": true,
+       "description": "The free text the partner sent when canceling, or null."
+      },
+      {
+       "name": "canceled_at",
+       "type": "string",
+       "required": true,
+       "description": "When the intent was canceled (ISO 8601)."
+      }
+     ]
+    },
+    {
+     "name": "next_actions",
+     "type": "array",
+     "required": true,
+     "description": "The actions for the steps that are due, in step order.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step the action does."
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "required": true,
+       "description": "Why the action is needed."
+      },
+      {
+       "name": "call",
+       "type": "object",
+       "required": true,
+       "description": "The call that does the action.",
+       "properties": [
+        {
+         "name": "auth",
+         "type": "string",
+         "required": true,
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
+        },
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path of the call."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the call."
+        }
+       ]
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "description": "How the action is done."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the action."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the action for a person."
+      },
+      {
+       "name": "confirm",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HUMAN"
+       ],
+       "description": "Who must confirm the action. `HUMAN` means a person must do it. Null means no confirmation."
+      },
+      {
+       "name": "redirect",
+       "type": "object",
+       "required": false,
+       "description": "Only on a `REDIRECT` action: who the returned link is for, and what the call returns.",
+       "properties": [
+        {
+         "name": "note",
+         "type": "string",
+         "required": true,
+         "description": "What the call returns."
+        },
+        {
+         "name": "opens_for",
+         "type": "string",
+         "required": true,
+         "description": "Who the link the call returns is for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "requirements",
+     "type": "object",
+     "required": true,
+     "description": "The steps by status.",
+     "properties": [
+      {
+       "name": "errors",
+       "type": "array",
+       "required": true,
+       "description": "Errors of the steps.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "description": "Stable code of the error."
+        },
+        {
+         "name": "reason",
+         "type": "string",
+         "required": true,
+         "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
+         "name": "requirement",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step the error applies to."
+        }
+       ]
+      },
+      {
+       "name": "currently_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that are due now."
+      },
+      {
+       "name": "eventually_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that wait for another step."
+      },
+      {
+       "name": "current_deadline",
+       "type": "string",
+       "required": true,
+       "description": "When the due steps must be done, or null for no deadline."
+      },
+      {
+       "name": "pending_verification",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps under review."
+      }
+     ]
+    },
+    {
+     "name": "type_version",
+     "type": "string",
+     "required": true,
+     "description": "Version of the type the intent was opened with, as a date."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-16",
+     "beta_until": "2027-03-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "intent_id",
+      "param": "intent_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
+    "payment-method-setups",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/intents/payment-method-setup",
+   "summary": "List payment method setup intents",
+   "version": "2026-12-17",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "status",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only intents with this status: CANCELED, PROCESSING, REQUIRES_ACTION, REQUIRES_CONFIRMATION, SUCCEEDED."
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "number",
+     "required": false,
+     "description": "Page size, from 1 to 100. Defaults to 20."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "The `next_cursor` of the previous page. Leave it out for the first page."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the intent."
+    },
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Type of the intent."
+    },
+    {
+     "name": "wait",
+     "type": "object",
+     "required": true,
+     "description": "What the intent waits for, or null."
+    },
+    {
+     "name": "steps",
+     "type": "array",
+     "required": false,
+     "description": "Every step of the intent in definition order. Only with `include=steps`.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the step."
+      },
+      {
+       "name": "group",
+       "type": "string",
+       "required": true,
+       "description": "Group of steps that share one mechanism."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the step for a person."
+      },
+      {
+       "name": "status",
+       "type": "string",
+       "required": true,
+       "description": "Status of the step."
+      },
+      {
+       "name": "completed_at",
+       "type": "string",
+       "required": true,
+       "description": "When the step was done, or null."
+      }
+     ]
+    },
+    {
+     "name": "object",
+     "type": "string",
+     "required": true,
+     "description": "Always `intent`."
+    },
+    {
+     "name": "result",
+     "type": "object",
+     "required": true,
+     "description": "The result of a finished intent, or null."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "description": "Status of the intent."
+    },
+    {
+     "name": "details",
+     "type": "object",
+     "required": true,
+     "description": "What the intent sets up.",
+     "properties": [
+      {
+       "name": "kyb",
+       "type": "object",
+       "required": false,
+       "description": "What KYB still needs. Only on a version 2 intent read or acted on while its KYB steps are open and the Child Account has a legal entity; never in a list or in an `intent.updated` event.",
+       "properties": [
+        {
+         "name": "documents_due",
+         "type": "array",
+         "required": true,
+         "description": "Document types Compliance still needs, to upload with `upload_kyb_document`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "edd_request_id",
+         "type": "string",
+         "required": false,
+         "description": "Id of the open EDD request, to send as `edd_request_id` with the EDD document uploads and answers. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "submission_due",
+         "type": "array",
+         "required": true,
+         "description": "KYB requirements the submission still has to cover, to send with `submit_kyb`. Empty when none is due or the detail is not available."
+        },
+        {
+         "name": "legal_entity_id",
+         "type": "string",
+         "required": true,
+         "description": "Public id of the Child Account legal entity whose KYB this describes."
+        },
+        {
+         "name": "edd_documents_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions that take an uploaded file, to upload with `upload_edd_document`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "edd_questions_due",
+         "type": "array",
+         "required": false,
+         "description": "Keys of the EDD questions still to answer with `answer_edd`; the questions are in `GET /rest/legal-entities/{legal_entity_id}/kyb`. Only while EDD awaits answers over the API."
+        },
+        {
+         "name": "is_detail_available",
+         "type": "boolean",
+         "required": true,
+         "description": "False when the lists could not be read now, so they are empty; read `GET /rest/legal-entities/{legal_entity_id}/kyb` for the detail."
+        }
+       ]
+      },
+      {
+       "name": "billing_model",
+       "type": "string",
+       "required": false,
+       "description": "Who pays Deel for the Child Account. Only on a version 2 intent."
+      },
+      {
+       "name": "payment_method",
+       "type": "object",
+       "required": true,
+       "description": "The payment method the intent sets up. Null on a version 2 intent that sets up none.",
+       "properties": [
+        {
+         "name": "rail",
+         "type": "string",
+         "required": true,
+         "description": "Payment rail."
+        }
+       ]
+      },
+      {
+       "name": "micro_deposits_sent_at",
+       "type": "string",
+       "required": true,
+       "description": "When Deel sent the two micro-deposits (ISO 8601). They usually arrive 1–2 business days later. Null until the signer adds the bank account, and again when the account must be added again."
+      }
+     ]
+    },
+    {
+     "name": "subject",
+     "type": "object",
+     "required": true,
+     "description": "The Child Account and its signer.",
+     "properties": [
+      {
+       "name": "signer_user_id",
+       "type": "string",
+       "required": true,
+       "description": "Id of the signer user."
+      },
+      {
+       "name": "organization_id",
+       "type": "string",
+       "required": true,
+       "description": "UUID of the Child Account."
+      }
+     ]
+    },
+    {
+     "name": "summary",
+     "type": "string",
+     "required": true,
+     "description": "One sentence on where the intent stands."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent was opened."
+    },
+    {
+     "name": "expires_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent expires, or null for no expiry."
+    },
+    {
+     "name": "last_error",
+     "type": "object",
+     "required": true,
+     "description": "The last error of the intent, or null."
+    },
+    {
+     "name": "updated_at",
+     "type": "string",
+     "required": true,
+     "description": "When the intent last changed."
+    },
+    {
+     "name": "cancellation",
+     "type": "object",
+     "required": true,
+     "description": "The cancellation of a canceled intent, or null.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Why the intent was canceled."
+      },
+      {
+       "name": "reason",
+       "type": "string",
+       "required": true,
+       "description": "The free text the partner sent when canceling, or null."
+      },
+      {
+       "name": "canceled_at",
+       "type": "string",
+       "required": true,
+       "description": "When the intent was canceled (ISO 8601)."
+      }
+     ]
+    },
+    {
+     "name": "next_actions",
+     "type": "array",
+     "required": true,
+     "description": "The actions for the steps that are due, in step order.",
+     "properties": [
+      {
+       "name": "key",
+       "type": "string",
+       "required": true,
+       "description": "Key of the step the action does."
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "required": true,
+       "description": "Why the action is needed."
+      },
+      {
+       "name": "call",
+       "type": "object",
+       "required": true,
+       "description": "The call that does the action.",
+       "properties": [
+        {
+         "name": "auth",
+         "type": "string",
+         "required": true,
+         "description": "Whose token makes the call. `ORGANIZATION`: your organization token. `CHILD_ORGANIZATION`: a token of the Child Account the intent onboards."
+        },
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path of the call."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the call."
+        }
+       ]
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "description": "How the action is done."
+      },
+      {
+       "name": "actor",
+       "type": "string",
+       "required": true,
+       "description": "Who does the action."
+      },
+      {
+       "name": "title",
+       "type": "string",
+       "required": true,
+       "description": "Short name of the action for a person."
+      },
+      {
+       "name": "confirm",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HUMAN"
+       ],
+       "description": "Who must confirm the action. `HUMAN` means a person must do it. Null means no confirmation."
+      },
+      {
+       "name": "redirect",
+       "type": "object",
+       "required": false,
+       "description": "Only on a `REDIRECT` action: who the returned link is for, and what the call returns.",
+       "properties": [
+        {
+         "name": "note",
+         "type": "string",
+         "required": true,
+         "description": "What the call returns."
+        },
+        {
+         "name": "opens_for",
+         "type": "string",
+         "required": true,
+         "description": "Who the link the call returns is for."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "requirements",
+     "type": "object",
+     "required": true,
+     "description": "The steps by status.",
+     "properties": [
+      {
+       "name": "errors",
+       "type": "array",
+       "required": true,
+       "description": "Errors of the steps.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "description": "Stable code of the error."
+        },
+        {
+         "name": "reason",
+         "type": "string",
+         "required": true,
+         "description": "What went wrong."
+        },
+        {
+         "name": "rejected_at",
+         "type": "string",
+         "required": false,
+         "description": "When the step was rejected (ISO 8601). Only on an error that comes from a rejection."
+        },
+        {
+         "name": "requirement",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step the error applies to."
+        }
+       ]
+      },
+      {
+       "name": "currently_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that are due now."
+      },
+      {
+       "name": "eventually_due",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that wait for another step."
+      },
+      {
+       "name": "current_deadline",
+       "type": "string",
+       "required": true,
+       "description": "When the due steps must be done, or null for no deadline."
+      },
+      {
+       "name": "pending_verification",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps under review."
+      }
+     ]
+    },
+    {
+     "name": "type_version",
+     "type": "string",
+     "required": true,
+     "description": "Version of the type the intent was opened with, as a date."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-17",
+     "beta_until": "2027-03-17T00:00:00.000Z",
      "sunset_at": null
     }
    ],
@@ -70625,11 +73808,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -77186,11 +80368,10 @@
      "description": "Reason the clearance request was canceled, absent unless the status is CANCELED"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -108135,11 +111316,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -126770,11 +129950,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -132479,11 +135658,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -133277,11 +136455,10 @@
      "description": "Reason the clearance request was canceled, absent unless the status is CANCELED"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -137119,11 +140296,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -140431,11 +143607,10 @@
    "fileFields": [],
    "responseKind": "none",
    "responseFields": [],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -141033,11 +144208,10 @@
      "description": "The unique identifier of the HRIS profile of the assigned user"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -141472,11 +144646,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -141704,11 +144877,10 @@
      "description": "Product category"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-17",
-     "beta_until": "2026-12-17T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -161032,6 +164204,7 @@
         "START_DATE_PASSED_WITHOUT_INVITE",
         "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
         "AWAITING_DEPOSIT_PAYMENT",
+        "HS_CHANGES_REQUIRED",
         "HS_OBLIGATIONS_PENDING",
         "CONTRACT_AMENDMENTS_IN_PROGRESS",
         "QUOTE_REQUIRES_CHANGES",
@@ -161061,6 +164234,7 @@
         "PAY_DEPOSIT",
         "VIEW_CONTRACT",
         "SET_UP_HEALTH_SAFETY",
+        "REVIEW_HEALTH_SAFETY_CHANGES",
         "COMPLETE_AGREEMENTS"
        ],
        "description": "What the client can do about it, when there is something"
@@ -161136,6 +164310,7 @@
         "START_DATE_PASSED_WITHOUT_INVITE",
         "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
         "AWAITING_DEPOSIT_PAYMENT",
+        "HS_CHANGES_REQUIRED",
         "HS_OBLIGATIONS_PENDING",
         "CONTRACT_AMENDMENTS_IN_PROGRESS",
         "QUOTE_REQUIRES_CHANGES",
@@ -161165,6 +164340,7 @@
         "PAY_DEPOSIT",
         "VIEW_CONTRACT",
         "SET_UP_HEALTH_SAFETY",
+        "REVIEW_HEALTH_SAFETY_CHANGES",
         "COMPLETE_AGREEMENTS"
        ],
        "description": "What the client can do about it, when there is something"
@@ -162109,6 +165285,7 @@
         "START_DATE_PASSED_WITHOUT_INVITE",
         "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
         "AWAITING_DEPOSIT_PAYMENT",
+        "HS_CHANGES_REQUIRED",
         "HS_OBLIGATIONS_PENDING",
         "CONTRACT_AMENDMENTS_IN_PROGRESS",
         "QUOTE_REQUIRES_CHANGES",
@@ -162138,6 +165315,7 @@
         "PAY_DEPOSIT",
         "VIEW_CONTRACT",
         "SET_UP_HEALTH_SAFETY",
+        "REVIEW_HEALTH_SAFETY_CHANGES",
         "COMPLETE_AGREEMENTS"
        ],
        "description": "What the client can do about it, when there is something"
@@ -162213,6 +165391,7 @@
         "START_DATE_PASSED_WITHOUT_INVITE",
         "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
         "AWAITING_DEPOSIT_PAYMENT",
+        "HS_CHANGES_REQUIRED",
         "HS_OBLIGATIONS_PENDING",
         "CONTRACT_AMENDMENTS_IN_PROGRESS",
         "QUOTE_REQUIRES_CHANGES",
@@ -162242,6 +165421,7 @@
         "PAY_DEPOSIT",
         "VIEW_CONTRACT",
         "SET_UP_HEALTH_SAFETY",
+        "REVIEW_HEALTH_SAFETY_CHANGES",
         "COMPLETE_AGREEMENTS"
        ],
        "description": "What the client can do about it, when there is something"
@@ -163519,6 +166699,7 @@
           "START_DATE_PASSED_WITHOUT_INVITE",
           "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
           "AWAITING_DEPOSIT_PAYMENT",
+          "HS_CHANGES_REQUIRED",
           "HS_OBLIGATIONS_PENDING",
           "CONTRACT_AMENDMENTS_IN_PROGRESS",
           "QUOTE_REQUIRES_CHANGES",
@@ -163548,6 +166729,7 @@
           "PAY_DEPOSIT",
           "VIEW_CONTRACT",
           "SET_UP_HEALTH_SAFETY",
+          "REVIEW_HEALTH_SAFETY_CHANGES",
           "COMPLETE_AGREEMENTS"
          ],
          "description": "What the client can do about it, when there is something"
@@ -163623,6 +166805,7 @@
           "START_DATE_PASSED_WITHOUT_INVITE",
           "EMPLOYEE_AGREEMENT_AWAITING_REVIEW",
           "AWAITING_DEPOSIT_PAYMENT",
+          "HS_CHANGES_REQUIRED",
           "HS_OBLIGATIONS_PENDING",
           "CONTRACT_AMENDMENTS_IN_PROGRESS",
           "QUOTE_REQUIRES_CHANGES",
@@ -163652,6 +166835,7 @@
           "PAY_DEPOSIT",
           "VIEW_CONTRACT",
           "SET_UP_HEALTH_SAFETY",
+          "REVIEW_HEALTH_SAFETY_CHANGES",
           "COMPLETE_AGREEMENTS"
          ],
          "description": "What the client can do about it, when there is something"
@@ -172778,13 +175962,13 @@
      "name": "payload",
      "type": "object",
      "required": true,
-     "description": "Dynamic properties based on selected option. For example, if `selectedOption` is `swift_code`, payload may include `swiftCode`, `accountHolderName`, and `accountNumber`."
+     "description": "Dynamic properties based on selected option. For example, if `selected_option` is `swift_code`, payload may include `swiftCode`, `accountHolderName`, and `accountNumber`."
     },
     {
      "name": "is_default",
      "type": "boolean",
      "required": false,
-     "description": "Specifies if the method is the default payout method - if true, autowithdrawal will be enabled for the contractor using this method"
+     "description": "Accepted for compatibility and ignored. It does not make the method the default payout method and does not turn on auto-withdrawal."
     },
     {
      "name": "method_name",
@@ -178434,6 +181618,7 @@
         "date",
         "percentage",
         "hyperlink",
+        "checkbox",
         "currency",
         "list",
         "multiselect"
@@ -178601,6 +181786,7 @@
         "date",
         "percentage",
         "hyperlink",
+        "checkbox",
         "currency",
         "list",
         "multiselect"
@@ -178812,7 +181998,8 @@
       "percentage",
       "list",
       "multiselect",
-      "hyperlink"
+      "hyperlink",
+      "checkbox"
      ],
      "description": "Type of the custom field"
     }
@@ -179595,6 +182782,12 @@
        "sensitive": true
       },
       {
+       "name": "is_pwac",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether this employment is a Person Without a Contract (PWAC) placeholder contract. Distinct from the profile-level is_pwac. Null when the caller lacks the contracts.view permission, like the other masked employment fields."
+      },
+      {
        "name": "payment",
        "type": "object",
        "required": false,
@@ -180207,6 +183400,12 @@
      "type": "string",
      "required": true,
      "description": "A link to schedule a call with the HRX manager. Null when the HRX manager has no scheduling link set up; the worker can contact support@deel.com instead."
+    },
+    {
+     "name": "managed_hr_cal_com_link",
+     "type": "string",
+     "required": false,
+     "description": "A link to schedule a Managed HR call with the HRX manager, separate from `cal_com_link`. Null when the HRX manager has no Managed HR scheduling link set up."
     }
    ],
    "versions": [
@@ -181336,6 +184535,12 @@
        "required": false,
        "description": "The country of employment.",
        "sensitive": true
+      },
+      {
+       "name": "is_pwac",
+       "type": "boolean",
+       "required": false,
+       "description": "Whether this employment is a Person Without a Contract (PWAC) placeholder contract. Distinct from the profile-level is_pwac. Null when the caller lacks the contracts.view permission, like the other masked employment fields."
       },
       {
        "name": "payment",
@@ -183895,6 +187100,36 @@
      ]
     },
     {
+     "name": "photos",
+     "type": "array",
+     "required": false,
+     "description": "Profile pictures in the RFC 7643 format. Present only when the organization has the feature enabled and the caller may view profile pictures. The original picture is the primary photo and the resized picture is the thumbnail. When the original is missing or is a HEIC or HEIF file, only the thumbnail is returned, as primary.",
+     "properties": [
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "photo",
+        "thumbnail"
+       ],
+       "description": "photo for the original picture, thumbnail for the resized one."
+      },
+      {
+       "name": "value",
+       "type": "string",
+       "required": true,
+       "description": "URL of the picture."
+      },
+      {
+       "name": "primary",
+       "type": "boolean",
+       "required": false,
+       "description": "Marks the picture to display."
+      }
+     ]
+    },
+    {
      "name": "schemas",
      "type": "array",
      "required": true
@@ -184445,6 +187680,36 @@
          "name": "primary",
          "type": "boolean",
          "required": false
+        }
+       ]
+      },
+      {
+       "name": "photos",
+       "type": "array",
+       "required": false,
+       "description": "Profile pictures in the RFC 7643 format. Present only when the organization has the feature enabled and the caller may view profile pictures. The original picture is the primary photo and the resized picture is the thumbnail. When the original is missing or is a HEIC or HEIF file, only the thumbnail is returned, as primary.",
+       "properties": [
+        {
+         "name": "type",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "photo",
+          "thumbnail"
+         ],
+         "description": "photo for the original picture, thumbnail for the resized one."
+        },
+        {
+         "name": "value",
+         "type": "string",
+         "required": true,
+         "description": "URL of the picture."
+        },
+        {
+         "name": "primary",
+         "type": "boolean",
+         "required": false,
+         "description": "Marks the picture to display."
         }
        ]
       },
