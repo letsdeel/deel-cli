@@ -56,6 +56,7 @@
  {"method": "GET", "path": "/ats/hires", "command": "deel ats hires list"},
  {"method": "GET", "path": "/ats/insights/stage-counts", "command": "deel ats insights stage-counts list"},
  {"method": "GET", "path": "/ats/insights/stage-durations", "command": "deel ats insights stage-durations list"},
+ {"method": "GET", "path": "/ats/interviewer-pools", "command": "deel ats interviewer-pools list"},
  {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-cancellations", "command": "deel ats interviews cancellations create <application_id> <application_activity_id>"},
  {"method": "GET", "path": "/ats/interviews", "command": "deel ats interviews list"},
  {"method": "GET", "path": "/ats/interviews/{interview_id}/notes", "command": "deel ats interviews notes list <interview_id>"},
@@ -223,6 +224,9 @@
  {"method": "POST", "path": "/eor/workers/compliance-documents/{document_id}", "command": "deel documents compliance-documents files create <document_id> [--worker-type eor] --as worker"},
  {"method": "GET", "path": "/workers/contracts/{contract_id}/compliance-documents/{document_id}/download", "command": "deel documents compliance-documents files get <document_id> --contract <contract_id> --as worker"},
  {"method": "GET", "path": "/eor/workers/compliance-documents/{document_id}/download", "command": "deel documents compliance-documents files get <document_id> [--worker-type eor] --as worker"},
+ {"method": "GET", "path": "/eor/workers/compliance-documents/{document_id}/fillable", "command": "deel documents compliance-documents fillable-forms get <document_id> [--worker-type eor] --as worker"},
+ {"method": "POST", "path": "/eor/workers/compliance-documents/{document_id}/fillable/submit", "command": "deel documents compliance-documents fillable-submissions create <document_id> [--worker-type eor] --as worker"},
+ {"method": "GET", "path": "/eor/workers/compliance-documents/{document_id}/fillable/status", "command": "deel documents compliance-documents fillable-submissions get <document_id> [--worker-type eor] --as worker"},
  {"method": "GET", "path": "/workers/contracts/{contract_id}/compliance-documents/{document_id}", "command": "deel documents compliance-documents get <contract_id> <document_id> --as worker"},
  {"method": "GET", "path": "/workers/compliance-documents", "command": "deel documents compliance-documents list --as worker"},
  {"method": "GET", "path": "/workers/contracts/{contract_id}/compliance-documents", "command": "deel documents compliance-documents list --contract <contract_id> --as worker"},
@@ -294,6 +298,11 @@
  {"method": "POST", "path": "/intents/eor-hires/{contract_id}/actions/invite-worker", "command": "deel intents eor-hires invitations create <contract_id>"},
  {"method": "POST", "path": "/intents/eor-hires/{contract_id}/actions/sign-quote", "command": "deel intents eor-hires quote-signatures create <contract_id>"},
  {"method": "GET", "path": "/intents", "command": "deel intents list"},
+ {"method": "POST", "path": "/intents/payment-method-setup/{intent_id}/actions/{action_key}", "command": "deel intents payment-method-setups actions create <intent_id> <action_key>"},
+ {"method": "POST", "path": "/intents/payment-method-setup/{intent_id}/cancel", "command": "deel intents payment-method-setups cancel <intent_id>"},
+ {"method": "POST", "path": "/intents/payment-method-setup", "command": "deel intents payment-method-setups create"},
+ {"method": "GET", "path": "/intents/payment-method-setup/{intent_id}", "command": "deel intents payment-method-setups get <intent_id>"},
+ {"method": "GET", "path": "/intents/payment-method-setup", "command": "deel intents payment-method-setups list"},
  {"method": "GET", "path": "/intent-types/child-account-onboarding", "command": "deel intents types get"},
  {"method": "GET", "path": "/it/agreements/{agreement_id}", "command": "deel it agreements get <agreement_id>"},
  {"method": "POST", "path": "/it/agreements/{agreement_id}/reassign", "command": "deel it agreements holder update <agreement_id>"},
@@ -622,5 +631,6 @@
  {"method": "GET", "path": "/organizations/secure-vault/items", "command": "deel documents vault items list"},
  {"method": "GET", "path": "/immigration/cases/onboarding", "command": "deel immigration cases onboarding get"},
  {"method": "POST", "path": "/ats/applications/{application_id}/application-activities/{application_activity_id}/interview-booking-link-sends", "command": "deel ats interviews booking-links create <application_id> <application_activity_id>"},
- {"method": "GET", "path": "/reports/payroll/cycles/{cycle_id}/totals", "command": "deel payroll reports totals get --cycle <cycle_id>"}
+ {"method": "GET", "path": "/reports/payroll/cycles/{cycle_id}/totals", "command": "deel payroll reports totals get --cycle <cycle_id>"},
+ {"method": "GET", "path": "/intent-types/payment-method-setup", "command": "TODO"}
 ]
