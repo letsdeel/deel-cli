@@ -90,8 +90,11 @@ test("auth login's re-run hint repeats --env and --ca-cert and writes the scopes
   const { transport } = server({ metadata, granted: "people:read" });
   const captured = captureIO();
   const args = { ...ARGS, scopes: "people:read, contracts:read", env: "prod" };
-  await authLogin(args, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser }, ["/etc/dev-root.pem"]);
-  assert.match(captured.err(), /Run 'deel auth login --env prod --ca-cert \/etc\/dev-root.pem --scopes people:read,contracts:read' again/);
+  await authLogin(args, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser }, { caCerts: ["/Users/Ana López/dev-root.pem", "/it's;$x/ca.pem"], baseUrl: "https://api.example.test/rest" });
+  assert.ok(
+    captured.err().includes("\n  deel auth login --env prod --base-url https://api.example.test/rest --ca-cert '/Users/Ana López/dev-root.pem' --ca-cert '/it'\\''s;$x/ca.pem' --scopes people:read,contracts:read\n"),
+    captured.err(),
+  );
 });
 
 test("auth login lists the requested scopes the consent left out, and says nothing when all were granted", async (t) => {
@@ -107,7 +110,7 @@ test("auth login lists the requested scopes the consent left out, and says nothi
   const narrowed = await login("people:read");
   assert.match(narrowed.err(), /not granted: contracts:read/);
   // The next step repeats the flags of this login: a bare `deel auth login` would ask for the default set.
-  assert.match(narrowed.err(), /Run 'deel auth login --scopes people:read,contracts:read' again/);
+  assert.ok(narrowed.err().includes("\n  deel auth login --scopes people:read,contracts:read\n"), narrowed.err());
   assert.deepEqual(narrowed.data().not_granted, ["contracts:read"]);
   const full = await login("people:read contracts:read");
   assert.doesNotMatch(full.err(), /not granted/);

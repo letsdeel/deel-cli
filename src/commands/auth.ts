@@ -17,7 +17,7 @@ import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled, setLogBodiesEnabled } from "../core/logging.ts";
 import { CliError } from "../core/errors.ts";
 import { HEADER } from "../core/constants.ts";
-import { commonArgs, configFrom, gatherFlagValues, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
+import { commonArgs, configFrom, gatherFlagValues, readHidden, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
 import type { Args } from "./shared.ts";
 import { assertIssuerOverride } from "../core/config.ts";
 import type { Config } from "../core/config.ts";
@@ -64,7 +64,14 @@ export async function authStatus(args: Args, config: Config, deps: AuthDeps): Pr
   );
 }
 
-export async function authLogin(args: Args, config: Config, deps: AuthDeps, caCerts: string[] = []): Promise<void> {
+// A value pasted back into a shell: single-quoted so spaces and shell syntax stay literal, control characters
+// (which could rewrite the terminal) dropped, everything else kept whole. Plain values stay unquoted.
+function shellQuote(value: string): string {
+  if (/^[\w@%+=:,./-]+$/.test(value)) return value;
+  return `'${value.replace(/[\x00-\x1f\x7f-\x9f]/g, "").replace(/'/g, `'\\''`)}'`;
+}
+
+export async function authLogin(args: Args, config: Config, deps: AuthDeps, where: { caCerts?: string[]; baseUrl?: string } = {}): Promise<void> {
   if (args["token-stdin"]) {
     throw new CliError("usage.token_stdin", "deel auth login signs in through the browser and does not take a PAT.", "Pass a PAT to each command with --token-stdin or DEEL_TOKEN instead.");
   }
@@ -95,12 +102,13 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, caCe
     const requested = args.scopes ? String(args.scopes).split(/[,\s]+/).filter(Boolean).map((scope) => printable(scope)).join(",") : "";
     const again = [
       "deel auth login",
-      ...(typeof args.env === "string" ? [`--env ${printable(args.env)}`] : []),
-      ...caCerts.map((path) => `--ca-cert ${printable(path)}`),
+      ...(typeof args.env === "string" ? [`--env ${shellQuote(args.env)}`] : []),
+      ...(where.baseUrl !== undefined ? [`--base-url ${shellQuote(where.baseUrl)}`] : []),
+      ...(where.caCerts ?? []).map((path) => `--ca-cert ${shellQuote(path)}`),
       ...(requested ? [`--scopes ${requested}`] : []),
       ...(args["read-only"] ? ["--read-only"] : []),
     ].join(" ");
-    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun '${again}' again and keep them ticked on the consent page to get them.\n`);
+    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun this again and keep them ticked on the consent page to get them:\n  ${again}\n`);
   }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");
@@ -163,7 +171,7 @@ export const authCommand = defineCommand({
         refuseMissingValues(cittyCtx.rawArgs, loginArgs); // a bare --scopes would otherwise be read as `true`
         refuseRepeatedValues(cittyCtx.rawArgs, loginArgs);
         setLoggingEnabled(args.log !== false);
-        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps(), gatherFlagValues(cittyCtx.rawArgs, "ca-cert"));
+        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps(), { caCerts: gatherFlagValues(cittyCtx.rawArgs, "ca-cert"), baseUrl: readHidden(cittyCtx.rawArgs, "base-url") });
       },
     }),
     logout: defineCommand({
