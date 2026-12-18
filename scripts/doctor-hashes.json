@@ -89,7 +89,7 @@
   "test/apps-listing.test.ts": "f537bb77cacd7f3e1bb0d3f94e2e2469449c5656e73986de84520cd2939706cd",
   "test/apps.test.ts": "__deleted__",
   "test/auth-command.test.ts": "ad2b2ee293d3a5c28715466b668216e716766f4c82c7fc35e98a59b873d69ba2",
-  "test/auth.test.ts": "294cd20d079f4ab0abe4f3f082e7aabed891db899c66eb4b443d8d40e2b8ee80",
+  "test/auth.test.ts": "8df0ec074551af4a93e803ebcc0e4d42c1f3b85b03dfd7c90b66c612a6ecb31e",
   "test/build-all.test.ts": "9d5cb432468a9b4194e8c583e912162376994439f928b0f376541a738830fbd3",
   "test/check-command-map.test.ts": "ad646633a3809771451e86e7e984c38c4361836c33b99738c03b45b732150e43",
   "test/check-doctor.test.ts": "4ae966ba51e61ab2d1a11655b344a1ecab0e57a4ea3f8d038c024d63405af145",
