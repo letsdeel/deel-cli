@@ -83,6 +83,17 @@ test("auth login signs in, stores the login and reports the identity", async (t)
   });
 });
 
+test("auth login's re-run hint repeats --env and --ca-cert and writes the scopes as one comma list", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const { store } = memoryStore();
+  const { transport } = server({ metadata, granted: "people:read" });
+  const captured = captureIO();
+  const args = { ...ARGS, scopes: "people:read, contracts:read", env: "prod" };
+  await authLogin(args, resolveConfig({ env: "prod" }), { store, transport, io: captured.io, openUrl: browser }, ["/etc/dev-root.pem"]);
+  assert.match(captured.err(), /Run 'deel auth login --env prod --ca-cert \/etc\/dev-root.pem --scopes people:read,contracts:read' again/);
+});
+
 test("auth login lists the requested scopes the consent left out, and says nothing when all were granted", async (t) => {
   isolated(t);
   const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
