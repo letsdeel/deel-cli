@@ -53,7 +53,8 @@ function prepare(args: Args, rawArgs: string[], deps: AppDeps = {}): Session {
     url,
     newRequestId: ctx.newRequestId,
     sleep: deps.sleep,
-    keepsScopes: oauth !== undefined && heldScopes(oauth.current().access_token).length > 0,
+    keepsScopes: oauth !== undefined,
+    scopesKnown: oauth !== undefined && heldScopes(oauth.current().access_token).length > 0,
     renew: oauth
       ? async () => {
           await oauth.renew(oauth.current().access_token);

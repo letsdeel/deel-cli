@@ -211,7 +211,7 @@ test("run of a write calls run_write_action without asking, and is sent once", a
   assert.equal(requests[1].retryable, false);
 });
 
-test("a missing scope names --add-scopes only when the stored login's scopes are readable", async (t) => {
+test("a missing scope names --add-scopes for a stored login, and promises the other scopes stay only when they are readable", async (t) => {
   const scopeError = (tool: string) => (tool === "get_action" ? { texts: [JSON.stringify(APPROVE)] } : { texts: [failure(403, "INSUFFICIENT_SCOPES", "no scope")], isError: true });
   const run = async (env: Record<string, string>, store: CredentialStore) => {
     isolated(t, env);
@@ -223,11 +223,13 @@ test("a missing scope names --add-scopes only when the stored login's scopes are
   };
   const stored = await run({}, loggedIn());
   assert.equal(stored.code, "auth.insufficient_scope");
-  assert.match(stored.next ?? "", /--add-scopes/);
-  // The stored login's access token is opaque: --add-scopes could not read what to keep.
-  assert.doesNotMatch((await run({}, loggedIn("opaque-token"))).next ?? "", /--add-scopes/);
-  // An empty scope claim holds no scopes to keep: `--add-scopes` refuses it, so the hint must not name it.
-  assert.doesNotMatch((await run({}, loggedIn(jwt({ client_id: "cli", scope: " " })))).next ?? "", /--add-scopes/);
+  assert.match(stored.next ?? "", /--add-scopes.*your other scopes stay/);
+  // An opaque access token or an empty scope claim shows no scopes to keep: --add-scopes still works, without the promise.
+  for (const token of ["opaque-token", jwt({ client_id: "cli", scope: " " })]) {
+    const next = (await run({}, loggedIn(token))).next ?? "";
+    assert.match(next, /--add-scopes widgets:write/);
+    assert.doesNotMatch(next, /stay/);
+  }
   // A token from DEEL_TOKEN is not the stored login that --add-scopes extends.
   assert.doesNotMatch((await run({ DEEL_TOKEN: ACCESS }, loggedIn())).next ?? "", /--add-scopes/);
 });
