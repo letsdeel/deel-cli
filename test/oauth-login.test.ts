@@ -256,11 +256,17 @@ test("browserLogin runs the whole flow, stores the login and drops a legacy PAT"
 
 const jwtWithScope = (scope: string) => `h.${Buffer.from(JSON.stringify({ scope })).toString("base64url")}.s`;
 
-async function loginWith(opts: { held?: string; addScopes?: string; scopes?: string; readOnly?: boolean }) {
+async function loginWith(opts: { held?: string; addScopes?: string; scopes?: string; readOnly?: boolean; granted?: string }) {
   const { store } = memoryStore();
-  if (opts.held !== undefined) writeOAuthEntry(store, ISSUER, { v: 2, access_token: jwtWithScope(opts.held), refresh_token: "rt0", expires_at: "2099-01-01T00:00:00.000Z" });
-  const { transport } = loginTransport(() => ({ status: 200, headers: {}, text: "", json: { access_token: "at", refresh_token: "rt", expires_in: 60 } }));
+  if (opts.held !== undefined) writeOAuthEntry(store, ISSUER, { v: 2, access_token: opts.held.startsWith("opaque") ? opts.held : jwtWithScope(opts.held), refresh_token: "rt0", expires_at: "2099-01-01T00:00:00.000Z" });
+  const { transport } = loginTransport(() => ({
+    status: 200,
+    headers: {},
+    text: "",
+    json: { access_token: "at", refresh_token: "rt", expires_in: 60, ...(opts.granted === undefined ? {} : { scope: opts.granted }) },
+  }));
   let authorizeUrl = "";
+  const notKept: string[][] = [];
   await browserLogin({
     config,
     store,
@@ -269,26 +275,48 @@ async function loginWith(opts: { held?: string; addScopes?: string; scopes?: str
     addScopes: opts.addScopes,
     scopes: opts.scopes,
     readOnly: opts.readOnly,
+    onNotKept: (scopes) => notKept.push(scopes),
     openUrl: (url) => {
       authorizeUrl = url;
       const parsed = new URL(url);
       void get(`${parsed.searchParams.get("redirect_uri")}?code=c&state=${parsed.searchParams.get("state")}&iss=${encodeURIComponent(ISSUER)}`);
     },
   });
-  return new URL(authorizeUrl).searchParams.get("scope");
+  const params = new URL(authorizeUrl).searchParams;
+  return { scope: params.get("scope"), include: params.get("include_granted_scopes"), notKept };
 }
 
-test("browserLogin with addScopes asks for the scopes the stored login holds plus the new ones", async () => {
-  assert.equal(await loginWith({ held: "people:read", addScopes: "contracts:read" }), "people:read contracts:read");
+test("browserLogin with addScopes asks to include the granted scopes, and lists the held scopes plus the new ones", async () => {
+  const first = await loginWith({ held: "people:read", addScopes: "contracts:read" });
+  assert.equal(first.scope, "people:read contracts:read");
+  assert.equal(first.include, "true");
   // A scope already held is not repeated.
-  assert.equal(await loginWith({ held: "people:read contracts:read", addScopes: "people:read" }), "people:read contracts:read");
+  assert.equal((await loginWith({ held: "people:read contracts:read", addScopes: "people:read" })).scope, "people:read contracts:read");
+  // Without --add-scopes the parameter is not sent.
+  assert.equal((await loginWith({ scopes: "people:read" })).include, null);
 });
 
-test("browserLogin with addScopes refuses before opening anything when it cannot keep the current scopes", async () => {
+test("browserLogin with addScopes asks for the new scopes alone when the stored scopes are not readable", async () => {
+  for (const held of [undefined, "opaque-token", ""]) {
+    const result = await loginWith({ held, addScopes: "people:read" });
+    assert.equal(result.scope, "people:read");
+    assert.equal(result.include, "true");
+    assert.deepEqual(result.notKept, []); // nothing known to compare
+  }
+});
+
+test("browserLogin with addScopes reports the held scopes a server that ignores include_granted_scopes dropped", async () => {
+  // The server honoured it: the grant has everything.
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", granted: "people:read contracts:read" })).notKept, []);
+  // The server ignored it and granted only some of the list.
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", granted: "contracts:read" })).notKept, [["people:read"]]);
+  // No scope in the response and none in the token: nothing is reported.
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read" })).notKept, []);
+});
+
+test("browserLogin with addScopes refuses before opening anything when the request is invalid", async () => {
   const refused = (opts: Parameters<typeof loginWith>[0], code: string, pattern: RegExp) =>
     assert.rejects(() => loginWith(opts), (error: CliError) => error.code === code && pattern.test(error.message));
-  await refused({ addScopes: "people:read" }, "usage.add_scopes", /no stored login/); // nothing to add to
-  await refused({ held: "", addScopes: "people:read" }, "usage.add_scopes", /no stored login/); // a login whose scopes are unknown
   await refused({ held: "people:read", addScopes: "nope:read" }, "usage.scopes", /Unknown scope/);
   await refused({ held: "people:read", addScopes: "contracts:read", scopes: "contracts:read" }, "usage.scopes", /cannot be combined/);
   await refused({ held: "people:read", addScopes: "contracts:read", readOnly: true }, "usage.scopes", /cannot be combined/);

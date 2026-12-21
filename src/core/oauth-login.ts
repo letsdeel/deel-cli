@@ -8,7 +8,7 @@ import { platform } from "node:os";
 import { CliError } from "./errors.ts";
 import { discover, entryFromTokenResponse, lockPath, postForm, printable, readOAuthEntry, removeOAuthEntry, withLock, writeOAuthEntry } from "./oauth.ts";
 import type { OAuthEntry, ServerMetadata } from "./oauth.ts";
-import { heldScopes } from "./auth.ts";
+import { accessTokenScope, heldScopes } from "./auth.ts";
 import { assertIssuerOverride, ownsLegacyPat, requireIssuer } from "./config.ts";
 import type { Config } from "./config.ts";
 import type { Transport } from "./http.ts";
@@ -156,30 +156,38 @@ export function chooseScopes(supported: string[], requested: string | undefined,
   return scopes;
 }
 
-// The scopes the stored login holds plus `--add-scopes`. A login only gets the scopes it asks for, so a sign-in
-// that asked for the new ones alone would drop the rest.
-function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: string[]): string[] {
+// `--add-scopes`: the scopes the stored login holds plus the new ones. The authorization request also sets
+// include_granted_scopes, which a server that supports it answers by keeping the earlier grant. A server that ignores
+// it grants only what the scope parameter lists, so the held scopes are listed too whenever the stored token shows
+// them. Where it does not (an opaque token), only the new scopes are asked for, and the result is checked afterwards.
+function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: string[]): { scopes: string[]; held: string[] } {
   if (opts.scopes !== undefined || opts.readOnly) {
     throw new CliError("usage.scopes", "--add-scopes cannot be combined with --scopes or --read-only.", "--add-scopes keeps the current scopes; --scopes replaces them.");
   }
   const entry = readOAuthEntry(opts.store, issuer);
   const held = entry ? heldScopes(entry.access_token) : [];
-  if (held.length === 0) {
-    throw new CliError("usage.add_scopes", "There is no stored login with known scopes to add to.", "Run 'deel auth login --scopes <scopes>' to sign in with the scopes you need.");
-  }
   const added = chooseScopes(supported, opts.addScopes, false);
-  return [...new Set([...held, ...added])];
+  return { scopes: [...new Set([...held, ...added])], held };
+}
+
+// The scopes a sign-in granted: the token response's `scope` (RFC 6749 section 5.1), else the access token's claim.
+// Null where neither says.
+export function grantedScopes(tokenResponse: unknown, entry: OAuthEntry): string[] | null {
+  const fromResponse = (tokenResponse as { scope?: unknown } | null)?.scope;
+  const granted = typeof fromResponse === "string" ? fromResponse : accessTokenScope(entry.access_token);
+  return granted === null ? null : granted.split(/[\s,]+/).filter(Boolean);
 }
 
 export function authorizationUrl(
   metadata: ServerMetadata,
-  p: { clientId: string; redirectUri: string; scopes: string[]; state: string; challenge: string },
+  p: { clientId: string; redirectUri: string; scopes: string[]; state: string; challenge: string; includeGrantedScopes?: boolean },
 ): string {
   const url = new URL(metadata.authorization_endpoint);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", p.clientId);
   url.searchParams.set("redirect_uri", p.redirectUri);
   if (p.scopes.length > 0) url.searchParams.set("scope", p.scopes.join(" "));
+  if (p.includeGrantedScopes) url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("state", p.state);
   url.searchParams.set("code_challenge", p.challenge);
   url.searchParams.set("code_challenge_method", "S256");
@@ -195,6 +203,7 @@ export type BrowserLoginOpts = {
   openUrl?: (url: string) => void;
   scopes?: string;
   addScopes?: string; // keep the scopes the stored login holds and add these
+  onNotKept?: (scopes: string[]) => void; // with addScopes: held scopes the new login does not have
   readOnly?: boolean;
   timeoutMs?: number;
   now?: () => number;
@@ -204,7 +213,8 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
   const { config } = opts;
   const issuer = requireIssuer(config);
   const metadata = await discover(issuer, opts.transport);
-  const scopes = opts.addScopes === undefined ? chooseScopes(metadata.scopes_supported, opts.scopes, Boolean(opts.readOnly)) : scopesWithAdded(opts, issuer, metadata.scopes_supported);
+  const adding = opts.addScopes === undefined ? undefined : scopesWithAdded(opts, issuer, metadata.scopes_supported);
+  const scopes = adding ? adding.scopes : chooseScopes(metadata.scopes_supported, opts.scopes, Boolean(opts.readOnly));
   const verifier = newVerifier();
   const state = newState();
   const loopback = await startLoopback({
@@ -214,7 +224,7 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
     onIgnored: () => opts.say("Ignored a sign-in response that does not match this login attempt.\n"),
   });
   try {
-    const url = authorizationUrl(metadata, { clientId: config.clientId, redirectUri: loopback.redirectUri, scopes, state, challenge: challengeFor(verifier) });
+    const url = authorizationUrl(metadata, { clientId: config.clientId, redirectUri: loopback.redirectUri, scopes, state, challenge: challengeFor(verifier), includeGrantedScopes: adding !== undefined });
     opts.say(`Open this URL in your browser to sign in:\n${url}\n`);
     if (opts.open !== false) (opts.openUrl ?? openBrowser)(url);
     const { code } = await loopback.result;
@@ -236,6 +246,11 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
       const stored = entryFromTokenResponse(response.json, (opts.now ?? Date.now)());
       if (!writeOAuthEntry(opts.store, issuer, stored)) throw new CliError("auth.keychain", "Failed to store the login in the keychain.");
       if (ownsLegacyPat(config)) opts.store.remove(config.env); // drop a PAT saved by an earlier release
+      if (adding && opts.onNotKept) {
+        const granted = grantedScopes(response.json, stored);
+        const lost = granted === null ? [] : adding.held.filter((scope) => !granted.includes(scope));
+        if (lost.length > 0) opts.onNotKept(lost);
+      }
       return stored;
     });
   } finally {

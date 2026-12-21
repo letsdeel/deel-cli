@@ -12,6 +12,7 @@ import { browserLogin, logout } from "../core/oauth-login.ts";
 import { fetchTransport } from "../core/http.ts";
 import type { Transport } from "../core/http.ts";
 import { createContext } from "../core/context.ts";
+import { printable } from "../core/oauth.ts";
 import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled, setLogBodiesEnabled } from "../core/logging.ts";
 import { CliError } from "../core/errors.ts";
@@ -74,6 +75,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
   assertIssuerOverride(config);
   if (!config.oauthBaseUrlOk) throw baseUrlRefused(config);
   const ctx = createContext({ config, token: null, io: deps.io, baseTransport: deps.transport });
+  let notKept: string[] = [];
   const entry = await browserLogin({
     config,
     store,
@@ -84,7 +86,14 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     scopes: args.scopes as string | undefined,
     addScopes: args["add-scopes"] as string | undefined,
     readOnly: Boolean(args["read-only"]),
+    onNotKept: (scopes) => (notKept = scopes),
   });
+  if (notKept.length > 0) {
+    // The scope names come from the stored token: show them as printable text only.
+    ctx.io.err(
+      `Signed in, but the login no longer has these scopes it held before: ${notKept.map((scope) => printable(scope)).join(", ")}.\nRun 'deel auth login --add-scopes ${notKept.map((scope) => printable(scope)).join(",")}' again to get them back.\n`,
+    );
+  }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");
   if (response.status >= 400) throw new CliError("auth.invalid", `Signed in, but the identity check failed (${response.status}).`, "Run 'deel auth status' to retry.");
@@ -97,6 +106,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
       token: maskToken(entry.access_token),
       identity: extractIdentity(response.json),
       scope: accessTokenScope(entry.access_token),
+      ...(notKept.length > 0 ? { not_kept: notKept } : {}),
       expires_at: entry.expires_at,
     }),
     outputOpts(args),
