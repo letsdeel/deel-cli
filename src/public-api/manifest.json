@@ -64034,6 +64034,192 @@
   {
    "command": [
     "intents",
+    "child-account-onboardings",
+    "type",
+    "get"
+   ],
+   "method": "GET",
+   "path": "/intent-types/child-account-onboarding",
+   "summary": "Retrieve the Child Account onboarding intent type",
+   "version": "2026-11-16",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "type",
+     "type": "string",
+     "required": true,
+     "description": "Name of the intent type."
+    },
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "description": "Short name of the type for a person."
+    },
+    {
+     "name": "exposure",
+     "type": "string",
+     "required": true,
+     "description": "Who can see the type. `PUBLIC` types are open to every partner with the feature enabled."
+    },
+    {
+     "name": "versions",
+     "type": "array",
+     "required": true,
+     "description": "Every version of the type.",
+     "properties": [
+      {
+       "name": "open",
+       "type": "object",
+       "required": true,
+       "description": "The call that opens an intent of this type.",
+       "properties": [
+        {
+         "name": "path",
+         "type": "string",
+         "required": true,
+         "description": "Path that opens an intent of this type."
+        },
+        {
+         "name": "method",
+         "type": "string",
+         "required": true,
+         "description": "HTTP method."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the open call."
+        }
+       ]
+      },
+      {
+       "name": "steps",
+       "type": "array",
+       "required": true,
+       "description": "The steps of an intent of this version, in order.",
+       "properties": [
+        {
+         "name": "key",
+         "type": "string",
+         "required": true,
+         "description": "Key of the step. One key space for requirements and actions."
+        },
+        {
+         "name": "actor",
+         "type": "string",
+         "required": true,
+         "description": "Who does the step."
+        },
+        {
+         "name": "group",
+         "type": "string",
+         "required": true,
+         "description": "Group of steps that share one mechanism."
+        },
+        {
+         "name": "owner",
+         "type": "string",
+         "required": true,
+         "description": "Team that owns the step."
+        },
+        {
+         "name": "title",
+         "type": "string",
+         "required": true,
+         "description": "Short name of the step for a person."
+        },
+        {
+         "name": "confirm",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "HUMAN"
+         ],
+         "description": "Who must confirm the step. `HUMAN` means a person must do it. Null means no confirmation."
+        },
+        {
+         "name": "depends_on",
+         "type": "array",
+         "required": true,
+         "description": "Keys of the steps that must be done before this step is due."
+        },
+        {
+         "name": "body_schema",
+         "type": "object",
+         "required": true,
+         "description": "JSON Schema (draft 2020-12) of the request body of the action for this step."
+        },
+        {
+         "name": "next_action_type",
+         "type": "string",
+         "required": true,
+         "description": "How the caller does the step. `REDIRECT` sends a person to a link. `CALL` is an API call."
+        }
+       ]
+      },
+      {
+       "name": "manual_steps",
+       "type": "array",
+       "required": true,
+       "description": "Keys of the steps that a person does outside the API. Empty when every step has an API path."
+      },
+      {
+       "name": "type_version",
+       "type": "string",
+       "required": true,
+       "description": "Version of the type, as a date."
+      },
+      {
+       "name": "statuses_used",
+       "type": "array",
+       "required": true,
+       "description": "The statuses an intent of this version uses."
+      }
+     ]
+    },
+    {
+     "name": "when_to_use",
+     "type": "string",
+     "required": true,
+     "description": "When to use this type."
+    },
+    {
+     "name": "latest_version",
+     "type": "string",
+     "required": true,
+     "description": "The newest version of the type."
+    },
+    {
+     "name": "when_not_to_use",
+     "type": "array",
+     "required": true,
+     "description": "Cases where another route is the right one."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-11-16",
+     "beta_until": "2027-02-16T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "intents",
     "eor-hires",
     "additional-details",
     "create"
@@ -69254,13 +69440,14 @@
   {
    "command": [
     "intents",
-    "types",
+    "payment-method-setups",
+    "type",
     "get"
    ],
    "method": "GET",
-   "path": "/intent-types/child-account-onboarding",
-   "summary": "Retrieve the Child Account onboarding intent type",
-   "version": "2026-11-16",
+   "path": "/intent-types/payment-method-setup",
+   "summary": "Retrieve the payment method setup intent type",
+   "version": "2026-12-16",
    "bodyKind": "none",
    "bodyWrapper": "none",
    "params": [],
@@ -69425,8 +69612,8 @@
    "beta": true,
    "versions": [
     {
-     "version": "2026-11-16",
-     "beta_until": "2027-02-16T00:00:00.000Z",
+     "version": "2026-12-16",
+     "beta_until": "2027-03-16T00:00:00.000Z",
      "sunset_at": null
     }
    ],
