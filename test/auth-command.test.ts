@@ -128,6 +128,44 @@ test("auth login prints server-supplied scope names without control characters",
   assert.doesNotMatch(captured.err(), /[\u0000-\u0008\u000b-\u001f]/);
 });
 
+test("auth login --add-scopes asks the server for the held scopes plus the new one", async (t) => {
+  isolated(t);
+  const { store } = memoryStore();
+  writeOAuthEntry(store, ISSUER, { ...stored, access_token: `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s` });
+  const { transport } = server({ metadata: { ...METADATA, scopes_supported: ["people:read", "contracts:read"] } });
+  const { io } = captureIO();
+  let asked: string | null = null;
+  await authLogin({ ...ARGS, "add-scopes": "contracts:read" }, resolveConfig({ env: "prod" }), {
+    store,
+    transport,
+    io,
+    openUrl: (url) => {
+      asked = new URL(url).searchParams.get("scope");
+      browser(url);
+    },
+  });
+  assert.equal(asked, "people:read contracts:read");
+});
+
+test("auth login --add-scopes says which held scopes the new login lost, and stays quiet when all were kept", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const login = async (granted: string) => {
+    const { store } = memoryStore();
+    writeOAuthEntry(store, ISSUER, { ...stored, access_token: `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s` });
+    const captured = captureIO();
+    await authLogin({ ...ARGS, "add-scopes": "contracts:read" }, resolveConfig({ env: "prod" }), { store, transport: server({ metadata, granted }).transport, io: captured.io, openUrl: browser });
+    return captured;
+  };
+  const lost = await login("contracts:read"); // a server that ignored include_granted_scopes
+  assert.match(lost.err(), /no longer has these scopes it held before: people:read/);
+  assert.match(lost.err(), /deel auth login --add-scopes people:read' again/);
+  assert.deepEqual(lost.data().not_kept, ["people:read"]);
+  const kept = await login("people:read contracts:read");
+  assert.doesNotMatch(kept.err(), /no longer has/);
+  assert.equal("not_kept" in kept.data(), false);
+});
+
 test("auth login reports a sign-in whose token the API rejects, instead of a successful login", async (t) => {
   isolated(t);
   const { store } = memoryStore();
@@ -289,4 +327,26 @@ test("API commands send a stored login to its own environment, and DEEL_TOKEN as
   assert.equal(await (provider as () => Promise<string>)(), "at_stored");
   process.env.DEEL_TOKEN = "pat_from_env";
   assert.equal(commandToken({}, resolveConfig({ env: "prod", baseUrl: "https://other.example.test/rest" }), store), "pat_from_env");
+});
+
+test("auth login --add-scopes repeats --add-scopes with the missing scopes, and never lists carried-over scopes as not granted", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read", "webhooks:read"] };
+  const login = async (granted: string) => {
+    const { store } = memoryStore();
+    writeOAuthEntry(store, ISSUER, { ...stored, access_token: `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s` });
+    const captured = captureIO();
+    await authLogin({ ...ARGS, "add-scopes": "contracts:read,webhooks:read" }, resolveConfig({ env: "prod" }), { store, transport: server({ metadata, granted }).transport, io: captured.io, openUrl: browser });
+    return captured;
+  };
+  const unticked = await login("people:read contracts:read");
+  assert.match(unticked.err(), /not granted: webhooks:read\./);
+  assert.ok(unticked.err().includes("\n  deel auth login --add-scopes webhooks:read\n"), unticked.err());
+  assert.deepEqual(unticked.data().not_granted, ["webhooks:read"]);
+  assert.equal("not_kept" in unticked.data(), false);
+  // A held scope the server dropped is a lost scope, not a requested one.
+  const dropped = await login("contracts:read webhooks:read");
+  assert.doesNotMatch(dropped.err(), /not granted/);
+  assert.match(dropped.err(), /held before: people:read/);
+  assert.equal("not_granted" in dropped.data(), false);
 });
