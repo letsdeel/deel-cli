@@ -8,7 +8,7 @@ import type { Ctx } from "../core/context.ts";
 import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled } from "../core/logging.ts";
 import { resolveMcpUrl } from "../core/config.ts";
-import { authFor, heldScopes, resolveToken } from "../core/auth.ts";
+import { authFor, loginKind, resolveToken } from "../core/auth.ts";
 import type { ResolvedToken } from "../core/auth.ts";
 import { parseInput, typeShorthandBySchema } from "../core/input.ts";
 import { CliError } from "../core/errors.ts";
@@ -30,7 +30,7 @@ import {
   truncationWarning,
 } from "../core/app-actions.ts";
 import type { AppClient } from "../core/app-actions.ts";
-import { commonArgs, configFrom, outputOpts } from "./shared.ts";
+import { commonArgs, configFrom, loginWhere, outputOpts } from "./shared.ts";
 import type { Args } from "./shared.ts";
 
 // Test seams: a fake transport, keychain or IO; the real ones otherwise.
@@ -53,8 +53,8 @@ function prepare(args: Args, rawArgs: string[], deps: AppDeps = {}): Session {
     url,
     newRequestId: ctx.newRequestId,
     sleep: deps.sleep,
-    keepsScopes: oauth !== undefined,
-    scopesKnown: oauth !== undefined && heldScopes(oauth.current().access_token).length > 0,
+    ...loginKind(resolved),
+    where: loginWhere(args, rawArgs),
     renew: oauth
       ? async () => {
           await oauth.renew(oauth.current().access_token);

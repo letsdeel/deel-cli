@@ -5,7 +5,7 @@
 
 import { defineCommand } from "citty";
 import type { ArgsDef } from "citty";
-import { resolveToken, authFor, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
+import { resolveToken, authFor, whereFlags, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
 import { credentialStore } from "../core/keychain.ts";
 import type { CredentialStore } from "../core/keychain.ts";
 import { printable } from "../core/oauth.ts";
@@ -93,11 +93,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, wher
   });
   // Every flag that changes where this login goes is repeated in a re-run hint, or the pasted command would sign in
   // elsewhere (the default environment, another host, without the extra CA).
-  const whereFlags = [
-    ...(typeof args.env === "string" ? [`--env ${shellQuote(args.env)}`] : []),
-    ...(where.baseUrl !== undefined ? [`--base-url ${shellQuote(where.baseUrl)}`] : []),
-    ...(where.caCerts ?? []).map((path) => `--ca-cert ${shellQuote(path)}`),
-  ];
+  const repeat = whereFlags({ env: args.env, baseUrl: where.baseUrl, caCerts: where.caCerts });
   if (notGranted.length > 0) {
     // The scope names come from the server's metadata: show them as printable text only. The command repeats the
     // flags of this login, because a bare `deel auth login` asks for the server's default set instead.
@@ -107,7 +103,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, wher
     const requested = args.scopes ? shellQuote(String(args.scopes).split(/[,\s]+/).filter(Boolean).join(",")) : "";
     const again = [
       "deel auth login",
-      ...whereFlags,
+      ...repeat,
       ...(added ? [`--add-scopes ${added}`] : []),
       ...(requested ? [`--scopes ${requested}`] : []),
       ...(args["read-only"] ? ["--read-only"] : []),
@@ -116,7 +112,7 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, wher
   }
   if (notKept.length > 0) {
     // The scope names come from the stored token: shown as printable text, and quoted for the shell in the command.
-    const again = ["deel auth login", ...whereFlags, `--add-scopes ${shellQuote(notKept.join(","))}`].join(" ");
+    const again = ["deel auth login", ...repeat, `--add-scopes ${shellQuote(notKept.join(","))}`].join(" ");
     ctx.io.err(`Signed in, but the login no longer has these scopes it held before: ${notKept.map((scope) => printable(scope)).join(", ")}.\nRun this again to get them back:\n  ${again}\n`);
   }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });

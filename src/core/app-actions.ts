@@ -5,9 +5,8 @@
 // the CLI's envelope with a next step.
 
 import { CliError, markNotSent, wasNotSent, withRequestId } from "./errors.ts";
-import { accessTokenClaims, addScopesCommand } from "./auth.ts";
+import { accessTokenClaims, missingScopeNext } from "./auth.ts";
 import type { ResolvedToken } from "./auth.ts";
-import { printable } from "./oauth.ts";
 import { shellQuote } from "./shell.ts";
 import { RETRY_BASE_DELAY_MS, RETRY_MAX_ATTEMPTS } from "./constants.ts";
 import { callTool, toolFailure } from "./mcp.ts";
@@ -46,6 +45,7 @@ export type AppClient = {
   keepsScopes?: boolean;
   // True when that login's scopes are readable, so the sign-in lists them and the next step can say they stay.
   scopesKnown?: boolean;
+  where?: string[]; // the flags that name the login in use, repeated in a command the next step gives
   call: (tool: string, args: Record<string, unknown>, opts: { retryable: boolean }) => Promise<ToolResult>;
 };
 
@@ -57,6 +57,7 @@ export type AppClientOpts = {
   sleep?: (ms: number) => Promise<void>;
   keepsScopes?: boolean;
   scopesKnown?: boolean;
+  where?: string[];
 };
 
 // Runs a step that happens before a request is sent (a login refresh, a token lookup), so that an error from it
@@ -104,6 +105,7 @@ export function createAppClient(opts: AppClientOpts): AppClient {
   return {
     keepsScopes: opts.keepsScopes,
     scopesKnown: opts.scopesKnown,
+    where: opts.where,
     async call(tool, args, { retryable }) {
       const attempts = retryable ? RETRY_MAX_ATTEMPTS : 1;
       let renewed = false;
@@ -142,7 +144,7 @@ export function createAppClient(opts: AppClientOpts): AppClient {
 
 // ---------------- errors ----------------
 
-export type FailureContext = { action?: string; scopes?: string[]; write?: boolean; keepsScopes?: boolean; scopesKnown?: boolean };
+export type FailureContext = { action?: string; scopes?: string[]; write?: boolean; keepsScopes?: boolean; scopesKnown?: boolean; where?: string[] };
 
 export function appError(failure: ToolFailure, requestId: string, context: FailureContext = {}): CliError {
   return withRequestId(mapFailure(failure, context), requestId);
@@ -171,11 +173,7 @@ function mapFailure(failure: ToolFailure, context: FailureContext): CliError {
       // Without get_action's scopes (describe of an action the login can't use), take the ones the server names.
       const named = /needs one of these scopes: ([\w:.,\s-]+)$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean);
       const scopes = context.scopes?.length ? context.scopes : (named ?? []);
-      const next = context.keepsScopes
-        ? context.scopesKnown
-          ? `To add a scope it needs (your other scopes stay), run: ${addScopesCommand(scopes)}`
-          : `This login's scopes can't be read here, so check afterwards that the others you use are still there. To add a scope it needs, run: ${addScopesCommand(scopes)}`
-        : `Use a login or token that holds ${scopes.length > 0 ? scopes.map((scope) => printable(scope)).join(" or ") : "the scope it needs"}: 'deel auth login --scopes <scopes>' signs in with exactly the scopes you list, so include the ones you already use.`;
+      const next = missingScopeNext(scopes, context);
       return new CliError("auth.insufficient_scope", message, next);
     }
     case "INVALID_ARGUMENTS":
@@ -235,7 +233,7 @@ export async function searchActions(client: AppClient, query: string, limit?: nu
     throw new CliError("usage.app", `--limit must be a whole number from 1 to ${SEARCH_MAX_LIMIT}.`);
   }
   const result = await client.call(APP_TOOL.search, { query, ...(limit !== undefined ? { limit } : {}) }, { retryable: true });
-  if (result.isError) failed(result, { keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown });
+  if (result.isError) failed(result, { keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   const payload = jsonText(result);
   if (!isRecord(payload) || !Array.isArray(payload.actions)) throw malformed(result, "the action list");
   return { actions: payload.actions.map((item) => asActionSummary(item, result)), requestId: result.requestId };
@@ -243,7 +241,7 @@ export async function searchActions(client: AppClient, query: string, limit?: nu
 
 export async function getAction(client: AppClient, name: string): Promise<{ action: ActionDetail; requestId: string }> {
   const result = await client.call(APP_TOOL.get, { name }, { retryable: true });
-  if (result.isError) failed(result, { action: name, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown });
+  if (result.isError) failed(result, { action: name, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   return { action: asActionDetail(jsonText(result), result), requestId: result.requestId };
 }
 
@@ -425,7 +423,7 @@ async function send(client: AppClient, call: RunCall): Promise<ToolResult> {
 
 export async function runAction(client: AppClient, action: ActionDetail, input: ActionInput): Promise<RunOutcome> {
   let call = runCall(action, input);
-  const context = (tool: string): FailureContext => ({ action: action.name, scopes: action.scopes, write: tool === APP_TOOL.runWrite, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown });
+  const context = (tool: string): FailureContext => ({ action: action.name, scopes: action.scopes, write: tool === APP_TOOL.runWrite, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   let result = await send(client, call);
   if (result.isError && toolFailure(result).code === "WRONG_ACTION_KIND") {
     // The catalog changed between get_action and the run; the check runs before anything is called, so the

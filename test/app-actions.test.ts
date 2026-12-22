@@ -355,6 +355,20 @@ test("WRONG_ACTION_KIND retries once with the other tool", async () => {
   assert.deepEqual(calls.map((call) => [call.tool, call.retryable]), [[APP_TOOL.runRead, true], [APP_TOOL.runWrite, false]]);
 });
 
+test("search and get carry the flags that name the login into the missing-scope command", async () => {
+  const where = ["--env prod", "--base-url https://api.example.test/rest"];
+  const denied = () => err(403, "INSUFFICIENT_SCOPES", "get needs one of these scopes: widgets:read");
+  const expected = "run: deel auth login --env prod --base-url https://api.example.test/rest --add-scopes widgets:read";
+  const search = scripted(denied());
+  search.client.where = where;
+  await assert.rejects(() => searchActions(search.client, "widgets"), (error: CliError) => error.code === "auth.insufficient_scope" && (error.next ?? "").endsWith(expected));
+  const get = scripted(denied());
+  get.client.where = where;
+  await assert.rejects(() => getAction(get.client, "list_widgets"), (error: CliError) => error.code === "auth.insufficient_scope" && (error.next ?? "").endsWith(expected));
+  // Without the flags the command is the bare one.
+  await assert.rejects(() => getAction(scripted(denied()).client, "list_widgets"), (error: CliError) => (error.next ?? "").endsWith("run: deel auth login --add-scopes widgets:read"));
+});
+
 test("a failed run carries the action's scopes into the next step", async () => {
   const unreadable = scripted(err(403, "INSUFFICIENT_SCOPES"));
   unreadable.client.scopesKnown = false;
