@@ -53,7 +53,7 @@ const err = (statusCode: number, code?: string, message?: string): ToolResult =>
 // A fake AppClient answering each call from a queue, recording the tool, arguments and retry flag.
 function scripted(...results: ToolResult[]) {
   const calls: Array<{ tool: string; args: Record<string, unknown>; retryable: boolean }> = [];
-  const client: AppClient = { call: async (tool, args, { retryable }) => (calls.push({ tool, args, retryable }), results.shift() ?? assert.fail(`unexpected ${tool}`)) };
+  const client: AppClient = { keepsScopes: true, scopesKnown: true, call: async (tool, args, { retryable }) => (calls.push({ tool, args, retryable }), results.shift() ?? assert.fail(`unexpected ${tool}`)) };
   return { client, calls };
 }
 
@@ -168,9 +168,20 @@ test("the server's error codes map to CLI errors with a next step", () => {
   assert.equal(notFound.code, "app.action_not_found");
   assert.match(notFound.message, /"nope"/);
   assert.match(notFound.next ?? "", /deel app search/);
-  assert.match(mapped(403, "INSUFFICIENT_SCOPES", { scopes: ["a:write", "b:write"] }).next ?? "", /--scopes a:write,b:write/);
-  assert.match(mapped(403, "INSUFFICIENT_SCOPES").next ?? "", /--scopes <scope>/);
-  assert.match(mapped(403, "INSUFFICIENT_SCOPES", {}, "x needs one of these scopes: a:read, b:read").next ?? "", /--scopes a:read,b:read/);
+  assert.match(mapped(403, "INSUFFICIENT_SCOPES", { scopes: ["a:write", "b:write"], keepsScopes: true, scopesKnown: true }).next ?? "", /--add-scopes a:write,b:write/);
+  assert.match(mapped(403, "INSUFFICIENT_SCOPES", { keepsScopes: true, scopesKnown: true }).next ?? "", /--add-scopes <scope>/);
+  assert.match(mapped(403, "INSUFFICIENT_SCOPES", { keepsScopes: true, scopesKnown: true }, "x needs one of these scopes: a:read, b:read").next ?? "", /--add-scopes a:read,b:read/);
+  // A stored login whose scopes can't be read is still extended by --add-scopes, but the next step does not promise they stay.
+  const opaque = mapped(403, "INSUFFICIENT_SCOPES", { scopes: ["a:write"], keepsScopes: true, scopesKnown: false }).next ?? "";
+  assert.match(opaque, /--add-scopes a:write/);
+  assert.match(opaque, /can't be read here/);
+  assert.doesNotMatch(opaque, /stay/);
+  // A token from DEEL_TOKEN or stdin is not extended by --add-scopes.
+  for (const context of [{ scopes: ["a:write"] }, { scopes: ["a:write"], keepsScopes: false }, {}]) {
+    const next = mapped(403, "INSUFFICIENT_SCOPES", context).next ?? "";
+    assert.doesNotMatch(next, /--add-scopes|stay/);
+    assert.match(next, /--scopes <scopes>/);
+  }
   assert.match(mapped(400, "INVALID_ARGUMENTS", { action: "x" }).next ?? "", /deel app describe x/);
   assert.equal(mapped(400, "INVALID_ARGUMENTS").next, undefined);
   assert.equal(mapped(400, "WRONG_ACTION_KIND").code, "app.wrong_kind");
@@ -335,7 +346,10 @@ test("WRONG_ACTION_KIND retries once with the other tool", async () => {
 });
 
 test("a failed run carries the action's scopes into the next step", async () => {
-  await assert.rejects(() => runAction(scripted(err(403, "INSUFFICIENT_SCOPES")).client, APPROVE, {}), (error: CliError) => error.code === "auth.insufficient_scope" && /widgets:write/.test(error.next ?? ""));
+  const unreadable = scripted(err(403, "INSUFFICIENT_SCOPES"));
+  unreadable.client.scopesKnown = false;
+  await assert.rejects(() => runAction(unreadable.client, APPROVE, {}), (error: CliError) => /--add-scopes widgets:write/.test(error.next ?? "") && !/stay/.test(error.next ?? ""));
+  await assert.rejects(() => runAction(scripted(err(403, "INSUFFICIENT_SCOPES")).client, APPROVE, {}), (error: CliError) => error.code === "auth.insufficient_scope" && /deel auth login --add-scopes widgets:write/.test(error.next ?? ""));
   await assert.rejects(() => runAction(scripted(err(504, "UPSTREAM_TIMEOUT")).client, APPROVE, {}), (error: CliError) => error.code === "app.outcome_unknown");
 });
 

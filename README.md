@@ -142,10 +142,13 @@ Sign in with your browser; the CLI keeps a short-lived access token and refreshe
 deel auth login                  # opens your browser, asks for consent, stores the login in the OS keychain
 deel auth login --no-browser     # print the sign-in URL without opening a browser (open it in a browser on this machine)
 deel auth login --read-only      # request read-only (*:read) scopes only
-deel auth login --scopes people:read,contracts:read   # request specific scopes (default: the server's default set)
+deel auth login --scopes people:read,contracts:read   # request exactly these scopes (default: the server's default set)
+deel auth login --add-scopes contracts:write          # keep the scopes the current login holds and add these (see below)
 deel auth status                 # validates; reports the auth type (oauth / pat), source, scope and expiry
 deel auth logout                 # revokes the login on the server (best effort) and removes it from the keychain
 ```
+
+`--add-scopes` asks the server to keep what the login already holds (`include_granted_scopes`) and, when the stored token shows its scopes, lists them with the new ones. When the stored token does not show them, only the new scopes are asked for. A server that does not support the parameter grants only what the request lists, so after signing in the CLI compares the grant with the scopes the login held and names any it lost (`not_kept` in the output); run the command again with those scopes to get them back. It cannot be combined with `--scopes` or `--read-only`.
 
 `deel auth login` listens on a one-time port on `127.0.0.1` for the browser's redirect and shuts it down after the first response. Browser sign-in needs an OS keychain (macOS Keychain or Linux libsecret via `secret-tool`); it is not available on Windows yet.
 
@@ -416,7 +419,7 @@ deel app run <name> --input ... --dry-run             # print the call, run noth
 - `run` asks the server whether the action reads or writes (`run_with` from `describe`) and calls it without a confirmation step. A write is never re-sent after a timeout or a server error (reads are retried); it is sent again only after a 401 once the login is renewed, which is answered before the action runs. When a write may have run without an answer, the error says so and asks you to check with a read before running it again.
 - Shorthand values in `--input` stay text until the action's schema says a field is a number (so `00123`, `1.10` and ids past 2^53 arrive unchanged) and `true`/`false` stay text until it says a field is a boolean. A field the schema says is a string gets its text exactly as written, spaces included (`body={title=Payroll sync}` sends one string, not a list of words), and `null` in a field the schema says is nullable (`query={org=null}`) is sent as a real null, at any depth. JSON input is never rewritten: there `"null"` stays a string. Flags `deel app` doesn't use (`--file`, `--form`, `--idempotency-key`, `--debug`, `--log-bodies`) and any flag it doesn't know (a mistyped `--dryrun`, say) are refused before anything runs, rather than ignored, and so is any option written before the command words (`deel --dry-run app run ...`), which would otherwise be dropped. Large ids are only kept exact in shorthand: JSON input is parsed as JSON, which rounds numbers past 2^53, so write such an id as a string.
 - Responses over 100 KB are cut by the server. The output then holds the text that came back, `meta.truncated` says how much (`total_bytes` and `shown_bytes`; when the server stopped reading a very large or slow response, `read_bytes` and a `reason` in place of the total), and stderr has a warning.
-- A login that hides sensitive data, or one without the action's scope, gets an error naming the next step (`deel auth login`, or `deel auth login --scopes ...`).
+- A login that hides sensitive data, or one without the action's scope, gets an error naming the next step (`deel auth login`, or `deel auth login --add-scopes ...`).
 
 **For agents:** let the agent run `deel app search` and `deel app describe` freely, and keep `deel app run` on "ask" in your agent's permission settings, since the CLI itself never asks before a write.
 
