@@ -159,7 +159,7 @@ test("auth login --add-scopes says which held scopes the new login lost, and sta
   };
   const lost = await login("contracts:read"); // a server that ignored include_granted_scopes
   assert.match(lost.err(), /no longer has these scopes it held before: people:read/);
-  assert.match(lost.err(), /deel auth login --add-scopes people:read' again/);
+  assert.ok(lost.err().includes("\n  deel auth login --add-scopes people:read\n"), lost.err());
   assert.deepEqual(lost.data().not_kept, ["people:read"]);
   const kept = await login("people:read contracts:read");
   assert.doesNotMatch(kept.err(), /no longer has/);
@@ -349,4 +349,20 @@ test("auth login --add-scopes repeats --add-scopes with the missing scopes, and 
   assert.doesNotMatch(dropped.err(), /not granted/);
   assert.match(dropped.err(), /held before: people:read/);
   assert.equal("not_granted" in dropped.data(), false);
+});
+
+test("auth login's not-kept hint repeats --env, --base-url and --ca-cert like the not-granted hint", async (t) => {
+  isolated(t);
+  const metadata = { ...METADATA, scopes_supported: ["people:read", "contracts:read"] };
+  const { store } = memoryStore();
+  writeOAuthEntry(store, ISSUER, { ...stored, access_token: `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s` });
+  const captured = captureIO();
+  await authLogin({ ...ARGS, "add-scopes": "contracts:read", env: "prod" }, resolveConfig({ env: "prod" }), { store, transport: server({ metadata, granted: "contracts:read" }).transport, io: captured.io, openUrl: browser }, {
+    caCerts: ["/Users/Ana López/dev-root.pem"],
+    baseUrl: "https://api.example.test/rest",
+  });
+  assert.ok(
+    captured.err().includes("\n  deel auth login --env prod --base-url https://api.example.test/rest --ca-cert '/Users/Ana López/dev-root.pem' --add-scopes people:read\n"),
+    captured.err(),
+  );
 });

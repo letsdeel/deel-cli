@@ -271,14 +271,14 @@ test("scopesNotGranted falls back to the access token's scope, and says nothing 
   assert.deepEqual(scopesNotGranted(["a:read", "b:read"], undefined, entryOf("opaque")), []);
 });
 
-async function loginWith(opts: { held?: string; addScopes?: string; scopes?: string; readOnly?: boolean; granted?: string }) {
+async function loginWith(opts: { held?: string; addScopes?: string; scopes?: string; readOnly?: boolean; granted?: string; newToken?: string }) {
   const { store } = memoryStore();
   if (opts.held !== undefined) writeOAuthEntry(store, ISSUER, { v: 2, access_token: opts.held.startsWith("opaque") ? opts.held : jwtWithScope(opts.held), refresh_token: "rt0", expires_at: "2099-01-01T00:00:00.000Z" });
   const { transport } = loginTransport(() => ({
     status: 200,
     headers: {},
     text: "",
-    json: { access_token: "at", refresh_token: "rt", expires_in: 60, ...(opts.granted === undefined ? {} : { scope: opts.granted }) },
+    json: { access_token: opts.newToken ?? "at", refresh_token: "rt", expires_in: 60, ...(opts.granted === undefined ? {} : { scope: opts.granted }) },
   }));
   let authorizeUrl = "";
   const notKept: string[][] = [];
@@ -346,6 +346,19 @@ test("browserLogin with addScopes checks only the scopes it added: carried-over 
   const unticked = await loginWith({ held: "people:read", addScopes: "contracts:read", granted: "people:read" });
   assert.deepEqual(unticked.notGranted, [["contracts:read"]]);
   assert.deepEqual(unticked.notKept, []);
+});
+
+test("browserLogin with addScopes reads the new login's scopes from its access token when the response has no scope", async () => {
+  // Held: people:read. The new token's claim lacks it: reported. The claim has it: not reported.
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", newToken: jwtWithScope("contracts:read") })).notKept, [["people:read"]]);
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", newToken: jwtWithScope("people:read contracts:read") })).notKept, []);
+  // The response's scope wins over the claim.
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", newToken: jwtWithScope("people:read contracts:read"), granted: "contracts:read" })).notKept, [["people:read"]]);
+});
+
+test("browserLogin with addScopes accepts a comma-separated scope in the token response", async () => {
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", granted: "people:read,contracts:read" })).notKept, []);
+  assert.deepEqual((await loginWith({ held: "people:read", addScopes: "contracts:read", granted: "contracts:read," })).notKept, [["people:read"]]);
 });
 
 test("browserLogin with addScopes refuses before opening anything when the request is invalid", async () => {
