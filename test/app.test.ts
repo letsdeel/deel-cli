@@ -240,6 +240,15 @@ test("a missing scope names --add-scopes for a stored login, and promises the ot
     (error: CliError) => error,
   );
   assert.match(withEnv.next ?? "", /run: deel auth login --env prod --add-scopes widgets:write$/);
+  // The same through search and describe, which build the client the same way.
+  for (const fn of [runSearch, runDescribe]) {
+    const { transport: denied } = server(() => ({ texts: [failure(403, "INSUFFICIENT_SCOPES", "get needs one of these scopes: widgets:read")], isError: true }));
+    const error = await fn({ ...ARGS, env: "prod", _: ["widgets"] }, ["--env", "prod"], deps(denied, loggedIn(), captureIO().io)).then(
+      () => assert.fail("expected a failure"),
+      (failed: CliError) => failed,
+    );
+    assert.match(error.next ?? "", /run: deel auth login --env prod --add-scopes widgets:read$/);
+  }
 });
 
 test("run --dry-run prints the call and runs nothing", async (t) => {
