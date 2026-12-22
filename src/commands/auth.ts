@@ -109,8 +109,8 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, wher
     // flags of this login, because a bare `deel auth login` asks for the server's default set instead.
     // The scopes are the normalised list, so a list typed with spaces is not split by the shell.
     // A login that added scopes asks again for the ones it is missing: the scopes it already held were not requested.
-    const added = args["add-scopes"] ? notGranted.map((scope) => printable(scope)).join(",") : "";
-    const requested = args.scopes ? String(args.scopes).split(/[,\s]+/).filter(Boolean).map((scope) => printable(scope)).join(",") : "";
+    const added = args["add-scopes"] ? shellQuote(notGranted.join(",")) : "";
+    const requested = args.scopes ? shellQuote(String(args.scopes).split(/[,\s]+/).filter(Boolean).join(",")) : "";
     const again = [
       "deel auth login",
       ...whereFlags,
@@ -121,8 +121,8 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps, wher
     ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun this again and keep them ticked on the consent page to get them:\n  ${again}\n`);
   }
   if (notKept.length > 0) {
-    // The scope names come from the stored token: show them as printable text only.
-    const again = ["deel auth login", ...whereFlags, `--add-scopes ${notKept.map((scope) => printable(scope)).join(",")}`].join(" ");
+    // The scope names come from the stored token: shown as printable text, and quoted for the shell in the command.
+    const again = ["deel auth login", ...whereFlags, `--add-scopes ${shellQuote(notKept.join(","))}`].join(" ");
     ctx.io.err(`Signed in, but the login no longer has these scopes it held before: ${notKept.map((scope) => printable(scope)).join(", ")}.\nRun this again to get them back:\n  ${again}\n`);
   }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
