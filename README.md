@@ -143,12 +143,13 @@ deel auth login                  # opens your browser, asks for consent, stores 
 deel auth login --no-browser     # print the sign-in URL without opening a browser (open it in a browser on this machine)
 deel auth login --read-only      # request read-only (*:read) scopes only
 deel auth login --scopes people:read,contracts:read   # request exactly these scopes (default: the server's default set)
+                                 # after a sign-in, requested scopes the consent page left out are listed on stderr (and as `not_granted` in the output)
 deel auth login --add-scopes contracts:write          # keep the scopes the current login holds and add these (see below)
 deel auth status                 # validates; reports the auth type (oauth / pat), source, scope and expiry
 deel auth logout                 # revokes the login on the server (best effort) and removes it from the keychain
 ```
 
-`--add-scopes` asks the server to keep what the login already holds (`include_granted_scopes`) and, when the stored token shows its scopes, lists them with the new ones. When the stored token does not show them, only the new scopes are asked for. A server that does not support the parameter grants only what the request lists, so after signing in the CLI compares the grant with the scopes the login held and names any it lost (`not_kept` in the output); run the command again with those scopes to get them back. It cannot be combined with `--scopes` or `--read-only`.
+`--add-scopes` asks the server to keep what the login already holds (`include_granted_scopes`) and, when the stored token shows its scopes, lists them with the new ones. When the stored token does not show them, only the new scopes are asked for. A server that does not support the parameter grants only what the request lists, so after signing in the CLI compares the grant with the scopes the login held and names any it lost (`not_kept` in the output); run the command again with those scopes to get them back. Scopes the login already held are never counted as "not granted"; only the ones added in that run are. It cannot be combined with `--scopes` or `--read-only`.
 
 `deel auth login` listens on a one-time port on `127.0.0.1` for the browser's redirect and shuts it down after the first response. Browser sign-in needs an OS keychain (macOS Keychain or Linux libsecret via `secret-tool`); it is not available on Windows yet.
 

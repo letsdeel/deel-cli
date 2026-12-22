@@ -10,6 +10,7 @@ import type { CredentialStore } from "./keychain.ts";
 import { ENVIRONMENTS, assertIssuerOverride, ownsLegacyPat } from "./config.ts";
 import type { Config } from "./config.ts";
 import { fetchTransport } from "./http.ts";
+import { shellQuote } from "./shell.ts";
 import type { TokenProvider, Transport } from "./http.ts";
 import { createOAuthSource, readOAuthEntry } from "./oauth.ts";
 import type { OAuthSource } from "./oauth.ts";
@@ -155,7 +156,8 @@ export function accessTokenScope(token: string): string | null {
   return null;
 }
 
-// The command that signs in again with `scopes` added to the ones the login holds, for an error's next step.
+// The command that signs in again with `scopes` added to the ones the login holds, for an error's next step. The
+// scope names come from the server, so they are quoted for the shell.
 export function addScopesCommand(scopes: string[]): string {
-  return scopes.length > 0 ? `deel auth login --add-scopes ${scopes.join(",")}` : "deel auth login --add-scopes <scope>";
+  return scopes.length > 0 ? `deel auth login --add-scopes ${shellQuote(scopes.join(","))}` : "deel auth login --add-scopes <scope>";
 }

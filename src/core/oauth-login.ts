@@ -156,18 +156,28 @@ export function chooseScopes(supported: string[], requested: string | undefined,
   return scopes;
 }
 
+// The requested scopes the login does not hold. The consent page lets the user untick scopes, so a login can be
+// narrower than the request. Where the grant's scopes are unknown, nothing is reported. A request with no scopes took
+// the server's default.
+export function scopesNotGranted(requested: string[], tokenResponse: unknown, entry: OAuthEntry): string[] {
+  if (requested.length === 0) return [];
+  const granted = grantedScopes(tokenResponse, entry);
+  if (granted === null) return [];
+  return requested.filter((scope) => !granted.includes(scope));
+}
+
 // `--add-scopes`: the scopes the stored login holds plus the new ones. The authorization request also sets
 // include_granted_scopes, which a server that supports it answers by keeping the earlier grant. A server that ignores
 // it grants only what the scope parameter lists, so the held scopes are listed too whenever the stored token shows
 // them. Where it does not (an opaque token), only the new scopes are asked for, and the result is checked afterwards.
-function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: string[]): { scopes: string[]; held: string[] } {
+function scopesWithAdded(opts: BrowserLoginOpts, issuer: string, supported: string[]): { scopes: string[]; held: string[]; added: string[] } {
   if (opts.scopes !== undefined || opts.readOnly) {
     throw new CliError("usage.scopes", "--add-scopes cannot be combined with --scopes or --read-only.", "--add-scopes keeps the current scopes; --scopes replaces them.");
   }
   const entry = readOAuthEntry(opts.store, issuer);
   const held = entry ? heldScopes(entry.access_token) : [];
   const added = chooseScopes(supported, opts.addScopes, false);
-  return { scopes: [...new Set([...held, ...added])], held };
+  return { scopes: [...new Set([...held, ...added])], held, added };
 }
 
 // The scopes a sign-in granted: the token response's `scope` (RFC 6749 section 5.1), else the access token's claim.
@@ -205,6 +215,7 @@ export type BrowserLoginOpts = {
   addScopes?: string; // keep the scopes the stored login holds and add these
   onNotKept?: (scopes: string[]) => void; // with addScopes: held scopes the new login does not have
   readOnly?: boolean;
+  onNotGranted?: (scopes: string[]) => void; // called after the login is stored, with the requested scopes the server left out
   timeoutMs?: number;
   now?: () => number;
 };
@@ -246,6 +257,9 @@ export async function browserLogin(opts: BrowserLoginOpts): Promise<OAuthEntry> 
       const stored = entryFromTokenResponse(response.json, (opts.now ?? Date.now)());
       if (!writeOAuthEntry(opts.store, issuer, stored)) throw new CliError("auth.keychain", "Failed to store the login in the keychain.");
       if (ownsLegacyPat(config)) opts.store.remove(config.env); // drop a PAT saved by an earlier release
+      // Scopes carried over from the earlier login are not requested ones: only what this run asked for is checked.
+      const notGranted = scopesNotGranted(adding ? adding.added : scopes, response.json, stored);
+      if (notGranted.length > 0) opts.onNotGranted?.(notGranted);
       if (adding && opts.onNotKept) {
         const granted = grantedScopes(response.json, stored);
         const lost = granted === null ? [] : adding.held.filter((scope) => !granted.includes(scope));

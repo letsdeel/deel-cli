@@ -223,7 +223,7 @@ test("a missing scope names --add-scopes for a stored login, and promises the ot
   };
   const stored = await run({}, loggedIn());
   assert.equal(stored.code, "auth.insufficient_scope");
-  assert.match(stored.next ?? "", /--add-scopes.*your other scopes stay/);
+  assert.match(stored.next ?? "", /your other scopes stay.*--add-scopes/);
   // An opaque access token or an empty scope claim shows no scopes to keep: --add-scopes still works, without the promise.
   for (const token of ["opaque-token", jwt({ client_id: "cli", scope: " " })]) {
     const next = (await run({}, loggedIn(token))).next ?? "";
