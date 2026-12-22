@@ -158,14 +158,25 @@ export function accessTokenScope(token: string): string | null {
 
 // The command that signs in again with `scopes` added to the ones the login holds, for an error's next step. The
 // scope names come from the server, so they are quoted for the shell.
-export function addScopesCommand(scopes: string[]): string {
-  return scopes.length > 0 ? `deel auth login --add-scopes ${shellQuote(scopes.join(","))}` : "deel auth login --add-scopes <scope>";
+export function addScopesCommand(scopes: string[], where: string[] = []): string {
+  const login = ["deel auth login", ...where].join(" ");
+  return scopes.length > 0 ? `${login} --add-scopes ${shellQuote(scopes.join(","))}` : `${login} --add-scopes <scope>`;
 }
 
 // What the credential in use means for a missing-scope error: a stored OAuth login can be extended with
 // `deel auth login --add-scopes`, and says its other scopes stay only when its token shows them. A token from
 // DEEL_TOKEN or stdin is not extended by it.
-export type LoginKind = { keepsScopes: boolean; scopesKnown: boolean };
+export type LoginKind = { keepsScopes: boolean; scopesKnown: boolean; where?: string[] };
+
+// The flags that say which login a command used (--env, --base-url, --ca-cert), as shell words, to repeat in a command
+// the user is told to run: without them it would act on the default environment instead.
+export function whereFlags(opts: { env?: unknown; baseUrl?: string; caCerts?: string[] }): string[] {
+  return [
+    ...(typeof opts.env === "string" ? [`--env ${shellQuote(opts.env)}`] : []),
+    ...(opts.baseUrl !== undefined ? [`--base-url ${shellQuote(opts.baseUrl)}`] : []),
+    ...(opts.caCerts ?? []).map((path) => `--ca-cert ${shellQuote(path)}`),
+  ];
+}
 
 export function loginKind(resolved: ResolvedToken): LoginKind {
   const oauth = resolved.oauth;
@@ -178,8 +189,8 @@ export function loginKind(resolved: ResolvedToken): LoginKind {
 export function missingScopeNext(scopes: string[], login: Partial<LoginKind> = {}): string {
   if (login.keepsScopes) {
     return login.scopesKnown
-      ? `To add a scope it needs (your other scopes stay), run: ${addScopesCommand(scopes)}`
-      : `This login's scopes can't be read here, so check afterwards that the others you use are still there. To add a scope it needs, run: ${addScopesCommand(scopes)}`;
+      ? `To add a scope it needs (your other scopes stay), run: ${addScopesCommand(scopes, login.where)}`
+      : `This login's scopes can't be read here, so check afterwards that the others you use are still there. To add a scope it needs, run: ${addScopesCommand(scopes, login.where)}`;
   }
   return `Use a login or token that holds ${scopes.length > 0 ? scopes.map((scope) => printable(scope)).join(" or ") : "the scope it needs"}: 'deel auth login --scopes <scopes>' signs in with exactly the scopes you list, so include the ones you already use.`;
 }

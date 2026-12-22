@@ -30,7 +30,7 @@ import {
   truncationWarning,
 } from "../core/app-actions.ts";
 import type { AppClient } from "../core/app-actions.ts";
-import { commonArgs, configFrom, outputOpts } from "./shared.ts";
+import { commonArgs, configFrom, loginWhere, outputOpts } from "./shared.ts";
 import type { Args } from "./shared.ts";
 
 // Test seams: a fake transport, keychain or IO; the real ones otherwise.
@@ -54,6 +54,7 @@ function prepare(args: Args, rawArgs: string[], deps: AppDeps = {}): Session {
     newRequestId: ctx.newRequestId,
     sleep: deps.sleep,
     ...loginKind(resolved),
+    where: loginWhere(args, rawArgs),
     renew: oauth
       ? async () => {
           await oauth.renew(oauth.current().access_token);

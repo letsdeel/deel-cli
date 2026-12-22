@@ -8,7 +8,7 @@ import { resolveConfig } from "../core/config.ts";
 import type { Config } from "../core/config.ts";
 import { CliError } from "../core/errors.ts";
 import { acceptsFlag, flagMissingValue, flagRepeated, unknownFlag } from "../core/flags.ts";
-import { authFor, loginKind, resolveToken } from "../core/auth.ts";
+import { authFor, loginKind, resolveToken, whereFlags } from "../core/auth.ts";
 import type { LoginKind } from "../core/auth.ts";
 import type { TokenProvider } from "../core/http.ts";
 import type { CredentialStore } from "../core/keychain.ts";
@@ -142,10 +142,15 @@ export function commandToken(args: Args, config: Config, store?: CredentialStore
   return commandCredential(args, config, store).token;
 }
 
+// The flags of this call that say which login it used, for a command the next step tells the user to run.
+export function loginWhere(args: Args, rawArgs: string[]): string[] {
+  return whereFlags({ env: args.env, baseUrl: readHidden(rawArgs, "base-url"), caCerts: gatherFlagValues(rawArgs, "ca-cert") });
+}
+
 // The same, with what the credential means for a missing-scope error (a stored login can be extended by --add-scopes).
-export function commandCredential(args: Args, config: Config, store?: CredentialStore): { token: string | TokenProvider; login: LoginKind } {
+export function commandCredential(args: Args, config: Config, store?: CredentialStore, rawArgs: string[] = []): { token: string | TokenProvider; login: LoginKind } {
   const resolved = resolveToken({ tokenStdin: Boolean(args["token-stdin"]), config, store });
-  return { token: authFor(resolved), login: loginKind(resolved) };
+  return { token: authFor(resolved), login: { ...loginKind(resolved), where: loginWhere(args, rawArgs) } };
 }
 
 // Collect every occurrence of a repeatable flag (`--name v1 --name v2` or `--name=v`), in any spelling the parser

@@ -232,6 +232,14 @@ test("a missing scope names --add-scopes for a stored login, and promises the ot
   }
   // A token from DEEL_TOKEN is not the stored login that --add-scopes extends.
   assert.doesNotMatch((await run({ DEEL_TOKEN: ACCESS }, loggedIn())).next ?? "", /--add-scopes/);
+  // The flags of the call that name the login come before --add-scopes, or the command would extend the default one.
+  isolated(t);
+  const { transport } = server(scopeError);
+  const withEnv = await runRun({ ...ARGS, env: "prod", _: ["approve_widget"], input: "path_params={widget_id=123}" }, ["--env", "prod"], deps(transport, loggedIn(), captureIO().io)).then(
+    () => assert.fail("expected a failure"),
+    (error: CliError) => error,
+  );
+  assert.match(withEnv.next ?? "", /run: deel auth login --env prod --add-scopes widgets:write$/);
 });
 
 test("run --dry-run prints the call and runs nothing", async (t) => {

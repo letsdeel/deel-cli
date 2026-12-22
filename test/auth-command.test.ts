@@ -338,10 +338,12 @@ test("API commands tell a stored login (readable or not) from a DEEL_TOKEN, for 
   };
   const readable = `h.${Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url")}.s`;
   const config = resolveConfig({ env: "prod" });
-  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: true, scopesKnown: true });
-  assert.deepEqual(commandCredential({}, config, withScope("at_opaque")).login, { keepsScopes: true, scopesKnown: false });
+  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: true, scopesKnown: true, where: [] });
+  assert.deepEqual(commandCredential({}, config, withScope("at_opaque")).login, { keepsScopes: true, scopesKnown: false, where: [] });
+  // The flags of the call that name the login are carried along, shell-quoted.
+  assert.deepEqual(commandCredential({ env: "demo" }, config, withScope(readable), ["--base-url=https://api.example.test/rest", "--ca-cert", "/my certs/root.pem"]).login.where, ["--env demo", "--base-url https://api.example.test/rest", "--ca-cert '/my certs/root.pem'"]);
   process.env.DEEL_TOKEN = "pat_from_env";
-  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: false, scopesKnown: false });
+  assert.deepEqual(commandCredential({}, config, withScope(readable)).login, { keepsScopes: false, scopesKnown: false, where: [] });
 });
 
 test("auth login --add-scopes repeats --add-scopes with the missing scopes, and never lists carried-over scopes as not granted", async (t) => {

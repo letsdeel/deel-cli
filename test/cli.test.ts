@@ -8,6 +8,9 @@ import { printContract, printContractJson } from "../src/help.ts";
 import type { Descriptor } from "../src/types.ts";
 import { RESERVED_COMMANDS } from "../src/core/constants.ts";
 import { staticCommands } from "../src/commands/index.ts";
+import { setCredentialStoreForTests } from "../src/core/keychain.ts";
+import { writeOAuthEntry } from "../src/core/oauth.ts";
+import { isolated, memoryStore } from "./helpers.ts";
 import { generatedDescriptors, setGeneratedDescriptorsForTests } from "../src/public-api/commands.ts";
 
 // Capture direct process.stdout/stderr writes for the offline routing paths
@@ -403,4 +406,38 @@ test("every auth and job subcommand refuses a flag it doesn't declare, --confirm
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+// A real command, end to end: the credential in use decides the next step of the API's missing-scope 403.
+test("a generated command's missing-scope error names --add-scopes for a stored login, with the call's --env, and the PAT advice for DEEL_TOKEN", async (t) => {
+  isolated(t);
+  process.env.DEEL_LOG = "off";
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(JSON.stringify({ errors: [{ code: "INSUFFICIENT_SCOPES", message: "Invalid token scopes for this endpoint. Please use a token with the following scopes: webhooks:read" }] }), {
+      status: 403,
+      headers: { "content-type": "application/json" },
+    })) as typeof fetch;
+  const store = memoryStore();
+  const claims = Buffer.from(JSON.stringify({ scope: "people:read" })).toString("base64url");
+  writeOAuthEntry(store, "https://api.letsdeel.com", { v: 2, access_token: `h.${claims}.s`, refresh_token: "rt", expires_at: "2099-01-01T00:00:00.000Z" });
+  setCredentialStoreForTests(store);
+  t.after(() => {
+    globalThis.fetch = realFetch;
+    setCredentialStoreForTests(undefined);
+    delete process.env.DEEL_LOG;
+  });
+  const next = async (argv: string[]) => {
+    try {
+      await run(argv);
+    } catch (error) {
+      assert.ok(error instanceof CliError && error.code === "auth.insufficient_scope", String(error));
+      return error.next ?? "";
+    }
+    return assert.fail("expected the command to fail");
+  };
+  assert.equal(await next(["webhooks", "list", "--env", "prod"]), "To add a scope it needs (your other scopes stay), run: deel auth login --env prod --add-scopes webhooks:read");
+  assert.equal(await next(["webhooks", "list"]), "To add a scope it needs (your other scopes stay), run: deel auth login --add-scopes webhooks:read");
+  process.env.DEEL_TOKEN = "pat_from_env";
+  assert.match(await next(["webhooks", "list"]), /^Use a login or token that holds webhooks:read: /);
 });

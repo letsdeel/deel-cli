@@ -62,7 +62,14 @@ const noneStore: CredentialStore = {
   remove: () => false,
 };
 
+let storeForTests: CredentialStore | undefined;
+// Test seam: commands that read the stored login through credentialStore() get this one instead of the OS keychain.
+export function setCredentialStoreForTests(store: CredentialStore | undefined): void {
+  storeForTests = store;
+}
+
 export function credentialStore(): CredentialStore {
+  if (storeForTests) return storeForTests;
   const os = platform();
   if (os === "darwin") return macStore;
   if (os === "linux") return linuxStore;

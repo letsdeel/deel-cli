@@ -121,7 +121,7 @@ async function runDescriptor(descriptor: Descriptor, cittyCtx: { args: Record<st
   };
   // execute() sends X-Beta itself so it can drop the header on a retry; the transport must not add it back.
   const config = configFrom({ ...args, beta: false }, cittyCtx.rawArgs);
-  const { token, login } = commandCredential(args, config);
+  const { token, login } = commandCredential(args, config, undefined, cittyCtx.rawArgs);
   const ctx = createContext({ config, token });
   await execute(descriptor, call, ctx, {
     output: outputOpts(args),
