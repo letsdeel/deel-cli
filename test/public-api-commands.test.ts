@@ -853,6 +853,20 @@ test("run() calls the flag forms of the renamed commands, the switch last or not
   assert.equal(clientGet.sent[0].url.pathname, "/rest/immigration/client/cases/c1");
 });
 
+test("each intent type is read under its own intent group, and the old shared line is gone", async () => {
+  const real = await loadGeneratedDescriptors();
+  const onboarding = await callApi(["intents", "child-account-onboardings", "type", "get"], real);
+  assert.equal(onboarding.code, EXIT.OK, onboarding.err);
+  assert.equal(onboarding.sent[0].url.pathname, "/rest/intent-types/child-account-onboarding");
+  const setup = await callApi(["intents", "payment-method-setups", "type", "get"], real);
+  assert.equal(setup.code, EXIT.OK, setup.err);
+  assert.equal(setup.sent[0].url.pathname, "/rest/intent-types/payment-method-setup");
+  assert.equal(real.some((descriptor) => descriptor.command.join(" ") === "intents types get"), false);
+  const old = await callApi(["intents", "types", "get"], real);
+  assert.notEqual(old.code, EXIT.OK);
+  assert.equal(old.sent.length, 0);
+});
+
 test("the legacy shifts list and create are picked by --legacy, so the bare lines call the kebab-case endpoints", async () => {
   const real = await loadGeneratedDescriptors();
   const group = (words: string) => real.filter((descriptor) => descriptor.command.join(" ") === words);
