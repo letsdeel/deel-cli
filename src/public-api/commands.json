@@ -299,6 +299,7 @@
  {"method": "GET", "path": "/equity-grants", "command": "deel equity grants list"},
  {"method": "GET", "path": "/equity-option-ledger", "command": "deel equity ledger-entries list"},
  {"method": "GET", "path": "/equity-participants", "command": "deel equity participants list"},
+ {"method": "GET", "path": "/equity-report-files", "command": "deel equity report-files list"},
  {"method": "POST", "path": "/equities-tokens/tax-events", "command": "deel equity tax-events create"},
  {"method": "GET", "path": "/equity-valuations", "command": "deel equity valuations list"},
  {"method": "GET", "path": "/equity-vesting-tranches", "command": "deel equity vesting-tranches list"},

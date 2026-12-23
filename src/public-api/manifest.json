@@ -8142,6 +8142,12 @@
      "description": "The ID of the employment type for this job"
     },
     {
+     "name": "interview_plan_stage_id",
+     "type": "string",
+     "required": false,
+     "description": "Stage of the job's interview plan to add the application to. Defaults to the job's routing for the source. Hired and archived stages are rejected"
+    },
+    {
      "name": "application_form_submission_data",
      "type": "array",
      "required": false,
@@ -11505,7 +11511,7 @@
      "name": "cv_text",
      "type": "string",
      "required": false,
-     "description": "Text of the candidate's CV, extracted by the client. When sent, the name, email, phone and LinkedIn URL that were not sent are read from it"
+     "description": "Text of the candidate's CV, extracted by the client. When sent, the name, email, phone and LinkedIn URL that were not sent are read from it, and so are the country and city when neither was sent"
     },
     {
      "name": "pic_url",
@@ -11558,6 +11564,18 @@
      "type": "string",
      "required": false,
      "description": "Employment type to apply with. Picked automatically when the job has only one"
+    },
+    {
+     "name": "interview_plan_stage_id",
+     "type": "string",
+     "required": false,
+     "description": "Stage of the job's interview plan to add the application to. Requires job_id. Defaults to the job's routing for the origin source. Hired and archived stages are rejected"
+    },
+    {
+     "name": "should_enrich_contact_info",
+     "type": "boolean",
+     "required": false,
+     "description": "If true and the candidate has a LinkedIn profile URL but no email, their personal email and phone are looked up in the background. A found personal email replaces the placeholder email, and a found phone is saved when the candidate has none"
     },
     {
      "name": "should_reject_linkedin_duplicates",
@@ -26101,6 +26119,7 @@
    "path": "/invoices/{id}/download",
    "summary": "Download invoice PDF",
    "version": "2026-01-01",
+   "async": true,
    "bodyKind": "none",
    "bodyWrapper": "none",
    "params": [
@@ -26764,14 +26783,38 @@
        "required": false,
        "description": "Optional additional description or detail",
        "sensitive": true
+      },
+      {
+       "name": "service_period_end",
+       "type": "string",
+       "required": false,
+       "description": "Last day (YYYY-MM-DD) of the period the line item covers, set on EOR payroll line items. Null when the line item has no service period."
+      },
+      {
+       "name": "service_period_start",
+       "type": "string",
+       "required": false,
+       "description": "First day (YYYY-MM-DD) of the period the line item covers, set on EOR payroll line items. Null when the line item has no service period."
       }
      ]
+    },
+    {
+     "name": "period_end",
+     "type": "string",
+     "required": false,
+     "description": "Last day (YYYY-MM-DD, UTC) of the period the invoice covers, as stored on the invoice. Null when the invoice has no stored period."
     },
     {
      "name": "contract_id",
      "type": "string",
      "required": false,
      "description": "Unique identifier of the related contract. For invoices linked directly to a contract this is that contract; for invoices covering service reports it is the contract of the linked service report with the lowest id (for invoices spanning several contracts only that one is returned). Null when the invoice has no related contract (e.g. organization-level fee invoices, or a merged EOR payroll invoice, whose line items carry contract_id)."
+    },
+    {
+     "name": "period_start",
+     "type": "string",
+     "required": false,
+     "description": "First day (YYYY-MM-DD, UTC) of the period the invoice covers, as stored on the invoice. Null when the invoice has no stored period."
     },
     {
      "name": "recipient_legal_entity_id",
@@ -32272,7 +32315,7 @@
      "name": "seniority_id",
      "type": "string",
      "required": false,
-     "description": "Public Id of the seniority level."
+     "description": "UUID of the seniority level: the `public_id` of an item of `GET /lookups/seniorities`."
     },
     {
      "name": "time_off_type",
@@ -36332,7 +36375,7 @@
      "name": "seniority_id",
      "type": "string",
      "required": false,
-     "description": "Public Id of the seniority level."
+     "description": "UUID of the seniority level: the `public_id` of an item of `GET /lookups/seniorities`."
     },
     {
      "name": "time_off_type",
@@ -65180,6 +65223,116 @@
   {
    "command": [
     "equity",
+    "report-files",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/equity-report-files",
+   "summary": "List equity report files",
+   "version": "2026-12-22",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of records to return in this page."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Opaque pagination cursor returned as next_cursor by a previous response. Omit to fetch the first page."
+    },
+    {
+     "name": "report_type",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only return files of this exact Shareworks report type, as it appears in the file name."
+    },
+    {
+     "name": "created_date_from",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only return files picked up on or after this UTC date (inclusive), in YYYY-MM-DD format."
+    },
+    {
+     "name": "created_date_to",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only return files picked up on or before this UTC date (inclusive, the whole day), in YYYY-MM-DD format."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the report file. The same value as source_file_id on the other Shareworks endpoints."
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "processing",
+      "completed",
+      "skipped",
+      "failed"
+     ],
+     "description": "Ingestion status of the file. processing: being ingested. completed: ingested, row_count holds its rows. skipped: picked up but not ingested, because it is not a ZIP archive or is a report type the sync does not read. failed: ingestion did not finish."
+    },
+    {
+     "name": "row_count",
+     "type": "integer",
+     "required": true,
+     "description": "Number of data rows ingested from the file. 0 for a skipped file. Null unless the status is completed or skipped."
+    },
+    {
+     "name": "created_at",
+     "type": "string",
+     "required": true,
+     "description": "Timestamp the sync first picked up the file."
+    },
+    {
+     "name": "report_type",
+     "type": "string",
+     "required": true,
+     "description": "Shareworks report type, as it appears in the file name. unknown when the file name could not be read."
+    },
+    {
+     "name": "report_run_at",
+     "type": "string",
+     "required": true,
+     "description": "Day Shareworks generated the report, taken from the file name. Only the day is known: the time is always midnight UTC, so do not show it as a time of day. Null when the file name could not be read."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-22",
+     "beta_until": "2027-03-22T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "equity",
     "tax-events",
     "create"
    ],
@@ -67925,6 +68078,9 @@
               "UPLOAD_GOVERNMENT_FEE_RECEIPT",
               "REVIEW_CALL_REQUEST",
               "BOOK_CALL",
+              "COMPLETE_UK_RTW_EMPLOYER_CHECKLIST",
+              "SIGN_OFF_UK_RTW_CHECK",
+              "RUN_UK_HOME_OFFICE_CHECK",
               "MOVE_CASE_TO_NEXT_STEP",
               "REVIEW_CASE_STRATEGY",
               "REVIEW_CANCELLATION_REQUEST",
@@ -70059,6 +70215,9 @@
             "UPLOAD_GOVERNMENT_FEE_RECEIPT",
             "REVIEW_CALL_REQUEST",
             "BOOK_CALL",
+            "COMPLETE_UK_RTW_EMPLOYER_CHECKLIST",
+            "SIGN_OFF_UK_RTW_CHECK",
+            "RUN_UK_HOME_OFFICE_CHECK",
             "MOVE_CASE_TO_NEXT_STEP",
             "REVIEW_CASE_STRATEGY",
             "REVIEW_CANCELLATION_REQUEST",
@@ -163863,7 +164022,7 @@
      "name": "id",
      "type": "integer",
      "required": true,
-     "description": "A unique identifier for the seniority level."
+     "description": "Integer identifier of the seniority level. Endpoints that take the seniority as a UUID, such as the EOR amendment endpoints, expect `public_id` instead."
     },
     {
      "name": "name",
@@ -163876,6 +164035,12 @@
      "type": "number",
      "required": false,
      "description": "The hierarchical level of seniority, where higher numbers indicate greater seniority."
+    },
+    {
+     "name": "public_id",
+     "type": "string",
+     "required": false,
+     "description": "UUID of the seniority level. Send this value as `seniority_id` to the EOR amendment endpoints."
     }
    ],
    "versions": [
@@ -180997,7 +181162,7 @@
      "name": "status",
      "type": "string",
      "required": true,
-     "description": "The status of the newly added bank account."
+     "description": "The status of the newly added bank account. Always `new`."
     },
     {
      "name": "created_at",
@@ -181217,7 +181382,7 @@
      "name": "status",
      "type": "string",
      "required": true,
-     "description": "The status of the newly added bank account."
+     "description": "The status of the newly added bank account. Always `new`."
     },
     {
      "name": "created_at",
@@ -182979,7 +183144,7 @@
      "name": "status",
      "type": "string",
      "required": true,
-     "description": "The status of the modified bank account."
+     "description": "The status of the modified bank account. Always `updated`."
     },
     {
      "name": "created_at",
