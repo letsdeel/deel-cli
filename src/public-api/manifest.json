@@ -57511,7 +57511,7 @@
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "Only requests that matched this route template"
+     "description": "Only requests that matched this route template, written with or without /v2"
     },
     {
      "name": "path",
@@ -72652,7 +72652,7 @@
      "name": "billing_model",
      "type": "string",
      "required": false,
-     "description": "Who pays Deel. `PARTNER`: only `accept_terms` runs. `CLIENT`: every onboarding step runs. Required, and only accepted, when the client onboarding version is open to your organization."
+     "description": "Who pays Deel. `PARTNER`: only `accept_terms` runs. `CLIENT`: the legal entity, manager, KYB and `accept_terms` steps run. Required, and only accepted, when the client onboarding version is open to your organization."
     },
     {
      "name": "payment_method",
@@ -73812,7 +73812,7 @@
      "name": "tax_residence",
      "type": "string",
      "required": true,
-     "description": "Country of tax residence of the worker"
+     "description": "Country name of the tax residence of the worker, such as Germany (not the country code)"
     },
     {
      "name": "is_payslip_access_allowed",
@@ -155361,11 +155361,10 @@
    "fileFields": [],
    "responseKind": "none",
    "responseFields": [],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-24",
-     "beta_until": "2026-12-24T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -169716,7 +169715,6 @@
      "name": "additional_reason",
      "type": "string",
      "required": false,
-     "nullable": true,
      "enum": [
       "MOVING_TO_INTERNAL_ENTITY_WITH_DEEL_GLOBAL_PAYROLL",
       "MOVING_TO_INTERNAL_ENTITY_WITH_OTHER_PROVIDER"
@@ -169733,7 +169731,6 @@
      "name": "eligible_for_rehire",
      "type": "string",
      "required": false,
-     "nullable": true,
      "enum": [
       "YES",
       "NO",
@@ -171910,7 +171907,6 @@
      "name": "additional_reason",
      "type": "string",
      "required": false,
-     "nullable": true,
      "enum": [
       "DISSATISFIED_WITH_DEEL_SERVICE",
       "DISSATISFIED_WITH_DEEL_PRICING",
@@ -171928,7 +171924,6 @@
      "name": "eligible_for_rehire",
      "type": "string",
      "required": false,
-     "nullable": true,
      "enum": [
       "YES",
       "NO",
@@ -188234,6 +188229,13 @@
        "description": "Number of contracts included in this entry."
       },
       {
+       "name": "total_liabilities",
+       "type": "number",
+       "required": true,
+       "description": "Everything owed to tax authorities and funds for the cycle: `employee_liabilities` plus `employer_liabilities`, rounded once, so it can differ by 0.01 from adding the two rounded fields. A contract with no liability lines adds 0.",
+       "sensitive": true
+      },
+      {
        "name": "net_salary_payments",
        "type": "number",
        "required": true,
@@ -188245,6 +188247,20 @@
        "type": "number",
        "required": true,
        "description": "Sum of each contract's `Totals / Employer Cost` line in the gross-to-net report, in the currency of this entry.",
+       "sensitive": true
+      },
+      {
+       "name": "employee_liabilities",
+       "type": "number",
+       "required": true,
+       "description": "Sum of every `Worker Taxes and Contributions` line in the gross-to-net report (income tax, employee social security, pension and other amounts withheld from employees), in the currency of this entry.",
+       "sensitive": true
+      },
+      {
+       "name": "employer_liabilities",
+       "type": "number",
+       "required": true,
+       "description": "Sum of every `Employer Contributions` line in the gross-to-net report (employer social security, unemployment and other employer contributions), in the currency of this entry.",
        "sensitive": true
       },
       {
@@ -194106,6 +194122,18 @@
      "description": "HRIS feature enabled."
     },
     {
+     "name": "legal_gender",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "Male",
+      "Female",
+      "Non-binary"
+     ],
+     "description": "Legal gender. Distinct from `demographics.gender` (self-identified). Returned to a worker token; null for a client token, and null when not set.",
+     "sensitive": true
+    },
+    {
      "name": "profile_type",
      "type": "string",
      "required": false,
@@ -194270,6 +194298,12 @@
      ]
     },
     {
+     "name": "timezone",
+     "type": "string",
+     "required": false,
+     "description": "The worker's HR time zone: the IANA time zone in which the worker's HR dates take effect. Returned only when the HR time zone is enabled for the organization; null when it is not set or the caller lacks the people_personal_timezone.view permission on this worker."
+    },
+    {
      "name": "addresses",
      "type": "array",
      "required": false,
@@ -194410,6 +194444,18 @@
        ]
       }
      ],
+     "sensitive": true
+    },
+    {
+     "name": "legal_gender",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "Male",
+      "Female",
+      "Non-binary"
+     ],
+     "description": "Legal gender. Distinct from `demographics.gender` (self-identified).",
      "sensitive": true
     },
     {
@@ -194612,8 +194658,390 @@
    ],
    "bodyProps": [],
    "fileFields": [],
-   "responseKind": "none",
-   "responseFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Unique identifier for the worker."
+    },
+    {
+     "name": "kyc",
+     "type": "object",
+     "required": false,
+     "description": "KYC (Know Your Customer) verification information for the worker.",
+     "properties": [
+      {
+       "name": "is_kyc_approved",
+       "type": "boolean",
+       "required": true,
+       "description": "Boolean to identify if the user is KYC verified"
+      },
+      {
+       "name": "kyc_approval_date",
+       "type": "string",
+       "required": true,
+       "description": "The Date the user was KYC verified if applicable"
+      }
+     ]
+    },
+    {
+     "name": "ooo",
+     "type": "object",
+     "required": false,
+     "description": "Out of office information for the worker, including leave type and dates.",
+     "properties": [
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "The worker out of office name."
+      },
+      {
+       "name": "end_date",
+       "type": "string",
+       "required": true,
+       "description": "The worker out of office end date."
+      },
+      {
+       "name": "leave_type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "LONG_TERM_LEAVE",
+        "SHORT_TERM_LEAVE"
+       ],
+       "description": "The worker leave type."
+      },
+      {
+       "name": "start_date",
+       "type": "string",
+       "required": true,
+       "description": "The worker out of office start date."
+      }
+     ]
+    },
+    {
+     "name": "timezone",
+     "type": "string",
+     "required": false,
+     "description": "The worker's HR time zone: the IANA time zone in which the worker's HR dates take effect. Returned only when the HR time zone is enabled for the organization; null when it is not set or the caller lacks the people_personal_timezone.view permission on this worker."
+    },
+    {
+     "name": "addresses",
+     "type": "array",
+     "required": false,
+     "description": "Array of addresses associated with the worker. Each address also returns `lineTwo` (string or null), the second address line, under that camelCase name.",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier for the address."
+      },
+      {
+       "name": "zip",
+       "type": "string",
+       "required": true,
+       "description": "The zip code."
+      },
+      {
+       "name": "city",
+       "type": "string",
+       "required": true,
+       "description": "The city."
+      },
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "HOME",
+        "POSTAL",
+        "CONTRACT"
+       ],
+       "description": "The type of the address."
+      },
+      {
+       "name": "state",
+       "type": "string",
+       "required": true,
+       "description": "The state."
+      },
+      {
+       "name": "street",
+       "type": "string",
+       "required": true,
+       "description": "The street address."
+      },
+      {
+       "name": "country",
+       "type": "string",
+       "required": true,
+       "description": "The country."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "worker_id",
+     "type": "integer",
+     "required": true,
+     "description": "The worker id."
+    },
+    {
+     "name": "work_email",
+     "type": "string",
+     "required": false,
+     "description": "The work email of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "external_id",
+     "type": "string",
+     "required": false,
+     "description": "The external id of the worker."
+    },
+    {
+     "name": "personal_id",
+     "type": "string",
+     "required": false,
+     "description": "The personal id of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "demographics",
+     "type": "object",
+     "required": false,
+     "description": "Demographic information for the worker, including gender and ethnicity.",
+     "properties": [
+      {
+       "name": "gender",
+       "type": "object",
+       "required": true,
+       "description": "Gender information for the worker.",
+       "properties": [
+        {
+         "name": "id",
+         "type": "string",
+         "required": true,
+         "description": "Unique identifier for the gender."
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "required": true,
+         "description": "The name of the gender."
+        },
+        {
+         "name": "other_name",
+         "type": "string",
+         "required": true,
+         "description": "Gender added by user when \"Other\" option was chosen."
+        }
+       ]
+      },
+      {
+       "name": "ethnicity",
+       "type": "object",
+       "required": true,
+       "description": "Ethnicity information for the worker.",
+       "properties": [
+        {
+         "name": "id",
+         "type": "string",
+         "required": true,
+         "description": "Unique identifier for the ethnicity."
+        },
+        {
+         "name": "name",
+         "type": "string",
+         "required": true,
+         "description": "The name of the ethnicity."
+        },
+        {
+         "name": "other_name",
+         "type": "string",
+         "required": true,
+         "description": "Ethnicity added by user when \"Other\" option was chosen."
+        }
+       ]
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "legal_gender",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "Male",
+      "Female",
+      "Non-binary"
+     ],
+     "description": "Legal gender. Distinct from `demographics.gender` (self-identified).",
+     "sensitive": true
+    },
+    {
+     "name": "date_of_birth",
+     "type": "string",
+     "required": false,
+     "description": "The date of birth of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "nationalities",
+     "type": "array",
+     "required": false,
+     "description": "Array of nationalities associated with the worker.",
+     "properties": [
+      {
+       "name": "code",
+       "type": "string",
+       "required": true,
+       "description": "Unique 2-letters ISO country code."
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "The name of the country."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "person_status",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "ACTIVE",
+      "NOT_STARTED",
+      "INACTIVE"
+     ],
+     "description": "The status of the person: ACTIVE, NOT_STARTED, or INACTIVE."
+    },
+    {
+     "name": "phone_numbers",
+     "type": "array",
+     "required": false,
+     "description": "Array of phone numbers associated with the worker.",
+     "properties": [
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "PERSONAL",
+        "WORK",
+        "HOME"
+       ],
+       "description": "The type of the phone number."
+      },
+      {
+       "name": "dial_code",
+       "type": "string",
+       "required": true,
+       "description": "The dial code (also known as country code)."
+      },
+      {
+       "name": "phone_number",
+       "type": "string",
+       "required": true,
+       "description": "The phone number."
+      }
+     ],
+     "sensitive": true
+    },
+    {
+     "name": "personal_email",
+     "type": "string",
+     "required": false,
+     "description": "The personal email of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "preferred_name",
+     "type": "string",
+     "required": false,
+     "description": "The preferred name of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "legal_last_name",
+     "type": "string",
+     "required": false,
+     "description": "The legal last name of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "legal_first_name",
+     "type": "string",
+     "required": false,
+     "description": "The legal first name of the worker.",
+     "sensitive": true
+    },
+    {
+     "name": "emergency_contacts",
+     "type": "array",
+     "required": true,
+     "description": "Array of emergency contacts associated with the worker.",
+     "properties": [
+      {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Unique identifier for the emergency contact."
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "required": true,
+       "description": "The name of the emergency contact."
+      },
+      {
+       "name": "email",
+       "type": "string",
+       "required": true,
+       "description": "The email of the emergency contact."
+      },
+      {
+       "name": "phone",
+       "type": "string",
+       "required": true,
+       "description": "The phone number of the emergency contact."
+      },
+      {
+       "name": "relationship",
+       "type": "string",
+       "required": true,
+       "description": "The type of relationship between the owner and the emergency contact."
+      },
+      {
+       "name": "preferred_language",
+       "type": "object",
+       "required": true,
+       "description": "The preferred language in which the emergency contact should be contacted.",
+       "properties": [
+        {
+         "name": "id",
+         "type": "integer",
+         "required": true,
+         "description": "Unique identifier for the preferred language."
+        },
+        {
+         "name": "language",
+         "type": "string",
+         "required": true,
+         "description": "The name of the language."
+        }
+       ]
+      }
+     ],
+     "sensitive": true
+    }
+   ],
    "versions": [
     {
      "version": "2026-01-01",
@@ -194659,10 +195087,28 @@
    ],
    "bodyProps": [
     {
+     "name": "timezone",
+     "type": "string",
+     "required": false,
+     "description": "The worker's HR time zone: an IANA time zone name listed by Deel, in which the worker's HR dates take effect. Accepted only when the HR time zone is enabled for the organization."
+    },
+    {
      "name": "work_email",
      "type": "string",
      "required": false,
      "description": "The personal email of the worker."
+    },
+    {
+     "name": "legal_gender",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "enum": [
+      "Male",
+      "Female",
+      "Non-binary"
+     ],
+     "description": "Legal gender. Distinct from `demographics.gender` (self-identified)."
     },
     {
      "name": "date_of_birth",
@@ -194769,6 +195215,24 @@
     }
    ],
    "bodyProps": [
+    {
+     "name": "timezone",
+     "type": "string",
+     "required": false,
+     "description": "The worker's HR time zone: an IANA time zone name listed by Deel, in which the worker's HR dates take effect. Accepted only when the HR time zone is enabled for the organization."
+    },
+    {
+     "name": "legal_gender",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "enum": [
+      "Male",
+      "Female",
+      "Non-binary"
+     ],
+     "description": "Legal gender. Distinct from `demographics.gender` (self-identified)."
+    },
     {
      "name": "date_of_birth",
      "type": "string",
@@ -202906,7 +203370,6 @@
        "name": "policy_type",
        "type": "string",
        "required": false,
-       "nullable": true,
        "enum": [
         "Adoption leave",
         "Advanced vacation",
