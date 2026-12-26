@@ -211,6 +211,46 @@ test("run of a write calls run_write_action without asking, and is sent once", a
   assert.equal(requests[1].retryable, false);
 });
 
+test("a missing scope names --add-scopes for a stored login, and promises the other scopes stay only when they are readable", async (t) => {
+  const scopeError = (tool: string) => (tool === "get_action" ? { texts: [JSON.stringify(APPROVE)] } : { texts: [failure(403, "INSUFFICIENT_SCOPES", "no scope")], isError: true });
+  const run = async (env: Record<string, string>, store: CredentialStore) => {
+    isolated(t, env);
+    const { transport } = server(scopeError);
+    return runRun({ ...ARGS, _: ["approve_widget"], input: "path_params={widget_id=123}" }, [], deps(transport, store, captureIO().io)).then(
+      () => assert.fail("expected a failure"),
+      (error: CliError) => error,
+    );
+  };
+  const stored = await run({}, loggedIn());
+  assert.equal(stored.code, "auth.insufficient_scope");
+  assert.match(stored.next ?? "", /your other scopes stay.*--add-scopes/);
+  // An opaque access token or an empty scope claim shows no scopes to keep: --add-scopes still works, without the promise.
+  for (const token of ["opaque-token", jwt({ client_id: "cli", scope: " " })]) {
+    const next = (await run({}, loggedIn(token))).next ?? "";
+    assert.match(next, /--add-scopes widgets:write/);
+    assert.doesNotMatch(next, /stay/);
+  }
+  // A token from DEEL_TOKEN is not the stored login that --add-scopes extends.
+  assert.doesNotMatch((await run({ DEEL_TOKEN: ACCESS }, loggedIn())).next ?? "", /--add-scopes/);
+  // The flags of the call that name the login come before --add-scopes, or the command would extend the default one.
+  isolated(t);
+  const { transport } = server(scopeError);
+  const withEnv = await runRun({ ...ARGS, env: "prod", _: ["approve_widget"], input: "path_params={widget_id=123}" }, ["--env", "prod"], deps(transport, loggedIn(), captureIO().io)).then(
+    () => assert.fail("expected a failure"),
+    (error: CliError) => error,
+  );
+  assert.match(withEnv.next ?? "", /run: deel auth login --env prod --add-scopes widgets:write$/);
+  // The same through search and describe, which build the client the same way.
+  for (const fn of [runSearch, runDescribe]) {
+    const { transport: denied } = server(() => ({ texts: [failure(403, "INSUFFICIENT_SCOPES", "get needs one of these scopes: widgets:read")], isError: true }));
+    const error = await fn({ ...ARGS, env: "prod", _: ["widgets"] }, ["--env", "prod"], deps(denied, loggedIn(), captureIO().io)).then(
+      () => assert.fail("expected a failure"),
+      (failed: CliError) => failed,
+    );
+    assert.match(error.next ?? "", /run: deel auth login --env prod --add-scopes widgets:read$/);
+  }
+});
+
 test("run --dry-run prints the call and runs nothing", async (t) => {
   isolated(t);
   const { transport, tools } = server(() => ({ texts: [JSON.stringify(APPROVE)] }));

@@ -5,9 +5,11 @@
 
 import { defineCommand } from "citty";
 import type { ArgsDef } from "citty";
-import { resolveToken, authFor, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
+import { resolveToken, authFor, whereFlags, accessTokenScope, maskToken, extractIdentity, baseUrlRefused } from "../core/auth.ts";
 import { credentialStore } from "../core/keychain.ts";
 import type { CredentialStore } from "../core/keychain.ts";
+import { printable } from "../core/oauth.ts";
+import { shellQuote } from "../core/shell.ts";
 import { browserLogin, logout } from "../core/oauth-login.ts";
 import { fetchTransport } from "../core/http.ts";
 import type { Transport } from "../core/http.ts";
@@ -16,7 +18,7 @@ import { envelope, render } from "../core/output.ts";
 import { setLoggingEnabled, setLogBodiesEnabled } from "../core/logging.ts";
 import { CliError } from "../core/errors.ts";
 import { HEADER } from "../core/constants.ts";
-import { commonArgs, configFrom, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
+import { commonArgs, configFrom, gatherFlagValues, readHidden, outputOpts, refuseMissingValues, refuseRepeatedValues, refuseUnknownFlags } from "./shared.ts";
 import type { Args } from "./shared.ts";
 import { assertIssuerOverride } from "../core/config.ts";
 import type { Config } from "../core/config.ts";
@@ -63,7 +65,7 @@ export async function authStatus(args: Args, config: Config, deps: AuthDeps): Pr
   );
 }
 
-export async function authLogin(args: Args, config: Config, deps: AuthDeps): Promise<void> {
+export async function authLogin(args: Args, config: Config, deps: AuthDeps, where: { caCerts?: string[]; baseUrl?: string } = {}): Promise<void> {
   if (args["token-stdin"]) {
     throw new CliError("usage.token_stdin", "deel auth login signs in through the browser and does not take a PAT.", "Pass a PAT to each command with --token-stdin or DEEL_TOKEN instead.");
   }
@@ -74,6 +76,8 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
   assertIssuerOverride(config);
   if (!config.oauthBaseUrlOk) throw baseUrlRefused(config);
   const ctx = createContext({ config, token: null, io: deps.io, baseTransport: deps.transport });
+  let notGranted: string[] = [];
+  let notKept: string[] = [];
   const entry = await browserLogin({
     config,
     store,
@@ -82,8 +86,35 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
     open: args.browser !== false,
     openUrl: deps.openUrl,
     scopes: args.scopes as string | undefined,
+    addScopes: args["add-scopes"] as string | undefined,
     readOnly: Boolean(args["read-only"]),
+    onNotGranted: (scopes) => (notGranted = scopes),
+    onNotKept: (scopes) => (notKept = scopes),
   });
+  // Every flag that changes where this login goes is repeated in a re-run hint, or the pasted command would sign in
+  // elsewhere (the default environment, another host, without the extra CA).
+  const repeat = whereFlags({ env: args.env, baseUrl: where.baseUrl, caCerts: where.caCerts });
+  if (notGranted.length > 0) {
+    // The scope names come from the server's metadata: show them as printable text only. The command repeats the
+    // flags of this login, because a bare `deel auth login` asks for the server's default set instead.
+    // The scopes are the normalised list, so a list typed with spaces is not split by the shell.
+    // A login that added scopes asks again for the ones it is missing: the scopes it already held were not requested.
+    const added = args["add-scopes"] ? shellQuote(notGranted.join(",")) : "";
+    const requested = args.scopes ? shellQuote(String(args.scopes).split(/[,\s]+/).filter(Boolean).join(",")) : "";
+    const again = [
+      "deel auth login",
+      ...repeat,
+      ...(added ? [`--add-scopes ${added}`] : []),
+      ...(requested ? [`--scopes ${requested}`] : []),
+      ...(args["read-only"] ? ["--read-only"] : []),
+    ].join(" ");
+    ctx.io.err(`Signed in, but these requested scopes were not granted: ${notGranted.map((scope) => printable(scope)).join(", ")}.\nRun this again and keep them ticked on the consent page to get them:\n  ${again}\n`);
+  }
+  if (notKept.length > 0) {
+    // The scope names come from the stored token: shown as printable text, and quoted for the shell in the command.
+    const again = ["deel auth login", ...repeat, `--add-scopes ${shellQuote(notKept.join(","))}`].join(" ");
+    ctx.io.err(`Signed in, but the login no longer has these scopes it held before: ${notKept.map((scope) => printable(scope)).join(", ")}.\nRun this again to get them back:\n  ${again}\n`);
+  }
   const authed = createContext({ config, token: entry.access_token, io: deps.io, baseTransport: deps.transport });
   const response = await checkToken(authed, config, "auth login");
   if (response.status >= 400) throw new CliError("auth.invalid", `Signed in, but the identity check failed (${response.status}).`, "Run 'deel auth status' to retry.");
@@ -96,6 +127,8 @@ export async function authLogin(args: Args, config: Config, deps: AuthDeps): Pro
       token: maskToken(entry.access_token),
       identity: extractIdentity(response.json),
       scope: accessTokenScope(entry.access_token),
+      ...(notGranted.length > 0 ? { not_granted: notGranted } : {}),
+      ...(notKept.length > 0 ? { not_kept: notKept } : {}),
       expires_at: entry.expires_at,
     }),
     outputOpts(args),
@@ -118,6 +151,7 @@ const loginArgs: ArgsDef = {
   ...commonArgs,
   browser: { type: "boolean", default: true, description: "Open the browser (--no-browser to only print the sign-in URL)" },
   scopes: { type: "string", description: "Comma-separated scopes to request (default: the server's default set)" },
+  "add-scopes": { type: "string", description: "Comma-separated scopes to add to the ones the current login holds (--scopes replaces them)" },
   "read-only": { type: "boolean", description: "Request read-only (*:read) scopes only" },
 };
 
@@ -144,7 +178,7 @@ export const authCommand = defineCommand({
         refuseMissingValues(cittyCtx.rawArgs, loginArgs); // a bare --scopes would otherwise be read as `true`
         refuseRepeatedValues(cittyCtx.rawArgs, loginArgs);
         setLoggingEnabled(args.log !== false);
-        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps());
+        await authLogin(args, configFrom(args, cittyCtx.rawArgs), realDeps(), { caCerts: gatherFlagValues(cittyCtx.rawArgs, "ca-cert"), baseUrl: readHidden(cittyCtx.rawArgs, "base-url") });
       },
     }),
     logout: defineCommand({

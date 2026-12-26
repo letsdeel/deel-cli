@@ -10,8 +10,9 @@ import type { CredentialStore } from "./keychain.ts";
 import { ENVIRONMENTS, assertIssuerOverride, ownsLegacyPat } from "./config.ts";
 import type { Config } from "./config.ts";
 import { fetchTransport } from "./http.ts";
+import { shellQuote } from "./shell.ts";
 import type { TokenProvider, Transport } from "./http.ts";
-import { createOAuthSource, readOAuthEntry } from "./oauth.ts";
+import { createOAuthSource, printable, readOAuthEntry } from "./oauth.ts";
 import type { OAuthSource } from "./oauth.ts";
 
 // "oauth" is the browser login; "keychain" is a PAT stored by an earlier release.
@@ -143,9 +144,53 @@ export function accessTokenClaims(token: string): Record<string, unknown> | null
 }
 
 // The scope claim of an access token, for display only (`deel auth status`).
+// The scopes a stored access token holds, one name each; empty where the claim is missing, blank or unreadable.
+export function heldScopes(token: string): string[] {
+  return (accessTokenScope(token) ?? "").split(/[\s,]+/).filter(Boolean);
+}
+
 export function accessTokenScope(token: string): string | null {
   const scope = accessTokenClaims(token)?.scope;
   if (typeof scope === "string") return scope;
   if (Array.isArray(scope) && scope.every((item) => typeof item === "string")) return scope.join(" ");
   return null;
+}
+
+// The command that signs in again with `scopes` added to the ones the login holds, for an error's next step. The
+// scope names come from the server, so they are quoted for the shell.
+export function addScopesCommand(scopes: string[], where: string[] = []): string {
+  const login = ["deel auth login", ...where].join(" ");
+  return scopes.length > 0 ? `${login} --add-scopes ${shellQuote(scopes.join(","))}` : `${login} --add-scopes <scope>`;
+}
+
+// What the credential in use means for a missing-scope error: a stored OAuth login can be extended with
+// `deel auth login --add-scopes`, and says its other scopes stay only when its token shows them. A token from
+// DEEL_TOKEN or stdin is not extended by it.
+export type LoginKind = { keepsScopes: boolean; scopesKnown: boolean; where?: string[] };
+
+// The flags that say which login a command used (--env, --base-url, --ca-cert), as shell words, to repeat in a command
+// the user is told to run: without them it would act on the default environment instead.
+export function whereFlags(opts: { env?: unknown; baseUrl?: string; caCerts?: string[] }): string[] {
+  return [
+    ...(typeof opts.env === "string" ? [`--env ${shellQuote(opts.env)}`] : []),
+    ...(opts.baseUrl !== undefined ? [`--base-url ${shellQuote(opts.baseUrl)}`] : []),
+    ...(opts.caCerts ?? []).map((path) => `--ca-cert ${shellQuote(path)}`),
+  ];
+}
+
+export function loginKind(resolved: ResolvedToken): LoginKind {
+  const oauth = resolved.oauth;
+  return { keepsScopes: oauth !== undefined, scopesKnown: oauth !== undefined && heldScopes(oauth.current().access_token).length > 0 };
+}
+
+// The next step of a missing-scope error, the same for generated commands and web-app actions. `scopes` are the
+// ones the server names (holding any one is enough). The command is the last thing in the text, unquoted, because
+// the scope names in it come from the server and are already quoted for the shell.
+export function missingScopeNext(scopes: string[], login: Partial<LoginKind> = {}): string {
+  if (login.keepsScopes) {
+    return login.scopesKnown
+      ? `To add a scope it needs (your other scopes stay), run: ${addScopesCommand(scopes, login.where)}`
+      : `This login's scopes can't be read here, so check afterwards that the others you use are still there. To add a scope it needs, run: ${addScopesCommand(scopes, login.where)}`;
+  }
+  return `Use a login or token that holds ${scopes.length > 0 ? scopes.map((scope) => printable(scope)).join(" or ") : "the scope it needs"}: 'deel auth login --scopes <scopes>' signs in with exactly the scopes you list, so include the ones you already use.`;
 }

@@ -5,8 +5,9 @@
 // the CLI's envelope with a next step.
 
 import { CliError, markNotSent, wasNotSent, withRequestId } from "./errors.ts";
-import { accessTokenClaims } from "./auth.ts";
+import { accessTokenClaims, missingScopeNext } from "./auth.ts";
 import type { ResolvedToken } from "./auth.ts";
+import { shellQuote } from "./shell.ts";
 import { RETRY_BASE_DELAY_MS, RETRY_MAX_ATTEMPTS } from "./constants.ts";
 import { callTool, toolFailure } from "./mcp.ts";
 import type { ToolFailure, ToolResult } from "./mcp.ts";
@@ -39,6 +40,12 @@ export type ActionDetail = ActionSummary & { run_with?: string; input_schema?: J
 export type ActionInput = { path_params?: Record<string, unknown>; query?: Record<string, unknown>; body?: unknown };
 
 export type AppClient = {
+  // True when the login in use is a stored OAuth login, so `deel auth login --add-scopes` extends this very login
+  // (a token from DEEL_TOKEN or stdin is not extended by it).
+  keepsScopes?: boolean;
+  // True when that login's scopes are readable, so the sign-in lists them and the next step can say they stay.
+  scopesKnown?: boolean;
+  where?: string[]; // the flags that name the login in use, repeated in a command the next step gives
   call: (tool: string, args: Record<string, unknown>, opts: { retryable: boolean }) => Promise<ToolResult>;
 };
 
@@ -48,6 +55,9 @@ export type AppClientOpts = {
   newRequestId: () => string;
   renew?: () => Promise<boolean>; // refresh the OAuth login after a 401; false when there is nothing to renew
   sleep?: (ms: number) => Promise<void>;
+  keepsScopes?: boolean;
+  scopesKnown?: boolean;
+  where?: string[];
 };
 
 // Runs a step that happens before a request is sent (a login refresh, a token lookup), so that an error from it
@@ -93,6 +103,9 @@ export function createAppClient(opts: AppClientOpts): AppClient {
   const sleep = opts.sleep ?? defaultSleep;
   const renewLogin = opts.renew ? () => beforeRequest(opts.renew!) : undefined;
   return {
+    keepsScopes: opts.keepsScopes,
+    scopesKnown: opts.scopesKnown,
+    where: opts.where,
     async call(tool, args, { retryable }) {
       const attempts = retryable ? RETRY_MAX_ATTEMPTS : 1;
       let renewed = false;
@@ -131,7 +144,7 @@ export function createAppClient(opts: AppClientOpts): AppClient {
 
 // ---------------- errors ----------------
 
-export type FailureContext = { action?: string; scopes?: string[]; write?: boolean };
+export type FailureContext = { action?: string; scopes?: string[]; write?: boolean; keepsScopes?: boolean; scopesKnown?: boolean; where?: string[] };
 
 export function appError(failure: ToolFailure, requestId: string, context: FailureContext = {}): CliError {
   return withRequestId(mapFailure(failure, context), requestId);
@@ -159,11 +172,12 @@ function mapFailure(failure: ToolFailure, context: FailureContext): CliError {
     case "INSUFFICIENT_SCOPES": {
       // Without get_action's scopes (describe of an action the login can't use), take the ones the server names.
       const named = /needs one of these scopes: ([\w:.,\s-]+)$/.exec(message)?.[1].split(",").map((scope) => scope.trim()).filter(Boolean);
-      const scopes = context.scopes?.length ? context.scopes.join(",") : (named ?? []).join(",");
-      return new CliError("auth.insufficient_scope", message, scopes ? `Run 'deel auth login --scopes ${scopes}' to add a scope it needs.` : "Run 'deel auth login --scopes <scope>' with the scope it needs.");
+      const scopes = context.scopes?.length ? context.scopes : (named ?? []);
+      const next = missingScopeNext(scopes, context);
+      return new CliError("auth.insufficient_scope", message, next);
     }
     case "INVALID_ARGUMENTS":
-      return new CliError("app.invalid_input", message, context.action ? `See the input with 'deel app describe ${context.action}'.` : undefined);
+      return new CliError("app.invalid_input", message, context.action ? `See the input with: deel app describe ${shellQuote(context.action)}` : undefined);
     case "WRONG_ACTION_KIND":
       return new CliError("app.wrong_kind", message);
   }
@@ -219,7 +233,7 @@ export async function searchActions(client: AppClient, query: string, limit?: nu
     throw new CliError("usage.app", `--limit must be a whole number from 1 to ${SEARCH_MAX_LIMIT}.`);
   }
   const result = await client.call(APP_TOOL.search, { query, ...(limit !== undefined ? { limit } : {}) }, { retryable: true });
-  if (result.isError) failed(result, {});
+  if (result.isError) failed(result, { keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   const payload = jsonText(result);
   if (!isRecord(payload) || !Array.isArray(payload.actions)) throw malformed(result, "the action list");
   return { actions: payload.actions.map((item) => asActionSummary(item, result)), requestId: result.requestId };
@@ -227,7 +241,7 @@ export async function searchActions(client: AppClient, query: string, limit?: nu
 
 export async function getAction(client: AppClient, name: string): Promise<{ action: ActionDetail; requestId: string }> {
   const result = await client.call(APP_TOOL.get, { name }, { retryable: true });
-  if (result.isError) failed(result, { action: name });
+  if (result.isError) failed(result, { action: name, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   return { action: asActionDetail(jsonText(result), result), requestId: result.requestId };
 }
 
@@ -409,7 +423,7 @@ async function send(client: AppClient, call: RunCall): Promise<ToolResult> {
 
 export async function runAction(client: AppClient, action: ActionDetail, input: ActionInput): Promise<RunOutcome> {
   let call = runCall(action, input);
-  const context = (tool: string): FailureContext => ({ action: action.name, scopes: action.scopes, write: tool === APP_TOOL.runWrite });
+  const context = (tool: string): FailureContext => ({ action: action.name, scopes: action.scopes, write: tool === APP_TOOL.runWrite, keepsScopes: client.keepsScopes, scopesKnown: client.scopesKnown, where: client.where });
   let result = await send(client, call);
   if (result.isError && toolFailure(result).code === "WRONG_ACTION_KIND") {
     // The catalog changed between get_action and the run; the check runs before anything is called, so the
