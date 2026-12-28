@@ -81959,7 +81959,7 @@
      "name": "variant_id",
      "type": "string",
      "required": true,
-     "description": "Product variant to reassign the agreement to. Must be one of the variants returned in `actions.reuse.details.reusable_variants` on `GET /agreements/{agreement_id}`."
+     "description": "Product variant to reassign the agreement to. Must be one of the variants returned in `actions.reuse.details.reusable_variants` on `GET /agreements/{agreement_id}`, and its `available_countries` must include `delivery_address.country`, or the call returns 409 `variant_not_available_in_delivery_country`."
     },
     {
      "name": "hris_profile_id",
@@ -152632,11 +152632,10 @@
      "description": "The unique identifier of the HRIS profile of the assigned user"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-25",
-     "beta_until": "2026-12-25T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -155504,11 +155503,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-25",
-     "beta_until": "2026-12-25T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -155783,11 +155781,10 @@
      "description": "Number of seats pending purchase approval. These do not consume a paid seat until approved."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-25",
-     "beta_until": "2026-12-25T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -155822,11 +155819,10 @@
    "fileFields": [],
    "responseKind": "none",
    "responseFields": [],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-25",
-     "beta_until": "2026-12-25T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -203411,6 +203407,7 @@
         "Strike",
         "Study leave",
         "Supplementary Leave",
+        "Union leave",
         "Unpaid leave",
         "Unpaid Parental Leave",
         "Vacation",
@@ -205670,7 +205667,7 @@
          "name": "accrual_prorate_types",
          "type": "array",
          "required": false,
-         "description": "Specifies conditions under which accrual should be prorated."
+         "description": "What reduces or pauses accrual. Null, empty or NO_PRORATE: nothing. PRORATE_PAID_LEAVE, PRORATE_UNPAID_LEAVE: paid or unpaid time off. PRORATE_ACCRUAL_PRORATE_LEAVE: time off of policies with is_accrual_prorate_policy set. PRORATE_PUBLIC_HOLIDAYS: public holidays on working days (WORK_SCHEDULE accrual). DE_MONTH_BASED_PAUSING_ACCRUAL: Germany, full calendar months of parental leave. SE_STATUTORY_ACCRUAL_PAUSING: Sweden, parental leave over 120 days per child, sick leave over 180 days a year."
         },
         {
          "name": "balance_tracking_type",
@@ -205875,7 +205872,8 @@
        "required": false,
        "enum": [
         "ORGANIZATION",
-        "GOVERNMENT"
+        "GOVERNMENT",
+        "WORKER"
        ],
        "description": "Who pays for the benefits associated with this time off."
       },
@@ -205930,7 +205928,8 @@
         "HALF_DAY",
         "HOURLY",
         "PERCENTAGE",
-        "FLEXIBLE"
+        "FLEXIBLE",
+        "PARTIAL_HOURS"
        ],
        "description": "Allowed types of time off requests (e.g., full day, hourly)."
       },
