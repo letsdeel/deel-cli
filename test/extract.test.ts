@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitFields, bodyFrom, responseFrom, normalizeSchema } from "../.claude/skills/deel-cli-extractor/extract.ts";
+import { extract, splitFields, bodyFrom, responseFrom, normalizeSchema } from "../.claude/skills/deel-cli-extractor/extract.ts";
 import type { CliParam } from "../src/types.ts";
 
 test("splitFields recursively expands nested object schemas into properties", () => {
@@ -284,4 +284,20 @@ test("responseFrom marks only a documented response with no data field as bare",
   assert.equal(response({ type: "object" }), undefined);
   assert.equal(response({ type: "array", items: { type: "object", properties: { id: { type: "string" } } } }), undefined);
   assert.equal(responseFrom({ responses: { "204": {} } }).bareResponse, undefined);
+});
+
+test("extract carries optionalFiles and bareResponse into the descriptor, and leaves them out where they don't apply", () => {
+  const operation = (required: string[], properties: Record<string, unknown>) => ({
+    post: {
+      requestBody: { content: { "multipart/form-data": { schema: { type: "object", required, properties: { letter: { type: "string", format: "binary" } } } } } },
+      responses: { "200": { content: { "application/json": { schema: { type: "object", properties } } } } },
+    },
+  });
+  const id = { id: { type: "string" } };
+  const spec = { paths: { "/bare": operation([], id), "/wrapped": operation(["letter"], { data: { type: "object", properties: id } }) } };
+  const { manifest, hardErrors } = extract(spec, [{ command: "a bare", method: "POST", path: "/bare" }, { command: "a wrapped", method: "POST", path: "/wrapped" }]);
+  assert.deepEqual(hardErrors, []);
+  const [bare, wrapped] = manifest.descriptors;
+  assert.deepEqual([bare.optionalFiles, bare.bareResponse], [["letter"], true]);
+  assert.deepEqual(["optionalFiles" in wrapped, "bareResponse" in wrapped], [false, false]);
 });

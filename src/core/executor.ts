@@ -269,7 +269,8 @@ export async function execute(descriptor: Descriptor, call: ParsedCall, ctx: Ctx
   const topLevelCursor = isLastPage(siblings) ? undefined : nonEmpty(siblings.cursor);
   const page = isPlainObject(ownPage) ? ownPage : topLevelCursor ? { cursor: topLevelCursor, has_next_page: true } : undefined;
   // --jq, --fields and --quiet print only `data`, so the way to the next page is also told on stderr.
-  if (typeof page?.cursor === "string" && page.cursor !== "") ctx.io.err(`next page: --cursor ${page.cursor}\n`);
+  const nextCursor = nonEmpty(page?.cursor) ?? (takesCursor(descriptor) && !isLastPage(siblings) ? nonEmpty(siblings.next_cursor) : undefined);
+  if (nextCursor) ctx.io.err(`next page: --cursor ${nextCursor}\n`);
   const { kept, withheld } = withholdSecrets(data);
   const extra = withholdSecrets(ownPage !== undefined && !isPlainObject(ownPage) ? { page: ownPage, ...siblings } : siblings);
   for (const field of new Set([...withheld, ...extra.withheld])) ctx.io.err(`[note] ${field} is not printed: ${WITHHELD_RESPONSE_FIELDS[field]}.\n`);
@@ -293,6 +294,8 @@ function isBareResponse(descriptor: Descriptor, payload: Record<string, unknown>
 }
 
 const nonEmpty = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
+
+const takesCursor = (descriptor: Descriptor): boolean => descriptor.params.some((param) => param.in === "query" && param.name === "cursor");
 
 const isLastPage = (siblings: Record<string, unknown>): boolean => siblings.has_more === false || siblings.has_next_page === false;
 

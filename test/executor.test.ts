@@ -732,6 +732,19 @@ test("execute() keeps every field the response carries next to data, under its o
     request_id: "theirs",
     meta: { request_id: "req-fixed-id" },
   });
+  assert.deepEqual(io.stderr, ["next page: --cursor n1\n"]);
+});
+
+test("execute() names the next page of a next_cursor list on stderr when --jq prints only data", async () => {
+  const { ctx, io } = cursorPage({ data: [{ id: "j1" }], next_cursor: "n1", has_more: true });
+  await execute(pagedDescriptor, { flags: {}, files: {} }, ctx, { ...JSON_OUT, output: { ...JSON_OUT.output, jq: "." } });
+  assert.deepEqual(JSON.parse(io.stdout.join("")), [{ id: "j1" }]);
+  assert.deepEqual(io.stderr, ["next page: --cursor n1\n"]);
+});
+
+test("execute() names no next page for next_cursor on an endpoint without --cursor", async () => {
+  const { ctx, io } = cursorPage({ data: [], next_cursor: "n1", has_more: true });
+  await execute({ ...pagedDescriptor, params: [] }, { flags: {}, files: {} }, ctx, JSON_OUT);
   assert.deepEqual(io.stderr, []);
 });
 
@@ -746,7 +759,7 @@ test("execute() keeps the fields next to data with --fields, and --jq still sees
 });
 
 test("execute() names no next page when the response says it is the last one", async () => {
-  for (const siblings of [{ cursor: "n1", has_more: false }, { cursor: "n1", has_next_page: false }]) {
+  for (const siblings of [{ cursor: "n1", has_more: false }, { cursor: "n1", has_next_page: false }, { next_cursor: "n1", has_more: false }, { next_cursor: null, has_more: false }]) {
     const { ctx, io } = cursorPage({ data: [], ...siblings });
     await execute(pagedDescriptor, { flags: {}, files: {} }, ctx, JSON_OUT);
     assert.deepEqual(io.stderr, [], JSON.stringify(siblings));

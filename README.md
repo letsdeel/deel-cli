@@ -279,7 +279,7 @@ deel dev logs list --limit 100 --beta                        # first page; read 
 deel dev logs list --limit 100 --cursor <page.cursor> --beta # next page, until has_next_page is false
 ```
 
-`--jq` and `--quiet` see only `data`, so to page read `page.cursor` from the full JSON envelope (or with `--fields`, which keeps `page`). The CLI also prints `next page: --cursor <value>` on stderr whenever there is a next page, and reports a list that returns a bare top-level `cursor` the same way, as `page`.
+`--jq` and `--quiet` see only `data`, so to page read `page.cursor` from the full JSON envelope (or with `--fields`, which keeps `page`). The CLI also prints `next page: --cursor <value>` on stderr when the response names a next page (as `page.cursor`, `cursor` or `next_cursor`), and reports a list that returns a bare top-level `cursor` the same way, as `page`.
 
 A response that is text rather than JSON (a CSV report, an HTML preview) is returned whole, as a string in `data`: save it with `--jq . --raw > report.csv`. A binary file (a PDF) can't be printed, and a note on stderr says so.
 
