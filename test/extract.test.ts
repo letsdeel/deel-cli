@@ -267,3 +267,21 @@ test("responseFrom marks an array field whose items carry x-deel-sensitive, and 
   assert.equal(byName("nicknames").sensitive, true);
   assert.equal(byName("codes").sensitive, undefined);
 });
+
+test("bodyFrom lists the files the spec doesn't require", () => {
+  const form = (required?: string[]) => ({
+    requestBody: { content: { "multipart/form-data": { schema: { type: "object", ...(required ? { required } : {}), properties: { reason: { type: "string" }, letter: { type: "string", format: "binary" }, extra: { type: "array", items: { type: "string", format: "binary" } } } } } } },
+  });
+  assert.deepEqual(bodyFrom(form(["letter"])).optionalFiles, ["extra"]);
+  assert.deepEqual(bodyFrom(form()).optionalFiles, ["letter", "extra"]);
+  assert.equal("optionalFiles" in bodyFrom(form(["letter", "extra"])), false);
+});
+
+test("responseFrom marks only a documented response with no data field as bare", () => {
+  const response = (schema: unknown) => responseFrom({ responses: { "200": { content: { "application/json": { schema } } } } }).bareResponse;
+  assert.equal(response({ type: "object", properties: { id: { type: "string" } } }), true);
+  assert.equal(response({ type: "object", properties: { data: { type: "object", properties: { id: { type: "string" } } } } }), undefined);
+  assert.equal(response({ type: "object" }), undefined);
+  assert.equal(response({ type: "array", items: { type: "object", properties: { id: { type: "string" } } } }), undefined);
+  assert.equal(responseFrom({ responses: { "204": {} } }).bareResponse, undefined);
+});

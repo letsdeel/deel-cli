@@ -242,7 +242,7 @@ deel <command> --some_ids id1 --some_ids id2   # -> ?some_ids=id1&some_ids=id2
 deel <command> --input field=value --file attachment=@/path/to/file.pdf
 ```
 
-`--file` is repeatable across fields and within a single field (multiple files under the same part). Some endpoints accept both JSON and multipart— those default to JSON; add `--form` to switch.
+`--file` is repeatable across fields and within a single field (multiple files under the same part). Some endpoints accept both JSON and multipart— those default to JSON; add `--form` to switch. `--help` says which files are optional. A field that is an object or a list is given as JSON in `--input` and sent as nested form fields (`field[key]=value`).
 
 ### Upload a file
 
@@ -279,7 +279,15 @@ deel dev logs list --limit 100 --beta                        # first page; read 
 deel dev logs list --limit 100 --cursor <page.cursor> --beta # next page, until has_next_page is false
 ```
 
-`--jq` and `--quiet` see only `data`, so to page read `page.cursor` from the full JSON envelope (or with `--fields`, which keeps `page`). The CLI also prints `next page: --cursor <value>` on stderr whenever there is a next page, and reports a list that returns a bare top-level `cursor` the same way, as `page`.
+`--jq` and `--quiet` see only `data`, so to page read `page.cursor` from the full JSON envelope (or with `--fields`, which keeps `page`). The CLI also prints `next page: --cursor <value>` on stderr whenever there is a next page, and reports a list that returns a top-level `cursor` or `next_cursor` the same way, as `page`. On a list that pages with `--next`, the line reads `next page: --next <value>`.
+
+A response that is text rather than JSON (a CSV report, an HTML preview) is returned whole, as a string in `data`: save it with `--jq . --raw > report.csv`. A binary file (a PDF) can't be printed, and a note on stderr says so.
+
+Every other field the API returns next to `data` (`has_more`, `next_cursor`, `total_count`...) is kept in the envelope under its own name:
+
+```json
+{ "data": [ ... ], "next_cursor": "eyJ0cyI6...", "has_more": true, "page": { "cursor": "eyJ0cyI6...", "has_next_page": true }, "meta": { "request_id": "..." } }
+```
 
 A flag that takes a value (`--fields`, `--jq`, `--input`, `--env`, `--limit`...) and gets none, or gets the next flag in its place, fails before anything is sent. A value that starts with `-` is written attached: `--jq=-.a`.
 

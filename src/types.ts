@@ -36,8 +36,10 @@ export type Descriptor = {
   bodyProps: CliParam[]; // body fields, unwrapped from `data`; for bodyKind "json-array" these describe each array item (for --help / --generate-input)
   maxItems?: number; // for bodyKind "json-array": max number of items the API accepts in one request
   fileFields: string[]; // multipart binary field names (become --file)
+  optionalFiles?: string[]; // the fileFields the spec doesn't require; absent means every one is required
   responseKind: "object" | "array" | "none"; // shape of the success response's data
   responseFields: CliParam[]; // top-level fields of the response data (the contract)
+  bareResponse?: true; // the spec documents the success response without a `data` wrapper, so a `data` field in it is the resource's own
   // Generated public API commands only (src/public-api/manifest.json):
   api?: Api; // absent means "rest"
   beta?: boolean;

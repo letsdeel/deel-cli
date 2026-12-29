@@ -160,8 +160,8 @@ export function mergeVariants(schema: any): any {
 
 function toDescriptor(command: string[], primary: Definition, versions: VersionInfo[], beta: boolean): Descriptor {
   const operation = mergeVariants(primary.operation);
-  const { bodyKind, bodyProps, maxItems, fileFields, supportsMultipart, bodyWrapper } = bodyFrom(operation);
-  const { responseKind, responseFields } = responseFrom(operation);
+  const { bodyKind, bodyProps, maxItems, fileFields, optionalFiles, supportsMultipart, bodyWrapper } = bodyFrom(operation);
+  const { responseKind, responseFields, bareResponse } = responseFrom(operation);
   return {
     command,
     method: primary.method,
@@ -176,8 +176,10 @@ function toDescriptor(command: string[], primary: Definition, versions: VersionI
     bodyProps,
     ...(maxItems !== undefined ? { maxItems } : {}),
     fileFields,
+    ...(optionalFiles ? { optionalFiles } : {}),
     responseKind,
     responseFields,
+    ...(bareResponse ? { bareResponse } : {}),
     api: primary.api,
     ...(beta ? { beta: true } : {}),
     versions,

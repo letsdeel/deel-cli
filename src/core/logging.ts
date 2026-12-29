@@ -56,7 +56,8 @@ export function maskMarkedFields(json: unknown, fields: CliParam[] | undefined):
     );
   };
   if (json && typeof json === "object" && !Array.isArray(json) && "data" in json) {
-    return { ...json, data: walk((json as Record<string, unknown>).data, fields) };
+    // Fields next to `data` are masked by the same names: in a response with no wrapper, `data` is just one of its fields.
+    return { ...(walk(json, fields) as object), data: walk((json as Record<string, unknown>).data, fields) };
   }
   return walk(json, fields);
 }

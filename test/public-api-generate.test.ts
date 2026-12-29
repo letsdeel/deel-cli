@@ -581,3 +581,18 @@ test("a --previous descriptor with a damaged field list is compared as it is, no
   assert.deepEqual(summary.changed.map((entry) => entry.path).sort(), [first.path, second.path].sort());
   assert.equal(summary.bump, "patch");
 });
+
+test("a generated descriptor carries the optional files and the missing data wrapper of its definition", () => {
+  const schema = { type: "object", required: ["letter"], properties: { reason: { type: "string" }, letter: { type: "string", format: "binary" }, extra: { type: "string", format: "binary" } } };
+  const operation = {
+    parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+    requestBody: { content: { "multipart/form-data": { schema } } },
+    responses: { "200": { content: { "application/json": { schema: { type: "object", properties: { id: { type: "string" } } } } } } },
+  };
+  const map: MapEntry[] = [{ method: "POST", path: "/kinds/{id}", command: "deel kinds create <kind>" }];
+  const { errors, manifest } = generate(parseDefinitions([gadget({ method: "POST", path: "/kinds/{id}", operation })]), options({ map }));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(manifest.descriptors[0].fileFields, ["letter", "extra"]);
+  assert.deepEqual(manifest.descriptors[0].optionalFiles, ["extra"]);
+  assert.equal(manifest.descriptors[0].bareResponse, true);
+});

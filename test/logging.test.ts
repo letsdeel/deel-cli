@@ -195,6 +195,11 @@ test("maskMarkedFields reads the data envelope, an array body and a body that is
   assert.equal(maskMarkedFields(null, fields), null);
 });
 
+test("maskMarkedFields masks a marked field next to a data field, as in a response with no wrapper", () => {
+  const fields = [plain("id"), marked("secret_note")];
+  assert.deepEqual(maskMarkedFields({ id: "1", secret_note: "n", data: { extra: 1 } }, fields), { id: "1", secret_note: "***", data: { extra: 1 } });
+});
+
 test("maskMarkedFields reads the envelope like the executor, even when the endpoint has a field called data", () => {
   const fields = [plain("id"), plain("data", { type: "object", properties: [marked("account_ref")] }), plain("status")];
   assert.deepEqual(
