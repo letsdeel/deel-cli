@@ -10662,11 +10662,10 @@
      "description": "User ID who created the attachment"
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-29",
-     "beta_until": "2026-12-29T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -20328,7 +20327,7 @@
    "versions": [
     {
      "version": "2026-09-29",
-     "beta_until": "2026-12-29T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     },
     {
@@ -35518,11 +35517,10 @@
      "description": "Indicates whether the amendment was successfully signed."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-29",
-     "beta_until": "2026-12-29T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -50587,6 +50585,17 @@
      "description": "ID of an existing contract template."
     },
     {
+     "name": "format",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "html",
+      "text"
+     ],
+     "description": "Response format. `html` (the default) returns the print-ready HTML. `text` returns only the agreement body as plain text (`text/plain`): no head, styles, scripts or embedded fonts, with clause numbers, headings and paragraphs in order. AI agents and MCP clients should send `format=text`."
+    },
+    {
      "name": "contract_id",
      "in": "path",
      "type": "string",
@@ -57490,7 +57499,7 @@
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "Only requests whose request id, token label, token id, route or path contains this text (case-insensitive)"
+     "description": "Only requests matching this text: any part of the token label, token ID, route or path, or the start of the request ID (case-insensitive). Text that starts with a character other than a letter or digit matches a request ID only as the whole, case-sensitive ID. Paths over 2,000 bytes may not be found by their path text. Token labels match as of the token's latest request that UTC day."
     },
     {
      "name": "request_id",
@@ -60376,7 +60385,7 @@
     {
      "name": "city",
      "type": "string",
-     "required": false,
+     "required": true,
      "description": "City name."
     },
     {
@@ -60384,7 +60393,7 @@
      "type": "string",
      "required": false,
      "nullable": true,
-     "description": "US state code."
+     "description": "US state code. Required when country is US."
     },
     {
      "name": "address",
@@ -60584,8 +60593,7 @@
       {
        "name": "city",
        "type": "string",
-       "required": false,
-       "nullable": true,
+       "required": true,
        "description": "Mailing address city."
       },
       {
@@ -60646,8 +60654,10 @@
      "name": "is_certified_and_agreed",
      "type": "boolean",
      "required": false,
-     "nullable": true,
-     "description": "Certification that the signer has read and agrees with the certification information."
+     "enum": [
+      true
+     ],
+     "description": "Certification that the signer has read and agrees with the certification information and has the capacity to sign. Signing the form gives it, so it defaults to true when omitted; false is rejected."
     },
     {
      "name": "referencing_information",
@@ -60661,7 +60671,7 @@
      "type": "object",
      "required": false,
      "nullable": true,
-     "description": "Tax treaty benefits details. Applicable when is_tax_treaty_enabled is true.",
+     "description": "Tax treaty benefits details. Required when is_tax_treaty_enabled is true, and owner_resident_country is then required.",
      "properties": [
       {
        "name": "details",
@@ -60744,7 +60754,6 @@
      "name": "entity_country",
      "type": "string",
      "required": false,
-     "nullable": true,
      "description": "ISO 3166-1 alpha-2 country code of the entity."
     },
     {
@@ -60770,8 +60779,10 @@
      "name": "is_entity_certification_confirmed",
      "type": "boolean",
      "required": false,
-     "nullable": true,
-     "description": "Certification that the entity is the beneficial owner of all income."
+     "enum": [
+      true
+     ],
+     "description": "Certification that the entity is the beneficial owner of all income and the signer has the capacity to sign for it. Signing the form gives it, so it defaults to true when omitted; false is rejected."
     }
    ],
    "fileFields": [],
@@ -61308,7 +61319,7 @@
     {
      "name": "city",
      "type": "string",
-     "required": false,
+     "required": true,
      "description": "City name."
     },
     {
@@ -61316,7 +61327,7 @@
      "type": "string",
      "required": false,
      "nullable": true,
-     "description": "US state code."
+     "description": "US state code. Required when country is US."
     },
     {
      "name": "address",
@@ -61510,8 +61521,7 @@
       {
        "name": "city",
        "type": "string",
-       "required": false,
-       "nullable": true,
+       "required": true,
        "description": "Mailing address city."
       },
       {
@@ -61572,8 +61582,10 @@
      "name": "is_certified_and_agreed",
      "type": "boolean",
      "required": false,
-     "nullable": true,
-     "description": "Certification that the signer has read and agrees with the certification information."
+     "enum": [
+      true
+     ],
+     "description": "Certification that the signer has read and agrees with the certification information and has the capacity to sign. Signing the form gives it, so it defaults to true when omitted; false is rejected."
     },
     {
      "name": "referencing_information",
@@ -61587,7 +61599,7 @@
      "type": "object",
      "required": false,
      "nullable": true,
-     "description": "Tax treaty benefits details. Applicable when is_tax_treaty_enabled is true.",
+     "description": "Tax treaty benefits details. Required when is_tax_treaty_enabled is true, and owner_resident_country is then required.",
      "properties": [
       {
        "name": "details",
@@ -61670,7 +61682,6 @@
      "name": "entity_country",
      "type": "string",
      "required": false,
-     "nullable": true,
      "description": "ISO 3166-1 alpha-2 country code of the entity."
     },
     {
@@ -61696,8 +61707,10 @@
      "name": "is_entity_certification_confirmed",
      "type": "boolean",
      "required": false,
-     "nullable": true,
-     "description": "Certification that the entity is the beneficial owner of all income."
+     "enum": [
+      true
+     ],
+     "description": "Certification that the entity is the beneficial owner of all income and the signer has the capacity to sign for it. Signing the form gives it, so it defaults to true when omitted; false is rejected."
     }
    ],
    "fileFields": [],
@@ -133158,11 +133171,10 @@
      ]
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-09-29",
-     "beta_until": "2026-12-29T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -159705,6 +159717,374 @@
    ],
    "form": {
     "positionals": [],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "legal-entities",
+    "addresses",
+    "create"
+   ],
+   "method": "POST",
+   "path": "/legal-entities/{legal_entity_id}/addresses",
+   "summary": "Create an address for a legal entity",
+   "version": "2026-12-28",
+   "bodyKind": "json",
+   "bodyWrapper": "data",
+   "params": [
+    {
+     "name": "legal_entity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Public id of the legal entity. The entity must belong to the authenticated organization; any other id answers 404."
+    }
+   ],
+   "bodyProps": [
+    {
+     "name": "zip",
+     "type": "string",
+     "required": true,
+     "description": "Postal code. A US code is `12345` or `12345-6789`."
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "description": "City. Required, except in countries whose addresses have no city (Singapore)."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Display name of the address, such as the office name."
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "description": "State or province code of the country, such as `NY`. Required for a US address. See `GET /rest/lookups/countries` for the codes."
+    },
+    {
+     "name": "street",
+     "type": "string",
+     "required": true,
+     "description": "Street and number."
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": true,
+     "description": "ISO 3166-1 alpha-2 country code. A US worker can only be assigned to a work location in the country of their legal entity."
+    },
+    {
+     "name": "end_date",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "description": "Date the address stops being in use. On or after `start_date`; leave out for an open-ended address."
+    },
+    {
+     "name": "line_two",
+     "type": "string",
+     "required": false,
+     "nullable": true,
+     "description": "Second address line, such as the floor or suite."
+    },
+    {
+     "name": "start_date",
+     "type": "string",
+     "required": true,
+     "description": "Date from which the address is in use."
+    }
+   ],
+   "fileFields": [],
+   "responseKind": "object",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the address. Send it as `work_location.entity_address_id` when you create a Global Payroll worker."
+    },
+    {
+     "name": "zip",
+     "type": "string",
+     "required": true,
+     "description": "Postal code."
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": true,
+     "description": "City."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Display name of the address. Not unique within a legal entity: identify an address by `id`."
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "required": true,
+     "description": "State or province code."
+    },
+    {
+     "name": "types",
+     "type": "array",
+     "required": true,
+     "description": "The roles the address plays for the legal entity.",
+     "properties": [
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "BILLING",
+        "BUSINESS",
+        "MAILING",
+        "REGISTRATION",
+        "WORK_LOCATION"
+       ],
+       "description": "The role the address plays for the legal entity."
+      },
+      {
+       "name": "is_primary",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether the address is the primary one of the legal entity for this role."
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "ACTIVE",
+      "INACTIVE"
+     ],
+     "description": "Whether the address is in use. Workers can only be assigned to `ACTIVE` addresses."
+    },
+    {
+     "name": "street",
+     "type": "string",
+     "required": true,
+     "description": "Street and number."
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": true,
+     "description": "ISO 3166-1 alpha-2 country code."
+    },
+    {
+     "name": "end_date",
+     "type": "string",
+     "required": true,
+     "description": "Date the address stops being in use; null when open-ended."
+    },
+    {
+     "name": "line_two",
+     "type": "string",
+     "required": true,
+     "description": "Second address line."
+    },
+    {
+     "name": "start_date",
+     "type": "string",
+     "required": true,
+     "description": "Date from which the address is in use."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-28",
+     "beta_until": "2027-03-28T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "legal_entity_id",
+      "param": "legal_entity_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "legal-entities",
+    "addresses",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/legal-entities/{legal_entity_id}/addresses",
+   "summary": "List the addresses of a legal entity",
+   "version": "2026-12-28",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "legal_entity_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "Public id of the legal entity. The entity must belong to the authenticated organization; any other id answers 404."
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "ACTIVE",
+      "INACTIVE"
+     ],
+     "description": "Only return addresses with this status. Workers can only be assigned to `ACTIVE` addresses."
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "number",
+     "required": false,
+     "description": "Maximum number of addresses to return."
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "The `next_cursor` of the previous page."
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "Id of the address. Send it as `work_location.entity_address_id` when you create a Global Payroll worker."
+    },
+    {
+     "name": "zip",
+     "type": "string",
+     "required": true,
+     "description": "Postal code."
+    },
+    {
+     "name": "city",
+     "type": "string",
+     "required": true,
+     "description": "City."
+    },
+    {
+     "name": "name",
+     "type": "string",
+     "required": true,
+     "description": "Display name of the address. Not unique within a legal entity: identify an address by `id`."
+    },
+    {
+     "name": "state",
+     "type": "string",
+     "required": true,
+     "description": "State or province code."
+    },
+    {
+     "name": "types",
+     "type": "array",
+     "required": true,
+     "description": "The roles the address plays for the legal entity.",
+     "properties": [
+      {
+       "name": "type",
+       "type": "string",
+       "required": true,
+       "enum": [
+        "BILLING",
+        "BUSINESS",
+        "MAILING",
+        "REGISTRATION",
+        "WORK_LOCATION"
+       ],
+       "description": "The role the address plays for the legal entity."
+      },
+      {
+       "name": "is_primary",
+       "type": "boolean",
+       "required": true,
+       "description": "Whether the address is the primary one of the legal entity for this role."
+      }
+     ]
+    },
+    {
+     "name": "status",
+     "type": "string",
+     "required": true,
+     "enum": [
+      "ACTIVE",
+      "INACTIVE"
+     ],
+     "description": "Whether the address is in use. Workers can only be assigned to `ACTIVE` addresses."
+    },
+    {
+     "name": "street",
+     "type": "string",
+     "required": true,
+     "description": "Street and number."
+    },
+    {
+     "name": "country",
+     "type": "string",
+     "required": true,
+     "description": "ISO 3166-1 alpha-2 country code."
+    },
+    {
+     "name": "end_date",
+     "type": "string",
+     "required": true,
+     "description": "Date the address stops being in use; null when open-ended."
+    },
+    {
+     "name": "line_two",
+     "type": "string",
+     "required": true,
+     "description": "Second address line."
+    },
+    {
+     "name": "start_date",
+     "type": "string",
+     "required": true,
+     "description": "Date from which the address is in use."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-28",
+     "beta_until": "2027-03-28T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "legal_entity_id",
+      "param": "legal_entity_id"
+     }
+    ],
     "scopes": [],
     "selectors": []
    }
@@ -188316,6 +188696,7 @@
    "path": "/gp/workers/{worker_id}/address",
    "summary": "Update address",
    "version": "2026-01-01",
+   "async": true,
    "bodyKind": "json",
    "bodyWrapper": "data",
    "params": [
@@ -188345,6 +188726,12 @@
      "type": "string",
      "required": false,
      "description": "Street name."
+    },
+    {
+     "name": "contract_id",
+     "type": "string",
+     "required": false,
+     "description": "Public identifier of the worker's Global Payroll contract to act on. Use it when the worker has more than one Global Payroll contract. When omitted, the worker's in-progress contract is used, then an onboarding one, then the most recent. A contract that is not a Global Payroll contract of this worker returns 404."
     }
    ],
    "fileFields": [],
@@ -193836,7 +194223,7 @@
        "name": "value",
        "type": "string",
        "required": false,
-       "description": "Raw value associated with the field. May be a string, number, boolean, or null."
+       "description": "Raw value associated with the field. May be a string, number, boolean, object, array, or null."
       },
       {
        "name": "country",
@@ -200678,7 +201065,10 @@
       "Strike",
       "Study leave",
       "Supplementary Leave",
+      "Union leave",
+      "Unpaid infant-care leave",
       "Unpaid leave",
+      "Unpaid Parental Leave",
       "Vacation",
       "Vacation - public holidays replacement",
       "Volunteer leave",
@@ -200744,16 +201134,22 @@
           "ACCRUAL",
           "ACCRUAL_ADJUSTMENT",
           "ACCRUAL_DEDUCTION",
+          "ACCRUAL_EXPIRATION",
           "ACCRUAL_PRORATE",
           "ACCRUAL_TERMINATION",
+          "BALANCE_CAP",
           "MANUAL_ADJUSTMENT",
+          "MANUAL_ADJUSTMENT_EXPIRATION",
+          "MAX_ACCRUAL_CAP",
           "NO_ROLLOVER",
           "ROLLOVER_ADJUSTMENT",
           "ROLLOVER_CARRY_OVER",
           "ROLLOVER_EXPIRATION",
           "ROLLOVER_PAYOUT",
           "ROLLOVER_PROJECTED",
-          "TIME_OFF"
+          "TIME_OFF",
+          "TIME_OFF_SELL_BACK_ALLOWANCE",
+          "UNIT_CONVERSION"
          ],
          "description": "Event type"
         },
@@ -201098,16 +201494,22 @@
           "ACCRUAL",
           "ACCRUAL_ADJUSTMENT",
           "ACCRUAL_DEDUCTION",
+          "ACCRUAL_EXPIRATION",
           "ACCRUAL_PRORATE",
           "ACCRUAL_TERMINATION",
+          "BALANCE_CAP",
           "MANUAL_ADJUSTMENT",
+          "MANUAL_ADJUSTMENT_EXPIRATION",
+          "MAX_ACCRUAL_CAP",
           "NO_ROLLOVER",
           "ROLLOVER_ADJUSTMENT",
           "ROLLOVER_CARRY_OVER",
           "ROLLOVER_EXPIRATION",
           "ROLLOVER_PAYOUT",
           "ROLLOVER_PROJECTED",
-          "TIME_OFF"
+          "TIME_OFF",
+          "TIME_OFF_SELL_BACK_ALLOWANCE",
+          "UNIT_CONVERSION"
          ],
          "description": "Event type"
         },
@@ -203408,6 +203810,7 @@
         "Study leave",
         "Supplementary Leave",
         "Union leave",
+        "Unpaid infant-care leave",
         "Unpaid leave",
         "Unpaid Parental Leave",
         "Vacation",

@@ -391,6 +391,8 @@
  {"method": "GET", "path": "/it/service-request-items", "command": "deel it service-request-items list"},
  {"method": "GET", "path": "/it/warehouses/{warehouse_id}", "command": "deel it warehouses get <warehouse_id>"},
  {"method": "GET", "path": "/it/warehouses", "command": "deel it warehouses list"},
+ {"method": "POST", "path": "/legal-entities/{legal_entity_id}/addresses", "command": "deel legal-entities addresses create <legal_entity_id>"},
+ {"method": "GET", "path": "/legal-entities/{legal_entity_id}/addresses", "command": "deel legal-entities addresses list <legal_entity_id>"},
  {"method": "GET", "path": "/legal-entities/{legal_entity_id}/cost-centers", "command": "deel legal-entities cost-centers list <legal_entity_id>"},
  {"method": "POST", "path": "/legal-entities/{legal_entity_id}/cost-centers/synchronize", "command": "deel legal-entities cost-centers update <legal_entity_id>"},
  {"method": "POST", "path": "/legal-entities", "command": "deel legal-entities create"},
