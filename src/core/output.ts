@@ -29,12 +29,14 @@ export type Envelope = {
   data: unknown;
   page?: Record<string, unknown>; // keyset pagination of a list response: { cursor, has_next_page }
   meta?: Record<string, unknown>;
+  [sibling: string]: unknown; // the other fields the response carries next to `data` (has_more, total_count, ...)
 };
 
 // `page` sits next to `data` (only when the response paginates) so a caller can feed
 // `page.cursor` back as --cursor; --jq, --fields and --quiet keep operating on `data`.
-export function envelope(data: unknown, meta?: Record<string, unknown>, page?: Record<string, unknown>): Envelope {
-  return { data, ...(page ? { page } : {}), meta };
+// `siblings` are the response's other fields next to `data`, kept as they came; they never replace data, page or meta.
+export function envelope(data: unknown, meta?: Record<string, unknown>, page?: Record<string, unknown>, siblings: Record<string, unknown> = {}): Envelope {
+  return { data, ...siblings, ...(page ? { page } : {}), meta };
 }
 
 function valueAtPath(source: unknown, path: string): unknown {

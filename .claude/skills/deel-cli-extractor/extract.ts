@@ -73,7 +73,7 @@ function unwrapDataSchema(schema: AnyObj | undefined): { root: AnyObj | undefine
   return { root: schema, wrapped: false };
 }
 
-export function splitFields(objSchema: AnyObj | undefined): { textProps: CliParam[]; fileFields: string[] } {
+export function splitFields(objSchema: AnyObj | undefined): { textProps: CliParam[]; fileFields: string[]; optionalFiles: string[] } {
   const props: AnyObj = objSchema?.properties ?? {};
   const required: string[] = objSchema?.required ?? [];
   const textProps: CliParam[] = [];
@@ -102,7 +102,7 @@ export function splitFields(objSchema: AnyObj | undefined): { textProps: CliPara
       });
     }
   }
-  return { textProps, fileFields };
+  return { textProps, fileFields, optionalFiles: fileFields.filter((name) => !required.includes(name)) };
 }
 
 export function bodyFrom(op: AnyObj): {
@@ -110,6 +110,7 @@ export function bodyFrom(op: AnyObj): {
   bodyProps: CliParam[];
   maxItems?: number;
   fileFields: string[];
+  optionalFiles?: string[];
   supportsMultipart: boolean;
   bodyWrapper: "data" | "none";
 } {
@@ -138,9 +139,9 @@ export function bodyFrom(op: AnyObj): {
     bodyKind = jsonSchema ? "json" : "multipart";
   }
 
-  const fileFields = multipartSchema ? splitFields(unwrapDataSchema(multipartSchema).root).fileFields : [];
+  const { fileFields, optionalFiles } = splitFields(multipartSchema ? unwrapDataSchema(multipartSchema).root : undefined);
 
-  return { bodyKind, bodyProps, ...(maxItems !== undefined ? { maxItems } : {}), fileFields, supportsMultipart, bodyWrapper };
+  return { bodyKind, bodyProps, ...(maxItems !== undefined ? { maxItems } : {}), fileFields, ...(optionalFiles.length ? { optionalFiles } : {}), supportsMultipart, bodyWrapper };
 }
 
 function propsToParams(props: AnyObj = {}, required: string[] = []): CliParam[] {
@@ -165,7 +166,7 @@ function propsToParams(props: AnyObj = {}, required: string[] = []): CliParam[] 
 }
 
 
-export function responseFrom(op: AnyObj): { responseKind: Descriptor["responseKind"]; responseFields: CliParam[] } {
+export function responseFrom(op: AnyObj): { responseKind: Descriptor["responseKind"]; responseFields: CliParam[]; bareResponse?: true } {
   const responses: AnyObj = op.responses ?? {};
   const code =
     ["200", "201", "202"].find((c) => responses[c]) ??
@@ -173,12 +174,13 @@ export function responseFrom(op: AnyObj): { responseKind: Descriptor["responseKi
   const schema = code ? responses[code]?.content?.["application/json"]?.schema : undefined;
   if (!schema) return { responseKind: "none", responseFields: [] };
   const target = schema.type === "object" && schema.properties?.data ? schema.properties.data : schema;
+  const bare = target === schema && schema.properties && !schema.properties.data ? { bareResponse: true as const } : {};
   if (target.type === "array") {
     const items = target.items ?? {};
     return { responseKind: "array", responseFields: propsToParams(items.properties, items.required) };
   }
   if (target.type === "object" || target.properties) {
-    return { responseKind: "object", responseFields: propsToParams(target.properties, target.required) };
+    return { responseKind: "object", responseFields: propsToParams(target.properties, target.required), ...bare };
   }
   return { responseKind: "none", responseFields: [] };
 }
@@ -205,8 +207,8 @@ export function extract(spec: AnyObj, entries: CommandEntry[]): ExtractionResult
     }
 
     const params = paramsFrom(operation);
-    const { bodyKind, bodyProps, maxItems, fileFields, supportsMultipart, bodyWrapper } = bodyFrom(operation);
-    const { responseKind, responseFields } = responseFrom(operation);
+    const { bodyKind, bodyProps, maxItems, fileFields, optionalFiles, supportsMultipart, bodyWrapper } = bodyFrom(operation);
+    const { responseKind, responseFields, bareResponse } = responseFrom(operation);
 
     if (entry.variant) {
       const allParamNames = new Set([...params.map((p) => p.name), ...bodyProps.map((p) => p.name)]);
@@ -232,8 +234,10 @@ export function extract(spec: AnyObj, entries: CommandEntry[]): ExtractionResult
       bodyProps,
       ...(maxItems !== undefined ? { maxItems } : {}),
       fileFields,
+      ...(optionalFiles ? { optionalFiles } : {}),
       responseKind,
       responseFields,
+      ...(bareResponse ? { bareResponse } : {}),
     });
   }
 

@@ -292,3 +292,28 @@ test("a name longer than the name column overflows it; the shorter lines keep on
   assert.equal(long.indexOf("GET /eor/workers"), long.indexOf("--as worker") + "--as worker".length + 3);
   assert.ok(long.indexOf("GET /eor/workers") > column, "the long line's description starts after the column");
 });
+
+test("help, --help --json and --generate-input tell an optional file from a required one", async () => {
+  const kept = generated.manifest.descriptors.find((descriptor) => descriptor.command.join(" ") === "contracts invite send")!;
+  const upload = { ...kept, bodyKind: "multipart" as const, supportsMultipart: true, fileFields: ["letter", "extra"], optionalFiles: ["extra"] };
+  const run = (...flags: string[]) => capture(["contracts", "invite", "send", "c1", ...flags], [upload]);
+  const help = (await run("--help")).out;
+  assert.match(help, /--file letter=@<path> +\(required\)/);
+  assert.match(help, /--file extra=@<path> +\(optional\)/);
+  const body = JSON.parse((await run("--help", "--json")).out).body;
+  assert.deepEqual([body.fileFields, body.optionalFiles], [["letter", "extra"], ["extra"]]);
+  const { err } = await run("--generate-input");
+  assert.match(err, /also requires file upload\(s\): --file letter=@<path>\n/);
+  assert.match(err, /also accepts file upload\(s\): --file extra=@<path>\n/);
+});
+
+test("an endpoint that takes JSON or a form marks its optional file, and says to add --form", async () => {
+  const kept = generated.manifest.descriptors.find((descriptor) => descriptor.command.join(" ") === "contracts invite send")!;
+  const dual = { ...kept, bodyKind: "json" as const, supportsMultipart: true, fileFields: ["letter", "extra"], optionalFiles: ["extra"] };
+  const run = (...flags: string[]) => capture(["contracts", "invite", "send", "c1", ...flags], [dual]);
+  const help = (await run("--help")).out;
+  assert.match(help, /ALSO ACCEPTS multipart — add --form and attach files:\n {2}--file letter=@<path>\n {2}--file extra=@<path> +\(optional\)\n/);
+  const { err } = await run("--generate-input");
+  assert.match(err, /requires file upload\(s\) \(add --form\): --file letter=@<path>\n/);
+  assert.match(err, /accepts file upload\(s\) \(add --form\): --file extra=@<path>\n/);
+});

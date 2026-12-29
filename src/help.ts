@@ -43,7 +43,7 @@ export function printContract(descriptor: Descriptor): void {
 
   if (descriptor.bodyKind === "multipart") {
     out(`\nREQUEST — multipart upload (POST)\n`);
-    for (const fileField of descriptor.fileFields) out(`  --file ${fileField}=@<path>   (required)\n`);
+    for (const fileField of descriptor.fileFields) out(`  --file ${fileField}=@<path>   (${isOptionalFile(descriptor, fileField) ? "optional" : "required"})\n`);
     for (const field of flattenFields(descriptor.bodyProps)) out(line(`--input ${field.name}`, field.type, field.required, field.enum, field.description, field.nullable));
   } else if (descriptor.bodyKind === "json-array" || descriptor.bodyKind === "json") {
     out(descriptor.bodyKind === "json" ? `\nREQUEST BODY (--input)\n` : `\nREQUEST BODY (--input) — a JSON array, each item:\n`);
@@ -53,7 +53,7 @@ export function printContract(descriptor: Descriptor): void {
 
   if (descriptor.supportsMultipart && descriptor.bodyKind !== "multipart" && descriptor.fileFields.length) {
     out(`\nALSO ACCEPTS multipart — add --form and attach files:\n`);
-    for (const fileField of descriptor.fileFields) out(`  --file ${fileField}=@<path>\n`);
+    for (const fileField of descriptor.fileFields) out(`  --file ${fileField}=@<path>${isOptionalFile(descriptor, fileField) ? "   (optional)" : ""}\n`);
   }
 
   if (descriptor.responseKind === "none") {
@@ -160,6 +160,7 @@ function contractOf(descriptor: Descriptor) {
       kind: descriptor.bodyKind,
       fields: fieldsToJson(descriptor.bodyProps),
       fileFields: descriptor.fileFields,
+      optionalFiles: descriptor.optionalFiles ?? [],
     },
     response: {
       kind: descriptor.responseKind,
@@ -220,6 +221,8 @@ export function printGlobalOptions(): void {
   out(`\n`);
 }
 
+const isOptionalFile = (descriptor: Descriptor, field: string): boolean => descriptor.optionalFiles?.includes(field) ?? false;
+
 // `--generate-input`: print a JSON body skeleton the user can fill in and pipe
 // back. File parts can't live in a JSON body, so any required --file uploads are
 // noted on stderr — keeping stdout clean for `--generate-input > body.json`.
@@ -253,11 +256,10 @@ export function printSkeleton(descriptor: Descriptor): void {
     process.stdout.write(JSON.stringify(fieldsToSkeleton(descriptor.bodyProps), null, 2) + "\n");
   }
 
-  if (descriptor.fileFields.length) {
-    const parts = descriptor.fileFields.map((field) => `--file ${field}=@<path>`).join("  ");
-    const how = descriptor.bodyKind === "multipart" ? "" : " (add --form)";
-    process.stderr.write(`# This operation also requires file upload(s)${how}: ${parts}\n`);
-  }
+  const how = descriptor.bodyKind === "multipart" ? "" : " (add --form)";
+  const parts = (optional: boolean) => descriptor.fileFields.filter((field) => isOptionalFile(descriptor, field) === optional).map((field) => `--file ${field}=@<path>`).join("  ");
+  if (parts(false)) process.stderr.write(`# This operation also requires file upload(s)${how}: ${parts(false)}\n`);
+  if (parts(true)) process.stderr.write(`# This operation also accepts file upload(s)${how}: ${parts(true)}\n`);
 }
 
 

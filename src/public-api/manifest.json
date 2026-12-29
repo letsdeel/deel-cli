@@ -344,6 +344,7 @@
      "description": "HRIS organization structure id"
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -485,6 +486,7 @@
      "required": false
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -2438,6 +2440,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -4573,6 +4578,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -6752,6 +6760,9 @@
    "fileFields": [
     "file"
    ],
+   "optionalFiles": [
+    "file"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -7307,6 +7318,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -8008,6 +8022,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -11584,6 +11601,9 @@
     }
    ],
    "fileFields": [
+    "cv"
+   ],
+   "optionalFiles": [
     "cv"
    ],
    "responseKind": "object",
@@ -28991,6 +29011,9 @@
    "fileFields": [
     "file"
    ],
+   "optionalFiles": [
+    "file"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -38505,6 +38528,9 @@
    "fileFields": [
     "custom_contract_file"
    ],
+   "optionalFiles": [
+    "custom_contract_file"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -42626,6 +42652,9 @@
    ],
    "bodyProps": [],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -47060,6 +47089,7 @@
      "description": "Probation period type for definite contracts."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -49175,6 +49205,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -49849,6 +49880,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -50748,6 +50782,9 @@
    "fileFields": [
     "file"
    ],
+   "optionalFiles": [
+    "file"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -51375,6 +51412,9 @@
    "fileFields": [
     "file"
    ],
+   "optionalFiles": [
+    "file"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -51588,6 +51628,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -52024,6 +52067,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -55178,6 +55224,7 @@
      "sensitive": true
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -55715,6 +55762,7 @@
      "description": "Scope of work description."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -56404,6 +56452,7 @@
      "description": "Severance accrual costs, converted to USD."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -58828,6 +58877,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",
@@ -63620,6 +63672,7 @@
      "description": "Indicates whether the employer has approved the equity exercise. Valid values: 'approved', 'rejected'."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -160468,6 +160521,7 @@
      "description": "The timestamp when the legal entity was archived."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -170132,6 +170186,9 @@
    "fileFields": [
     "attachments"
    ],
+   "optionalFiles": [
+    "attachments"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -170666,6 +170723,9 @@
     }
    ],
    "fileFields": [
+    "supporting_documents"
+   ],
+   "optionalFiles": [
     "supporting_documents"
    ],
    "responseKind": "object",
@@ -172349,6 +172409,10 @@
     }
    ],
    "fileFields": [
+    "attachments",
+    "additional_supporting_documents"
+   ],
+   "optionalFiles": [
     "attachments",
     "additional_supporting_documents"
    ],
@@ -194580,6 +194644,7 @@
      "description": "HRIS Organization User ID of the user. Used in products like Deel Engage."
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -197267,6 +197332,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "api": "scim",
    "versions": [
     {
@@ -197952,6 +198018,7 @@
      "required": false
     }
    ],
+   "bareResponse": true,
    "api": "scim",
    "versions": [
     {
@@ -198071,6 +198138,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -200324,6 +200392,9 @@
     "front",
     "selfie_with_id"
    ],
+   "optionalFiles": [
+    "back"
+   ],
    "responseKind": "object",
    "responseFields": [
     {
@@ -200412,6 +200483,11 @@
     "front",
     "additional",
     "selfie_with_id",
+    "proof_of_residence"
+   ],
+   "optionalFiles": [
+    "back",
+    "additional",
     "proof_of_residence"
    ],
    "responseKind": "object",
@@ -201649,6 +201725,7 @@
      "description": "HRIS profile ID"
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -202357,6 +202434,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -205794,6 +205872,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -207514,6 +207593,7 @@
      ]
     }
    ],
+   "bareResponse": true,
    "versions": [
     {
      "version": "2026-01-01",
@@ -213638,6 +213718,9 @@
     }
    ],
    "fileFields": [
+    "file"
+   ],
+   "optionalFiles": [
     "file"
    ],
    "responseKind": "object",

@@ -7,6 +7,7 @@ import { basename } from "node:path";
 import type { Descriptor } from "../types.ts";
 import type { Ctx } from "./context.ts";
 import type { OutputOpts } from "./output.ts";
+import type { HttpResponse } from "./http.ts";
 import { CliError, withRequestId } from "./errors.ts";
 import { flagOf, headerEnvName } from "./flags.ts";
 import { apiBaseUrl } from "./config.ts";
@@ -135,6 +136,17 @@ function guessContentType(path: string): string {
 // Multipart is sent as FLAT form fields (first_name, cv, …), even when the JSON
 // variant wraps the body in `data`. Deel's gateway maps the flat multipart fields
 // back to `data` server-side; a `data` object or `data[...]` brackets are rejected.
+// A field that is itself an object or a list is sent as `field[key]` / `field[0]`, the form the API reads back.
+function appendFormField(form: FormData, name: string, value: unknown): void {
+  const entries: [string, unknown][] | undefined = Array.isArray(value) ? value.map((item, index) => [String(index), item]) : isPlainObject(value) ? Object.entries(value) : undefined;
+  if (value === null || entries?.length === 0) {
+    const what = value === null ? "null" : Array.isArray(value) ? "an empty list" : "an empty object";
+    throw new CliError("usage.body", `A multipart form cannot send ${what} for ${name}.`, "Leave the field out.");
+  }
+  if (entries) for (const [key, item] of entries) appendFormField(form, `${name}[${key}]`, item);
+  else form.append(name, String(value));
+}
+
 async function multipartBody(descriptor: Descriptor, call: ParsedCall): Promise<FormData> {
   const form = new FormData();
   const inner = (call.body ?? {}) as Record<string, unknown>;
@@ -143,12 +155,12 @@ async function multipartBody(descriptor: Descriptor, call: ParsedCall): Promise<
     if (field.nullable && inner[field.name] === null) {
       throw new CliError("usage.body", `--form cannot send null for ${field.name}: a multipart form has no null value.`, "Send JSON instead (omit --form) to clear the field.");
     }
-    if (inner[field.name] != null) form.append(field.name, String(inner[field.name]));
+    if (inner[field.name] != null) appendFormField(form, field.name, inner[field.name]);
     else if (field.required) throw new CliError("usage.body", `Missing required field --input ${field.name}=...`);
   }
   for (const fileField of descriptor.fileFields) {
     const paths = call.files[fileField] ?? [];
-    if (paths.length === 0) throw new CliError("usage.file", `Missing --file ${fileField}=@<path>`);
+    if (paths.length === 0 && !descriptor.optionalFiles?.includes(fileField)) throw new CliError("usage.file", `Missing --file ${fileField}=@<path>`);
     // Repeated --file <field>=@path appends multiple files under the same part name.
     for (const path of paths) form.append(fileField, new File([await readFile(path)], basename(path), { type: guessContentType(path) }));
   }
@@ -243,27 +255,49 @@ export async function execute(descriptor: Descriptor, call: ParsedCall, ctx: Ctx
     throw error;
   }
 
-  const payload = response.json as any;
-  const hasDataEnvelope = isPlainObject(payload) && "data" in payload;
+  const payload = (response.json === undefined ? textBody(response) : response.json) as any;
+  if (payload === undefined && response.text) {
+    ctx.io.err(`[note] The response is not text (${response.headers[HEADER.contentType] ?? "no content type"}), so it can't be printed; data is null.\n`);
+  }
+  const hasDataEnvelope = isPlainObject(payload) && "data" in payload && !isBareResponse(descriptor, payload);
   const data = hasDataEnvelope ? (payload.data ?? null) : (payload ?? null);
   // Paginated list responses carry `page: { cursor, has_next_page }` next to `data`. Surface it in
   // the envelope (only when `data` was unwrapped from one) so the caller can page with --cursor.
   // A list can instead carry the next-page cursor at the top level (`{ data, cursor }`); it is reported as the same `page`.
-  const topLevelCursor = hasDataEnvelope && typeof payload.cursor === "string" && payload.cursor !== "" ? payload.cursor : undefined;
-  const page = hasDataEnvelope && isPlainObject(payload.page)
-    ? (payload.page as Record<string, unknown>)
-    : topLevelCursor ? { cursor: topLevelCursor, has_next_page: true } : undefined;
+  // Every field next to `data` is also kept under its own name.
+  const { data: _data, page: ownPage, meta: _meta, ...siblings } = hasDataEnvelope ? (payload as Record<string, unknown>) : {};
+  const topLevelCursor = isLastPage(siblings) ? undefined : nonEmpty(siblings.cursor);
+  const page = isPlainObject(ownPage) ? ownPage : topLevelCursor ? { cursor: topLevelCursor, has_next_page: true } : undefined;
   // --jq, --fields and --quiet print only `data`, so the way to the next page is also told on stderr.
-  if (typeof page?.cursor === "string" && page.cursor !== "") ctx.io.err(`next page: --cursor ${page.cursor}\n`);
+  const nextCursor = nonEmpty(page?.cursor) ?? (takesCursor(descriptor) && !isLastPage(siblings) ? nonEmpty(siblings.next_cursor) : undefined);
+  if (nextCursor) ctx.io.err(`next page: --cursor ${nextCursor}\n`);
   const { kept, withheld } = withholdSecrets(data);
-  for (const field of withheld) ctx.io.err(`[note] ${field} is not printed: ${WITHHELD_RESPONSE_FIELDS[field]}.\n`);
-  await render(ctx.io, envelope(kept, { request_id: requestId }, page), opts.output);
+  const extra = withholdSecrets(ownPage !== undefined && !isPlainObject(ownPage) ? { page: ownPage, ...siblings } : siblings);
+  for (const field of new Set([...withheld, ...extra.withheld])) ctx.io.err(`[note] ${field} is not printed: ${WITHHELD_RESPONSE_FIELDS[field]}.\n`);
+  await render(ctx.io, envelope(kept, { request_id: requestId }, page, extra.kept as Record<string, unknown>), opts.output);
   // A 2xx can still report that the call didn't work (a test delivery that failed): print it, then fail.
   const outcome = Object.hasOwn(OUTCOME_ROUTES, route) ? OUTCOME_ROUTES[route] : undefined;
   if (outcome && isPlainObject(kept) && kept[outcome.field] === false) {
     throw withRequestId(new CliError("api.unsuccessful", `The response reports ${outcome.field}: false.`, outcome.hint), requestId);
   }
 }
+
+// A success response that is text but not JSON (a CSV report, an HTML preview, a plain "OK"), as it came. A binary file (a PDF) is not text.
+function textBody(response: HttpResponse): string | undefined {
+  return /^text\//i.test(response.headers[HEADER.contentType] ?? "") ? nonEmpty(response.text) : undefined;
+}
+
+// A documented response with no `data` wrapper can have a field of its own called `data`; unwrapping it would drop the rest.
+// One of the documented fields must be there too, so a service that wraps the response after all is still unwrapped.
+function isBareResponse(descriptor: Descriptor, payload: Record<string, unknown>): boolean {
+  return descriptor.bareResponse === true && descriptor.responseFields.some((field) => field.name !== "data" && Object.hasOwn(payload, field.name));
+}
+
+const nonEmpty = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
+
+const takesCursor = (descriptor: Descriptor): boolean => descriptor.params.some((param) => param.in === "query" && param.name === "cursor");
+
+const isLastPage = (siblings: Record<string, unknown>): boolean => siblings.has_more === false || siblings.has_next_page === false;
 
 // The key SEND_ONCE_ROUTES and OUTCOME_ROUTES use: "METHOD /path" with the path params as {}.
 export function routeOf(descriptor: Descriptor): string {
@@ -304,44 +338,44 @@ function errorCodeOf(item: any): string | undefined {
 function errorList(body: any): any[] | undefined {
   return Array.isArray(body?.errors) ? body.errors : Array.isArray(body?.errors?.errors) ? body.errors.errors : undefined;
 }
-// The error that names the failure: the first of the list, else the `error` object, else the body itself.
+// The error that names the failure: the first of the list, else the `errors` or `error` object, else the body itself.
 function firstError(json: unknown): any {
   const body = json as any;
   const list = errorList(body);
-  return list ? list[0] : (body?.error ?? body);
+  if (list?.length) return list[0];
+  return [body?.errors, body?.error].find(isPlainObject) ?? body;
+}
+
+const textOf = (value: unknown): string | undefined =>
+  Array.isArray(value) ? value.filter((item) => typeof item === "string" && item).join("; ") || undefined : nonEmpty(value);
+
+// The message of one error, wherever the service puts it: `message`, a `messages` list, `{ responseMessage: { message } }`,
+// `detail` / `title` (problem details, SCIM), or an `error` that is itself the text (`{ code, error: "Not found" }`).
+function errorMessageOf(item: any): string | undefined {
+  return textOf(item?.message) ?? textOf(item?.messages) ?? textOf(item?.responseMessage?.message) ?? textOf(item?.detail) ?? textOf(item?.title) ?? textOf(item?.error);
 }
 function errorCode(json: unknown): string | undefined {
   return errorCodeOf(firstError(json));
 }
 
-// Map an error response to a CliError. Deel returns errors in one of two shapes:
-// a single `{ error: { code, message, next } }` object, or the compliant
-// `{ errors: [{ code, message, field }] }` array (per the API style guide). We
-// surface the field-level messages from the array so validation failures are
-// actionable instead of a generic "Request failed with status 400".
+// Map an error response to a CliError. Most services answer a single `{ error: { code, message, next } }` object or the
+// compliant `{ errors: [{ code, message, field }] }` array (per the API style guide); firstError and errorMessageOf read the
+// other shapes. The field-level messages of a list are all surfaced, so a validation failure is actionable instead of a
+// generic "Request failed with status 400".
 export function errorFromResponse(status: number, json: unknown, requestId: string, login?: LoginKind): CliError {
-  const body = json as any;
-  // Most services answer { errors: [...] } or { error: {...} }; some nest the list ({ errors: { errors: [...] } })
-  // or the message ({ responseMessage: { message } }), and those messages are still the user's best hint.
-  const list = errorList(body);
-
-  let code: string;
-  let message: string;
-  let next: string | undefined;
-  if (list && list.length > 0) {
-    code = errorCodeOf(list[0]) ?? `http.${status}`;
-    message =
-      list
-        .map((item) => (item?.field ? `${item.field}: ${item.message ?? item.code ?? "invalid"}` : item?.message ?? item?.code))
-        .filter(Boolean)
-        .join("; ") || `Request failed with status ${status}`;
-    next = list[0]?.next;
-  } else {
-    const payload = body?.error ?? body ?? {};
-    code = errorCodeOf(payload) ?? `http.${status}`;
-    message = payload.message ?? payload.responseMessage?.message ?? `Request failed with status ${status}`;
-    next = payload.next;
-  }
+  const first = firstError(json);
+  const list = errorList(json);
+  const code = errorCodeOf(first) ?? `http.${status}`;
+  const next: string | undefined = first?.next;
+  const listed = (list ?? [])
+    .map((item) => {
+      const field = item?.field ?? item?.property;
+      const text = errorMessageOf(item) ?? item?.code;
+      return field ? `${field}: ${text ?? "invalid"}` : text;
+    })
+    .filter(Boolean)
+    .join("; ");
+  const message = listed || errorMessageOf(first) || errorMessageOf(json) || `Request failed with status ${status}`;
 
   if (status === 403 && code === GATEWAY_INSUFFICIENT_SCOPES) return withRequestId(insufficientScope(message, next, login), requestId);
 
