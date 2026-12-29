@@ -158,10 +158,6 @@ async function multipartBody(descriptor: Descriptor, call: ParsedCall): Promise<
     if (inner[field.name] != null) appendFormField(form, field.name, inner[field.name]);
     else if (field.required) throw new CliError("usage.body", `Missing required field --input ${field.name}=...`);
   }
-  const unknown = Object.keys(call.files).find((name) => !descriptor.fileFields.includes(name));
-  if (unknown !== undefined) {
-    throw new CliError("usage.file", `Unknown --file field "${unknown}"`, descriptor.fileFields.length ? `This operation takes: ${descriptor.fileFields.map((name) => `--file ${name}=@<path>`).join("  ")}` : "This operation takes no file.");
-  }
   for (const fileField of descriptor.fileFields) {
     const paths = call.files[fileField] ?? [];
     if (paths.length === 0 && !descriptor.optionalFiles?.includes(fileField)) throw new CliError("usage.file", `Missing --file ${fileField}=@<path>`);
@@ -267,14 +263,13 @@ export async function execute(descriptor: Descriptor, call: ParsedCall, ctx: Ctx
   const data = hasDataEnvelope ? (payload.data ?? null) : (payload ?? null);
   // Paginated list responses carry `page: { cursor, has_next_page }` next to `data`. Surface it in
   // the envelope (only when `data` was unwrapped from one) so the caller can page with --cursor.
-  // A list can instead carry the next-page cursor at the top level (`{ data, cursor }` or `{ data, next_cursor, has_more }`);
-  // it is reported as the same `page`. Every field next to `data` is also kept under its own name.
+  // A list can instead carry the next-page cursor at the top level (`{ data, cursor }`); it is reported as the same `page`.
+  // Every field next to `data` is also kept under its own name.
   const { data: _data, page: ownPage, meta: _meta, ...siblings } = hasDataEnvelope ? (payload as Record<string, unknown>) : {};
-  const topLevelCursor = nextCursorOf(descriptor, siblings);
+  const topLevelCursor = isLastPage(siblings) ? undefined : nonEmpty(siblings.cursor);
   const page = isPlainObject(ownPage) ? ownPage : topLevelCursor ? { cursor: topLevelCursor, has_next_page: true } : undefined;
-  const nextPage = nextPageFlag(descriptor, page, siblings);
   // --jq, --fields and --quiet print only `data`, so the way to the next page is also told on stderr.
-  if (nextPage) ctx.io.err(`next page: ${nextPage}\n`);
+  if (typeof page?.cursor === "string" && page.cursor !== "") ctx.io.err(`next page: --cursor ${page.cursor}\n`);
   const { kept, withheld } = withholdSecrets(data);
   const extra = withholdSecrets(ownPage !== undefined && !isPlainObject(ownPage) ? { page: ownPage, ...siblings } : siblings);
   for (const field of new Set([...withheld, ...extra.withheld])) ctx.io.err(`[note] ${field} is not printed: ${WITHHELD_RESPONSE_FIELDS[field]}.\n`);
@@ -297,24 +292,9 @@ function isBareResponse(descriptor: Descriptor, payload: Record<string, unknown>
   return descriptor.bareResponse === true && descriptor.responseFields.some((field) => field.name !== "data" && Object.hasOwn(payload, field.name));
 }
 
-const hasQueryParam = (descriptor: Descriptor, name: string) => descriptor.params.some((param) => param.in === "query" && param.name === name);
 const nonEmpty = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
 
 const isLastPage = (siblings: Record<string, unknown>): boolean => siblings.has_more === false || siblings.has_next_page === false;
-
-// The next page's cursor among the fields next to `data`: none on the last page. `next_cursor` counts only where the endpoint takes --cursor.
-function nextCursorOf(descriptor: Descriptor, siblings: Record<string, unknown>): string | undefined {
-  if (isLastPage(siblings)) return undefined;
-  return nonEmpty(siblings.cursor) ?? (hasQueryParam(descriptor, "cursor") ? nonEmpty(siblings.next_cursor) : undefined);
-}
-
-// The flag that fetches the next page: --cursor, or --next on the lists whose token is called `next` in and out.
-function nextPageFlag(descriptor: Descriptor, page: Record<string, unknown> | undefined, siblings: Record<string, unknown>): string | undefined {
-  const cursor = nonEmpty(page?.cursor);
-  if (cursor) return `--cursor ${cursor}`;
-  const next = hasQueryParam(descriptor, "next") && !isLastPage(siblings) ? nonEmpty(siblings.next) : undefined;
-  return next && `--next ${next}`;
-}
 
 // The key SEND_ONCE_ROUTES and OUTCOME_ROUTES use: "METHOD /path" with the path params as {}.
 export function routeOf(descriptor: Descriptor): string {

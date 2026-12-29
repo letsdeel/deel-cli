@@ -720,7 +720,6 @@ test("execute() prefers the page object over a top-level cursor", async () => {
 
 // ---------------- fields next to data ----------------
 const pagedDescriptor: Descriptor = { ...logsListDescriptor, command: ["jobs", "list"], path: "/jobs" };
-const nextTokenDescriptor: Descriptor = { ...pagedDescriptor, params: [{ name: "next", in: "query", type: "string", required: false }] };
 
 test("execute() keeps every field the response carries next to data, under its own name", async () => {
   const { ctx, io } = cursorPage({ data: [{ id: "j1" }], next_cursor: "n1", has_more: true, total_count: 7, request_id: "theirs", meta: { theirs: true } });
@@ -731,10 +730,9 @@ test("execute() keeps every field the response carries next to data, under its o
     has_more: true,
     total_count: 7,
     request_id: "theirs",
-    page: { cursor: "n1", has_next_page: true },
     meta: { request_id: "req-fixed-id" },
   });
-  assert.deepEqual(io.stderr, ["next page: --cursor n1\n"]);
+  assert.deepEqual(io.stderr, []);
 });
 
 test("execute() keeps the fields next to data with --fields, and --jq still sees only data", async () => {
@@ -747,30 +745,13 @@ test("execute() keeps the fields next to data with --fields, and --jq still sees
   assert.deepEqual(JSON.parse(jq.io.stdout.join("")), json.data);
 });
 
-test("execute() names no next page for next_cursor on the last page or on an endpoint without --cursor", async () => {
-  const noCursorParam: Descriptor = { ...pagedDescriptor, params: [] };
-  const cases: [Descriptor, Record<string, unknown>][] = [
-    [pagedDescriptor, { next_cursor: "n1", has_more: false }],
-    [pagedDescriptor, { next_cursor: null, has_more: false }],
-    [pagedDescriptor, { cursor: "n1", has_more: false }],
-    [pagedDescriptor, { cursor: "n1", has_next_page: false }],
-    [nextTokenDescriptor, { next: "n1", has_next_page: false }],
-    [noCursorParam, { next_cursor: "n1", has_more: true }],
-    [noCursorParam, { next: "n1" }],
-  ];
-  for (const [descriptor, siblings] of cases) {
+test("execute() names no next page when the response says it is the last one", async () => {
+  for (const siblings of [{ cursor: "n1", has_more: false }, { cursor: "n1", has_next_page: false }]) {
     const { ctx, io } = cursorPage({ data: [], ...siblings });
-    await execute(descriptor, { flags: {}, files: {} }, ctx, JSON_OUT);
+    await execute(pagedDescriptor, { flags: {}, files: {} }, ctx, JSON_OUT);
     assert.deepEqual(io.stderr, [], JSON.stringify(siblings));
     assert.deepEqual(JSON.parse(io.stdout.join("")), { data: [], ...siblings, meta: { request_id: "req-fixed-id" } });
   }
-});
-
-test("execute() names --next on a list that pages with it", async () => {
-  const { ctx, io } = cursorPage({ data: [], next: "tok", has_next_page: true });
-  await execute(nextTokenDescriptor, { flags: {}, files: {} }, ctx, JSON_OUT);
-  assert.deepEqual(io.stderr, ["next page: --next tok\n"]);
-  assert.equal("page" in JSON.parse(io.stdout.join("")), false);
 });
 
 test("execute() keeps a page that is a number, and withholds a secret next to data", async () => {
@@ -851,7 +832,6 @@ test("execute() sends a multipart form without its optional file, and still asks
   assert.deepEqual(await sentForm(offboardDescriptor, { reason: "r" }, { letter: [letter], extra: [letter] }), [["reason", "r"], ["letter", "letter.pdf"], ["extra", "letter.pdf"]]);
   await assert.rejects(sentForm(offboardDescriptor, { reason: "r" }, { extra: [letter] }), /Missing --file letter=/);
   await assert.rejects(sentForm({ ...offboardDescriptor, optionalFiles: undefined }, { reason: "r" }, { letter: [letter] }), /Missing --file extra=/);
-  await assert.rejects(sentForm({ ...offboardDescriptor, optionalFiles: ["letter", "extra"] }, { reason: "r" }, { leter: [letter] }), /Unknown --file field "leter"/);
 });
 
 test("execute() sends objects and lists of a multipart form as nested fields", async () => {
