@@ -44,7 +44,7 @@ export function createContext(o: CreateContextOpts): Ctx {
   // the send; logging (innermost) sees the final headers and times the real fetch.
   const http = compose(
     base,
-    withRetry(),
+    withRetry(undefined, clock),
     withBeta(o.config.beta),
     withRequestId(newRequestId),
     withVersion(CLI_VERSION),
