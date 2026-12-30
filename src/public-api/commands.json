@@ -204,6 +204,7 @@
  {"method": "PATCH", "path": "/ic-invoicing-policies/{invoicing_policy_id}", "command": "deel contracts invoicing-policies update <invoicing_policy_id> [--worker-type contractor]"},
  {"method": "GET", "path": "/eor/job-scopes", "command": "deel contracts job-scopes list [--worker-type eor]"},
  {"method": "POST", "path": "/eor/job-scopes/validate", "command": "deel contracts job-scopes validations create [--worker-type eor]"},
+ {"method": "PATCH", "path": "/gp/contracts/{contract_id}/job-title", "command": "deel contracts job-title update <contract_id> [--worker-type gp]"},
  {"method": "GET", "path": "/contracts", "command": "deel contracts list"},
  {"method": "POST", "path": "/contracts/{contract_id}/milestones", "command": "deel contracts milestones create <contract_id>"},
  {"method": "DELETE", "path": "/contracts/{contract_id}/milestones/{milestone_id}", "command": "deel contracts milestones delete <contract_id> <milestone_id>"},
