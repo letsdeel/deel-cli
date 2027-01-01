@@ -366,7 +366,7 @@
    ],
    "method": "GET",
    "path": "/roles",
-   "summary": "Get the roles of the current organization.",
+   "summary": "Get the roles of the current organization",
    "version": "2026-01-01",
    "bodyKind": "none",
    "bodyWrapper": "none",
@@ -392,6 +392,24 @@
      "type": "string",
      "required": true,
      "description": "The scope of the role, which can define the level of access. For example, 'ORGANIZATION' represents a global role within the organization."
+    },
+    {
+     "name": "description",
+     "type": "string",
+     "required": false,
+     "description": "Organization role description"
+    },
+    {
+     "name": "sourceRoleId",
+     "type": "number",
+     "required": false,
+     "description": "ID of the role this role was created from, if any"
+    },
+    {
+     "name": "permissionSets",
+     "type": "array",
+     "required": false,
+     "description": "The role's effective permission sets: its own sets and the sets they include, plus the default organization role's sets for an organization-scope client role."
     },
     {
      "name": "hrisOrgStructureId",
@@ -1312,14 +1330,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "contract_ids",
@@ -5562,14 +5580,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "contract_ids",
@@ -12589,7 +12607,7 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
-     "sunset_at": null
+     "sunset_at": "2028-01-01T00:00:00.000Z"
     },
     {
      "version": "2026-08-10",
@@ -13264,6 +13282,188 @@
     {
      "version": "2026-11-02",
      "beta_until": "2027-02-02T00:00:00.000Z",
+     "sunset_at": null
+    }
+   ],
+   "form": {
+    "positionals": [
+     {
+      "label": "candidate_id",
+      "param": "candidate_id"
+     }
+    ],
+    "scopes": [],
+    "selectors": []
+   }
+  },
+  {
+   "command": [
+    "ats",
+    "emails",
+    "list"
+   ],
+   "method": "GET",
+   "path": "/ats/candidates/{candidate_id}/email-messages",
+   "summary": "List a candidate's email messages",
+   "version": "2026-12-30",
+   "bodyKind": "none",
+   "bodyWrapper": "none",
+   "params": [
+    {
+     "name": "candidate_id",
+     "in": "path",
+     "type": "string",
+     "required": true,
+     "description": "ID of the candidate whose email messages are listed"
+    },
+    {
+     "name": "application_id",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only emails about this application of the candidate, plus the candidate's emails not linked to any application. Required unless the caller is an ATS admin, since access to emails is granted per job."
+    },
+    {
+     "name": "is_incoming",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": "True for only the emails the candidate sent, false for only the emails sent to the candidate. Both when left out."
+    },
+    {
+     "name": "sent_after",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Only emails sent strictly after this timestamp (ISO 8601). Scheduled emails not sent yet are left out."
+    },
+    {
+     "name": "should_include_quoted_history",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": "True to return the full body, with the earlier messages it quotes, instead of only its new text"
+    },
+    {
+     "name": "cursor",
+     "in": "query",
+     "type": "string",
+     "required": false,
+     "description": "Cursor for pagination. Use the next_cursor value from the previous response to get the next page of results."
+    },
+    {
+     "name": "limit",
+     "in": "query",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of email messages to return per page"
+    }
+   ],
+   "bodyProps": [],
+   "fileFields": [],
+   "responseKind": "array",
+   "responseFields": [
+    {
+     "name": "cc",
+     "type": "array",
+     "required": true,
+     "description": "CC recipients of the email",
+     "sensitive": true
+    },
+    {
+     "name": "id",
+     "type": "string",
+     "required": true,
+     "description": "The unique identifier of the email message"
+    },
+    {
+     "name": "to",
+     "type": "array",
+     "required": true,
+     "description": "Primary recipients of the email",
+     "sensitive": true
+    },
+    {
+     "name": "from",
+     "type": "string",
+     "required": true,
+     "description": "The sender of the email",
+     "sensitive": true
+    },
+    {
+     "name": "sent_at",
+     "type": "string",
+     "required": true,
+     "description": "When the email was sent or received. Null for a scheduled email not sent yet."
+    },
+    {
+     "name": "subject",
+     "type": "string",
+     "required": true,
+     "description": "The subject of the email",
+     "sensitive": true
+    },
+    {
+     "name": "thread_id",
+     "type": "string",
+     "required": true,
+     "description": "The email provider thread the email belongs to. Emails of one conversation share it."
+    },
+    {
+     "name": "is_incoming",
+     "type": "boolean",
+     "required": true,
+     "description": "True for an email the candidate sent, false for an email sent to the candidate"
+    },
+    {
+     "name": "application_id",
+     "type": "string",
+     "required": true,
+     "description": "The application the email is about, or null for an email about the candidate only"
+    },
+    {
+     "name": "body_plain_text",
+     "type": "string",
+     "required": true,
+     "description": "The body as plain text. Without should_include_quoted_history it holds only the new text of an HTML email, without the earlier messages it quotes. An email received as plain text keeps its quoted history. Null when the body is too long to list.",
+     "sensitive": true
+    },
+    {
+     "name": "is_body_omitted",
+     "type": "boolean",
+     "required": true,
+     "description": "True when body_plain_text was left out because the body is too long to list"
+    },
+    {
+     "name": "scheduled_send_at",
+     "type": "string",
+     "required": true,
+     "description": "When a scheduled email is due to be sent. Null for an email that was not scheduled."
+    },
+    {
+     "name": "has_previous_messages",
+     "type": "boolean",
+     "required": true,
+     "description": "True when the quoted earlier messages were cut from body_plain_text. Always false for an email received as plain text"
+    },
+    {
+     "name": "in_reply_to_message_id",
+     "type": "string",
+     "required": true,
+     "description": "The email message this email replies to, when it was sent from Deel as a reply. Null otherwise."
+    },
+    {
+     "name": "application_activity_id",
+     "type": "string",
+     "required": true,
+     "description": "The stage email activity that sent the email. Null for manual emails and replies."
+    }
+   ],
+   "beta": true,
+   "versions": [
+    {
+     "version": "2026-12-30",
+     "beta_until": "2027-03-30T00:00:00.000Z",
      "sunset_at": null
     }
    ],
@@ -15539,11 +15739,10 @@
      "description": "Public (UUID) identifier of the same HRIS profile as hris_profile_id. Null while the profile does not exist yet."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-10-01",
-     "beta_until": "2027-01-01T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -16133,6 +16332,12 @@
       "COMPLETED"
      ],
      "description": "Optional precondition: the interview's status_enum as last read. If it changed since, nothing is sent and a 409 precondition_failed is returned."
+    },
+    {
+     "name": "requested_slot_count",
+     "type": "integer",
+     "required": false,
+     "description": "Maximum number of times the candidate can propose (at least one), for this send only. Omit it to use the interview's configured number. Only for interviews that ask the candidate to propose times; a 400 is returned for interviews that send a booking link."
     }
    ],
    "fileFields": [],
@@ -16399,6 +16604,13 @@
      "type": "integer",
      "required": false,
      "description": "Maximum number of interviews to return per page."
+    },
+    {
+     "name": "include_rsvp_status",
+     "in": "query",
+     "type": "boolean",
+     "required": false,
+     "description": "If true, each interviewer of a SCHEDULED interview carries rsvp_status, read from the calendar invite (Google Workspace calendars only). Only the first 25 SCHEDULED interviews of the page are looked up, and interviews not looked up within 5 seconds keep rsvp_status null. Defaults to false, which leaves rsvp_status null."
     }
    ],
    "bodyProps": [],
@@ -16586,6 +16798,18 @@
      "description": "True when the interview took place: status SCHEDULED or COMPLETED and the meeting end (or start, when no end is recorded) is in the past. False for cancelled interviews and interviews not yet held."
     },
     {
+     "name": "cancelled_by_type",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "USER",
+      "CANDIDATE",
+      "UNKNOWN",
+      "SYSTEM"
+     ],
+     "description": "Who cancelled the interview: USER, CANDIDATE or SYSTEM, or UNKNOWN when it was not recorded. Cancellations made in the calendar or on the booking page may show the booking organizer as USER, or UNKNOWN. Null unless cancelled."
+    },
+    {
      "name": "is_manually_logged",
      "type": "boolean",
      "required": false,
@@ -16742,6 +16966,19 @@
          "type": "string",
          "required": true,
          "description": "Unique identifier of the participation record."
+        },
+        {
+         "name": "rsvp_status",
+         "type": "string",
+         "required": false,
+         "enum": [
+          "ACCEPTED",
+          "DECLINED",
+          "PENDING",
+          "NEEDS_ACTION",
+          "TENTATIVE"
+         ],
+         "description": "The interviewer's response to the calendar invite (NEEDS_ACTION means no answer yet), as the app shows it. Null when unknown: include_rsvp_status is not true, the interview is not SCHEDULED or not among the looked-up ones, the calendar is not Google Workspace, the interviewer has no response on the invite or the calendar could not be read in time."
         },
         {
          "name": "application_activity_feedbacks",
@@ -16926,6 +17163,12 @@
      "type": "string",
      "required": false,
      "description": "HRIS organization user who created the interview."
+    },
+    {
+     "name": "cancelled_by_hris_organization_user_id",
+     "type": "string",
+     "required": false,
+     "description": "HRIS organization user recorded as having cancelled the interview; null unless cancelled or when no user was recorded."
     }
    ],
    "versions": [
@@ -20074,7 +20317,7 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
-     "sunset_at": null
+     "sunset_at": "2028-01-01T00:00:00.000Z"
     },
     {
      "version": "2026-09-01",
@@ -26387,6 +26630,7 @@
         "DEEL_IT_VAT",
         "DEEL_IT_WELCOME_PACK",
         "DEEL_MAINTENANCE_FEE",
+        "DEEL_ONSITE_SERVICES_EOR_FEES",
         "DEEL_TALENT_CLIENT_SAAS_FEE_ONE_OFF",
         "DEEL_TALENT_CLIENT_SAAS_FEE_RECURRING",
         "DEEL_TALENT_TP_SAAS_FEE_ONE_OFF",
@@ -27968,7 +28212,7 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
-     "sunset_at": null
+     "sunset_at": "2028-01-01T00:00:00.000Z"
     },
     {
      "version": "2026-07-06",
@@ -47202,14 +47446,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     }
    ],
    "bodyProps": [],
@@ -47397,14 +47641,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "payment_cycle_ids",
@@ -48023,14 +48267,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "statuses",
@@ -48514,14 +48758,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "statuses",
@@ -51258,14 +51502,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "contract_ids",
@@ -51976,14 +52220,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "statuses",
@@ -52923,14 +53167,14 @@
      "in": "query",
      "type": "integer",
      "required": false,
-     "description": "Maximum number of items in the page."
+     "description": "Maximum number of items in the page, 100 when left out. With a cursor, leave it out to keep the cursor's page size, or send that same size: another one is INVALID_CURSOR."
     },
     {
      "name": "cursor",
      "in": "query",
      "type": "string",
      "required": false,
-     "description": "The next_cursor of the previous page, sent with the same filters."
+     "description": "The next_cursor of the previous page, sent with the same filters. The page keeps its page size."
     },
     {
      "name": "contract_ids",
@@ -68252,6 +68496,7 @@
               "COMPLETE_UK_RTW_EMPLOYER_CHECKLIST",
               "SIGN_OFF_UK_RTW_CHECK",
               "RUN_UK_HOME_OFFICE_CHECK",
+              "ACKNOWLEDGE_UK_RTW_CHECK_OUTCOME",
               "MOVE_CASE_TO_NEXT_STEP",
               "REVIEW_CASE_STRATEGY",
               "REVIEW_CANCELLATION_REQUEST",
@@ -70389,6 +70634,7 @@
             "COMPLETE_UK_RTW_EMPLOYER_CHECKLIST",
             "SIGN_OFF_UK_RTW_CHECK",
             "RUN_UK_HOME_OFFICE_CHECK",
+            "ACKNOWLEDGE_UK_RTW_CHECK_OUTCOME",
             "MOVE_CASE_TO_NEXT_STEP",
             "REVIEW_CASE_STRATEGY",
             "REVIEW_CANCELLATION_REQUEST",
@@ -177875,6 +178121,33 @@
        "description": "The email of the admin, as submitted."
       },
       {
+       "name": "error",
+       "type": "object",
+       "required": false,
+       "description": "Why the pair failed. Present only when the status is FAILED.",
+       "properties": [
+        {
+         "name": "code",
+         "type": "string",
+         "required": true,
+         "enum": [
+          "BAD_REQUEST",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "CONFLICT",
+          "INTERNAL_ERROR"
+         ],
+         "description": "BAD_REQUEST, FORBIDDEN, NOT_FOUND and CONFLICT name the kind of problem with the pair. INTERNAL_ERROR means an unexpected error on the Deel side, and the pair can be retried."
+        },
+        {
+         "name": "message",
+         "type": "string",
+         "required": true,
+         "description": "Human-readable explanation of the failure."
+        }
+       ]
+      },
+      {
        "name": "status",
        "type": "string",
        "required": true,
@@ -177883,13 +178156,19 @@
         "ALREADY_ADMIN",
         "FAILED"
        ],
-       "description": "The outcome for the pair. ADDED means the person is now an admin of the child organization: a person who was not a member is added with the admin role and receives the invitation email, and a member with another role is made an admin. ALREADY_ADMIN means the person already was, and nothing changed or was sent. FAILED means the pair could not be processed; the other pairs are unaffected and the same request can be retried."
+       "description": "The outcome for the pair. ADDED means the person is now an admin of the child organization: a person who was not a member is added with the admin role and receives the invitation email (is_invite_sent tells whether it was sent), and a member with another role is made an admin. ALREADY_ADMIN means the person already was, and nothing changed or was sent. FAILED means the pair could not be processed (error says why); the other pairs are unaffected and the same request can be retried."
       },
       {
        "name": "child_org_id",
        "type": "string",
        "required": true,
        "description": "The public id of the child organization."
+      },
+      {
+       "name": "is_invite_sent",
+       "type": "boolean",
+       "required": false,
+       "description": "Present only when the status is ADDED and the person was invited by email. False means the person was added but the invitation email could not be sent. Omitted for a member who was made an admin, because no invitation is sent for them."
       }
      ]
     }
@@ -187125,6 +187404,12 @@
      "description": "Entries currently attached to the ODP.",
      "properties": [
       {
+       "name": "id",
+       "type": "string",
+       "required": true,
+       "description": "Public ID of the On-Demand Payroll entry."
+      },
+      {
        "name": "uom",
        "type": "string",
        "required": true,
@@ -187171,12 +187456,6 @@
          "description": "The adjustment type of the entry."
         },
         {
-         "name": "public_id",
-         "type": "string",
-         "required": false,
-         "description": "Public ID of the underlying adjustment."
-        },
-        {
          "name": "reviewed_at",
          "type": "string",
          "required": false,
@@ -187206,6 +187485,12 @@
          "type": "string",
          "required": false,
          "description": "Label of the adjustment category group."
+        },
+        {
+         "name": "source_service_entry_id",
+         "type": "string",
+         "required": false,
+         "description": "Public ID of the entry in the service it originates from (for example, the adjustment ID for an adjustment entry). Use it to correlate the entry with the source resource."
         }
        ]
       },
@@ -187274,6 +187559,16 @@
      "type": "string",
      "required": false,
      "description": "Estimated payday for the ODP (YYYY-MM-DD)."
+    },
+    {
+     "name": "employee_payment_status",
+     "type": "string",
+     "required": false,
+     "enum": [
+      "PENDING",
+      "COMPLETED"
+     ],
+     "description": "Whether the employee has received the On-Demand Payroll payment. Null when payment tracking is not yet available for this contract."
     },
     {
      "name": "next_available_payment_date",
@@ -190726,6 +191021,12 @@
      "type": "string",
      "required": true,
      "description": "Identifier of the active Global Payroll payroll group of the legal entity the worker is paid in."
+    },
+    {
+     "name": "work_schedule_id",
+     "type": "string",
+     "required": false,
+     "description": "Global Payroll work schedule of your organization to assign to the worker from start_date. It must match the legal entity country, employment_type and compensation.scale (hourly or not); rotating schedules are not accepted. Required in countries that require a work schedule for Global Payroll workers."
     },
     {
      "name": "should_invite_employee_to_app",
@@ -194480,7 +194781,7 @@
     {
      "version": "2026-01-01",
      "beta_until": null,
-     "sunset_at": null
+     "sunset_at": "2028-01-01T00:00:00.000Z"
     },
     {
      "version": "2026-09-30",
@@ -199496,11 +199797,10 @@
      "description": "False when the verification service could not be read. Every detail block (`requirements`, `documents`, `persons`, `rejection`, `edd`) is then null. Retry later; the status fields are still authoritative."
     }
    ],
-   "beta": true,
    "versions": [
     {
      "version": "2026-10-01",
-     "beta_until": "2027-01-01T00:00:00.000Z",
+     "beta_until": null,
      "sunset_at": null
     }
    ],
@@ -205216,7 +205516,10 @@
       "Strike",
       "Study leave",
       "Supplementary Leave",
+      "Union leave",
+      "Unpaid infant-care leave",
       "Unpaid leave",
+      "Unpaid Parental Leave",
       "Vacation",
       "Vacation - public holidays replacement",
       "Volunteer leave",
@@ -205611,6 +205914,62 @@
           "FLEXIBLE_UP_TO_YEARLY_ALLOWANCE"
          ],
          "description": "Type of balance tracking. Determines how workers can request their time off."
+        },
+        {
+         "name": "eligibility_allowances",
+         "type": "array",
+         "required": false,
+         "description": "Extra allowance granted by a worker condition (age, disability, veteran status or number of dependents), one entry per eligibility type. Present only when eligibility allowances are enabled for the organization.",
+         "properties": [
+          {
+           "name": "rules",
+           "type": "array",
+           "required": true,
+           "description": "The rules of the condition. A rule matches when the worker value (age or number of children) is at least its threshold.",
+           "properties": [
+            {
+             "name": "threshold",
+             "type": "integer",
+             "required": true,
+             "description": "Age in whole years for AGE, number of children for DEPENDENTS, null for DISABILITY and VETERAN."
+            },
+            {
+             "name": "additional_amount",
+             "type": "number",
+             "required": true,
+             "description": "Extra allowance granted by the rule, in the entitlement unit of the policy allowance."
+            }
+           ]
+          },
+          {
+           "name": "strategy",
+           "type": "string",
+           "required": true,
+           "enum": [
+            "HIGHEST",
+            "ACCUMULATE"
+           ],
+           "description": "How matched rules combine. HIGHEST: the matched rule with the highest threshold applies. ACCUMULATE: the amounts of all matched rules are added up."
+          },
+          {
+           "name": "child_age_limit",
+           "type": "integer",
+           "required": false,
+           "description": "For DEPENDENTS only: children count until they reach this age."
+          },
+          {
+           "name": "eligibility_type",
+           "type": "string",
+           "required": true,
+           "enum": [
+            "AGE",
+            "DISABILITY",
+            "VETERAN",
+            "DEPENDENTS"
+           ],
+           "description": "The worker condition that grants the extra allowance."
+          }
+         ]
         },
         {
          "name": "entitlement_start_date",

@@ -61,6 +61,7 @@
  {"method": "POST", "path": "/ats/candidates/{candidate_id}/email-drafts", "command": "deel ats emails drafts create <candidate_id>"},
  {"method": "DELETE", "path": "/ats/candidates/{candidate_id}/email-drafts/{email_draft_id}", "command": "deel ats emails drafts delete <candidate_id> <email_draft_id>"},
  {"method": "GET", "path": "/ats/candidates/{candidate_id}/email-drafts", "command": "deel ats emails drafts list <candidate_id>"},
+ {"method": "GET", "path": "/ats/candidates/{candidate_id}/email-messages", "command": "deel ats emails list <candidate_id>"},
  {"method": "POST", "path": "/ats/candidates/{candidate_id}/email-draft-sends", "command": "deel ats emails send <candidate_id>"},
  {"method": "GET", "path": "/ats/email-template-suggestions", "command": "deel ats emails template-suggestions list"},
  {"method": "GET", "path": "/ats/email-template-tokens", "command": "deel ats emails template-tokens list"},
